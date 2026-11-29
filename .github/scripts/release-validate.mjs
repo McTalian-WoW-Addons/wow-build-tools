@@ -9,20 +9,37 @@ import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
 
-const getRoot = () => {
-  const args = process.argv.slice(2);
-  // Check if last arg is --repo-root
-  if (args[args.length - 2] === "--repo-root") {
-    const root = resolve(args[args.length - 1]);
-    return root;
+// Pulls "--name value" options out of argv, returning the remaining
+// positional args and the option values.
+const parseArgs = (argv) => {
+  const positional = [];
+  const options = {};
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--repo-root" || argv[i] === "--commits-file") {
+      options[argv[i].slice(2)] = argv[++i];
+    } else {
+      positional.push(argv[i]);
+    }
   }
-  const cwd = resolve(process.cwd());
-  return cwd;
+  return { positional, options };
 };
 
-const ROOT = getRoot();
+const { positional: ARGS, options: OPTIONS } = parseArgs(process.argv.slice(2));
+
+const ROOT = resolve(OPTIONS["repo-root"] || process.cwd());
+
+// Commit messages supplied as data (JSON array of subject lines), so callers
+// that must not check out untrusted code (pull_request_target) can validate
+// without a git history.
+function getCommitsFromFile(file) {
+  const messages = JSON.parse(readFileSync(file, "utf8"));
+  return messages.map((message, i) => ({ hash: `commit-${i}`, message }));
+}
 
 async function getCommits(base, head) {
+  if (OPTIONS["commits-file"]) {
+    return getCommitsFromFile(OPTIONS["commits-file"]);
+  }
   const { stdout } = await execFileAsync(
     "git",
     ["log", "--oneline", "--format=%H %s", `${base}..${head}`],
@@ -103,7 +120,7 @@ async function validateCommits(commits, analyzerConfig, commitlintConfig) {
 }
 
 async function main() {
-  const args = process.argv.slice(2);
+  const args = ARGS;
   const command = args[0];
 
   if (command === "validate-pr") {
@@ -179,7 +196,7 @@ async function main() {
   }
 
   console.error(
-    "Usage: node release-validate.mjs validate-pr <baseSha> <headSha> <title> [squashAllowed] [rebaseAllowed]",
+    "Usage: node release-validate.mjs validate-pr <baseSha> <headSha> <title> [squashAllowed] [rebaseAllowed] [--repo-root <dir>] [--commits-file <json>]",
   );
   process.exit(1);
 }

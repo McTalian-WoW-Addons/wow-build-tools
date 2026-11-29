@@ -1,0 +1,133 @@
+# Release Labels for Fork PRs (Reusable)
+#
+# `release-checks.yml` runs under `pull_request`, where fork PRs get a
+# read-only GITHUB_TOKEN and cannot add labels. This workflow applies the
+# merge-gating labels (squash-valid, rebase-valid, release:*) for fork PRs.
+#
+# It MUST be called from a workflow triggered by `pull_request_target`, e.g.:
+#
+#   on:
+#     pull_request_target:
+#       types: [opened, synchronize, reopened, edited]
+#   permissions: {}
+#   jobs:
+#     labels:
+#       permissions:
+#         contents: read
+#         pull-requests: write
+#       uses: McTalian-WoW-Addons/wow-build-tools/.github/workflows/release-labels.yml@v1
+#
+# SECURITY: the token here can write to the repository, so this workflow never
+# checks out or executes code from the PR head. It only checks out the base
+# repository (trusted config) and wow-build-tools, and reads the PR title and
+# commit messages through the API as plain data. Do not add steps that check
+# out `github.event.pull_request.head.*` or interpolate PR text into scripts.
+#
+# Same-repo PRs are skipped; release-checks.yml labels those itself.
+
+name: Release Labels (fork PRs)
+
+on:
+  workflow_call:
+    inputs:
+      wbt-ref:
+        description: wow-build-tools ref to use for configs
+        required: false
+        type: string
+        default: v1
+      squash_allowed:
+        required: false
+        type: boolean
+        default: true
+      rebase_allowed:
+        required: false
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  label-fork-pr:
+    name: Label Fork PR Release Impact
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # pull_request_target checks out the BASE ref by default: trusted config only.
+      - name: Checkout base repository (commitlint config)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Checkout wow-build-tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: McTalian-WoW-Addons/wow-build-tools
+          ref: ${{ inputs.wbt-ref }}
+          path: .wbt
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: volta-cli/action@615a78f6c83e116339c53b94f3f82b4d6c0b7d18 # v5.0.0
+        with:
+          package-json-path: .wbt/package.json
+
+      - name: Install dependencies (wbt)
+        run: npm ci --prefix .wbt
+
+      - name: Fetch PR commit messages (data only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" \
+            --jq '.[].commit.message | split("\n")[0]' \
+            | jq -R . | jq -s . > "${RUNNER_TEMP}/commits.json"
+
+      - name: Run release validation
+        id: validate
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          SQUASH_ALLOWED: ${{ inputs.squash_allowed }}
+          REBASE_ALLOWED: ${{ inputs.rebase_allowed }}
+        run: |
+          cd .wbt
+          # Commits come from --commits-file, so the base/head SHAs are unused.
+          node .github/scripts/release-validate.mjs validate-pr \
+            unused unused "$PR_TITLE" \
+            "$SQUASH_ALLOWED" "$REBASE_ALLOWED" \
+            --repo-root "${GITHUB_WORKSPACE}" \
+            --commits-file "${RUNNER_TEMP}/commits.json" \
+            > validation-result.json 2>&1 || true
+          cat validation-result.json
+
+          script_error=$(jq -r '.error // empty' validation-result.json)
+          if [[ -n "$script_error" && "$(jq -r '.valid // empty' validation-result.json)" == "" ]]; then
+            echo "ERROR: Script failed: $script_error"
+            exit 1
+          fi
+          echo "valid=$(jq -r '.valid' validation-result.json)" >> "$GITHUB_OUTPUT"
+          echo "labels=$(jq -r '.labels // [] | join(" ")' validation-result.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Sync labels
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          VALID: ${{ steps.validate.outputs.valid }}
+          LABELS: ${{ steps.validate.outputs.labels }}
+        with:
+          script: |
+            const apply = require('./.wbt/.github/scripts/apply-release-labels.cjs');
+            // Invalid PRs lose all workflow-managed labels.
+            const labels = process.env.VALID === 'true' ? (process.env.LABELS || '').split(' ') : [];
+            await apply({
+              github,
+              context,
+              prNumber: context.payload.pull_request.number,
+              labels,
+            });
+            if (process.env.VALID !== 'true') {
+              core.setFailed('PR title/commits failed release validation');
+            }
