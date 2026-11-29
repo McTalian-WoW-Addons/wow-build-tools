@@ -9,7 +9,7 @@
 #   pr-body:    The PR body markdown (checklist of test requirements)
 #
 # Auth for PR creation (secrets passed via `secrets: inherit`):
-#   TOC_APP_ID + TOC_APP_PRIVATE_KEY: A GitHub App with Contents: write
+#   TOC_APP_CLIENT_ID + TOC_APP_PRIVATE_KEY: A GitHub App with Contents: write
 #     and Pull requests: write, installed on the calling repo, mints a short-lived
 #     token, and PRs created with it still trigger CI.
 
@@ -82,7 +82,7 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          app-id: ${{ secrets.TOC_APP_ID }}
+          client-id: ${{ secrets.TOC_APP_CLIENT_ID }}
           private-key: ${{ secrets.TOC_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
