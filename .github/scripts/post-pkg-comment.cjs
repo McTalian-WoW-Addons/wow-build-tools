@@ -1,6 +1,9 @@
 /**
  * Post a PR comment with package download links and size comparison.
  *
+ * The size table is always written to the job summary. The PR comment is only
+ * posted when `postComment` is true (fork PRs have a read-only token).
+ *
  * This script is sourced from wow-build-tools (not the PR branch) to prevent
  * PR authors from modifying comment logic that runs with workflow token
  * permissions.
@@ -8,6 +11,8 @@
 module.exports = async ({
   github,
   context,
+  core,
+  postComment = true,
   hasStandard = true,
   hasNoLib = true,
   noLibUrl,
@@ -84,6 +89,14 @@ module.exports = async ({
   }
 
   commentBody += `*Last Updated: ${lastUpdated} (UTC)*`;
+
+  if (core) {
+    await core.summary.addRaw(commentBody, true).write();
+  }
+
+  if (!postComment) {
+    return;
+  }
 
   const { data: comments } = await github.rest.issues.listComments({
     issue_number: context.issue.number,

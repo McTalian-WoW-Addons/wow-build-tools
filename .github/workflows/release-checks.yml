@@ -1,6 +1,8 @@
 # Release Checks (Reusable)
 #
 # Validates commit message format and applies release labels.
+# Labels are applied only for same-repo PRs; fork PRs have a read-only token.
+# For forks, also call release-labels.yml from a pull_request_target workflow.
 # Called by addon PR workflows and WBT's wrapper.
 #
 # Inputs:
@@ -144,69 +146,33 @@ jobs:
             exit 1
           fi
 
+      # Fork PRs get a read-only GITHUB_TOKEN under `pull_request`, so labeling
+      # is skipped there. The job's pass/fail result is the gate for forks, and
+      # labels are applied by the release-labels.yml workflow (pull_request_target).
       - name: Add validation labels
-        if: github.event_name == 'pull_request' && steps.validate.outputs.valid == 'true'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && steps.validate.outputs.valid == 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          LABELS: ${{ steps.validate.outputs.labels }}
         with:
           script: |
-            const prNumber = context.payload.pull_request.number;
-            const workflowLabels = ['squash-valid', 'rebase-valid', 'release:major', 'release:minor', 'release:patch', 'release:no-release', 'major', 'minor', 'patch', 'no-release'];
-            const desiredLabels = ('${{ steps.validate.outputs.labels }}' || '').split(' ').filter(Boolean);
-
-            // Get existing workflow-managed labels
-            const existingLabels = await github.rest.issues.listLabelsOnIssue({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: prNumber
+            const apply = require('./.wbt/.github/scripts/apply-release-labels.cjs');
+            await apply({
+              github,
+              context,
+              prNumber: context.payload.pull_request.number,
+              labels: (process.env.LABELS || '').split(' '),
             });
-            const existingWorkflowLabels = existingLabels.data
-              .filter(l => workflowLabels.includes(l.name))
-              .map(l => l.name);
-
-            // Remove labels no longer needed
-            const labelsToRemove = existingWorkflowLabels.filter(l => !desiredLabels.includes(l));
-            for (const label of labelsToRemove) {
-              await github.rest.issues.removeLabel({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: prNumber,
-                name: label
-              });
-            }
-
-            // Add missing labels
-            const labelsToAdd = desiredLabels.filter(l => !existingWorkflowLabels.includes(l));
-            if (labelsToAdd.length > 0) {
-              await github.rest.issues.addLabels({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: prNumber,
-                labels: labelsToAdd
-              });
-            }
 
       - name: Remove labels on validation failure
-        if: github.event_name == 'pull_request' && failure()
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && failure()
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const prNumber = context.payload.pull_request.number;
-            const workflowLabels = ['squash-valid', 'rebase-valid', 'release:major', 'release:minor', 'release:patch', 'release:no-release', 'major', 'minor', 'patch', 'no-release'];
-            const existingLabels = await github.rest.issues.listLabelsOnIssue({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: prNumber
+            const apply = require('./.wbt/.github/scripts/apply-release-labels.cjs');
+            await apply({
+              github,
+              context,
+              prNumber: context.payload.pull_request.number,
+              labels: [],
             });
-            const removeLabels = existingLabels.data
-              .filter(l => workflowLabels.includes(l.name))
-              .map(l => l.name);
-
-            // Remove all workflow-managed labels on failure
-            for (const label of removeLabels) {
-              await github.rest.issues.removeLabel({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: prNumber,
-                name: label
-              });
-            }
