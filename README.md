@@ -130,6 +130,30 @@ wow-build-tools build watch --force-beta
 wow-build-tools build watch --force-dev
 ```
 
+## Locale Command
+
+New locale keys live in a `--#region <version>` block for the release that ships them. That version is only known late (latest tag plus the bump from the PR's `release:*` label), so authors write new keys in the placeholder region `--#region next` (closed by `--#endregion`, at the top of the locale files) and resolve it afterwards:
+
+```bash
+wbt locale resolve --bump minor --dir RPGLootFeed/locale
+```
+
+| Flag     | Meaning                                                                      |
+| -------- | ---------------------------------------------------------------------------- |
+| `--bump` | Required. `major`, `minor` or `patch`, applied to the latest git tag.        |
+| `--dir`  | Locale directory (default `.`); also locates the git repo used to find tags. |
+| `--tag`  | Use this as the latest tag instead of querying git (e.g. `1.40.0`).          |
+
+Behavior:
+
+- The pending version is the highest `MAJOR.MINOR.PATCH` tag (optional `v` prefix) plus the bump.
+- `--#region next` is rewritten to `--#region <version>` in every `*.lua` file in `--dir`, including the commented stub translations.
+- Idempotent: files without a `next` region are left alone, so re-running is a no-op.
+- Refuses (non-zero exit, message naming the file, nothing written) if a region for the pending version already exists with different content. If the existing region has identical content, the `next` region is dropped.
+- Refuses on an unterminated `next` region or when no tags exist and `--tag` is not given.
+
+Release-time resolution is not wired into the release pipeline yet: the bump is only known from the PR label, so resolve at PR time and commit the result.
+
 ## Inspiration and acknowledgements
 
 My main inspiration comes from my desire to always make developer experience as smooth as possible. I've had a few different roles across different companies and industries that have focused on developer experience, and I've always found it to be a rewarding challenge and a force multiplier for teams. What better way to give back to the WoW community than to align my passions and expertise to help make the development process easier for addon authors?
