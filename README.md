@@ -56,6 +56,32 @@ jobs:
         uses: McTalian-WoW-Addons/wow-build-tools@v1
 ```
 
+### Reusable PR checks: locale changes
+
+The reusable `.github/workflows/pr-checks.yml` workflow can enforce the locale
+rules on every pull request (no leftover `--#region next`, new keys in the top
+region above the latest release tag, no stale translations after an enUS value
+change). It runs `check_locale_changes.py` from
+[wow-addon-trunk-configs](https://github.com/McTalian-WoW-Addons/wow-addon-trunk-configs)
+against `origin/<PR base branch>`.
+
+The check is opt-in: it runs only when `i18n-enabled` is true **and**
+`locale-changes-ref` is set. There is no default ref yet; pin a released
+wow-addon-trunk-configs tag that ships `check_locale_changes.py` (or a commit
+SHA until one is released). It uses `locale-dir` (default `{addon-name}/locale`),
+runs on `pull_request` only, and is part of `Passing PR Checks`.
+
+```yaml
+jobs:
+  pr-checks:
+    uses: McTalian-WoW-Addons/wow-build-tools/.github/workflows/pr-checks.yml@v1
+    with:
+      addon-name: MyAddon
+      rockspec-name: myaddon-1-1.rockspec
+      i18n-enabled: true
+      locale-changes-ref: v0.3.0 # a tag that includes check_locale_changes.py
+```
+
 ## Features
 
 I have many plans for this project, and I will communicate those plans at a later date.
