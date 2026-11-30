@@ -11,6 +11,9 @@
 #   i18n-enabled:        Whether to run i18n translation checks
 #   trunk-enabled:       Whether to run trunk code quality checks
 #   locale-dir:          Locale directory path (default: {addon-name}/locale)
+#   locale-changes-ref:  wow-addon-trunk-configs ref (tag or SHA) providing
+#                        check_locale_changes.py. Required to enable the
+#                        locale-changes check (needs i18n-enabled); empty skips it
 #   locale-xml:          XML file listing locale scripts (default: index.xml)
 #   locale-table:        Locale table name used in addon code (default: L)
 #   i18n-ignore-dirs:    Extra directories to ignore in hardcode string check
@@ -77,6 +80,11 @@ on:
         default: ""
       i18n-ignore-files:
         description: Space-separated list of filenames to ignore in hardcode string check
+        required: false
+        type: string
+        default: ""
+      locale-changes-ref:
+        description: wow-addon-trunk-configs ref (tag or SHA) that provides check_locale_changes.py. Required to run the locale-changes check (requires i18n-enabled); leave empty to skip it. Pin a released tag.
         required: false
         type: string
         default: ""
@@ -169,6 +177,39 @@ jobs:
             --addon-dir "${{ inputs.addon-name }}" \
             --locale-dir "$LOCALE_DIR" \
             --locale-table "${{ inputs.locale-table }}"
+
+  check_locale_changes:
+    # Enforces the locale rules on the PR diff (no leftover `--#region next`,
+    # new keys in the top region above the latest tag, no stale translations).
+    # PR-only: needs a base branch; merge_group runs were already checked as PRs.
+    if: ${{ inputs.i18n-enabled && inputs.locale-changes-ref != '' && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # Default ref (the PR merge commit) is used so fork PRs work with a
+      # read-only token. fetch-depth 0 brings the base branch and all tags,
+      # which the version comparison needs.
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Checkout wow-addon-trunk-configs (locale scripts)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: McTalian-WoW-Addons/wow-addon-trunk-configs
+          ref: ${{ inputs.locale-changes-ref }}
+          path: .trunk-configs
+
+      - name: Check locale changes
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+          LOCALE_DIR: ${{ inputs.locale-dir || format('{0}/locale', inputs.addon-name) }}
+        run: |
+          python3 .trunk-configs/scripts/check_locale_changes/check_locale_changes.py \
+            --locale-dir "$LOCALE_DIR" \
+            --base-ref "$BASE_REF"
 
   run_tests:
     runs-on: ubuntu-latest
@@ -354,7 +395,15 @@ jobs:
     name: Passing PR Checks
     runs-on: ubuntu-latest
     if: always()
-    needs: [check_translations, run_tests, test_package, boot_sim, trunk-check]
+    needs:
+      [
+        check_translations,
+        check_locale_changes,
+        run_tests,
+        test_package,
+        boot_sim,
+        trunk-check,
+      ]
     steps:
       - name: Export needs results as JSON
         id: export-needs
