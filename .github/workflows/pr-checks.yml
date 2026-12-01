@@ -152,6 +152,15 @@ jobs:
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
 
+      - name: Check locale files are organized
+        run: |
+          LOCALE_DIR="${{ inputs.locale-dir || format('{0}/locale', inputs.addon-name) }}"
+          uv run --project .wbt/scripts/i18n \
+            .wbt/scripts/i18n/organize_translations.py \
+            --locale-dir "$LOCALE_DIR" \
+            --locale-xml "${{ inputs.locale-xml }}" \
+            --check
+
       - name: Check for hard-coded strings
         run: |
           EXTRA_DIRS="${{ inputs.i18n-ignore-dirs }}"
