@@ -87,3 +87,13 @@ func TestFetchExternals_SvnConstructorErrorDoesNotHang(t *testing.T) {
 		t.Fatal("FetchExternals did not return -- checkoutWg.Wait() likely hung on an unmatched Add/Done")
 	}
 }
+
+func TestPkgMetaParsesIgnoreUnless(t *testing.T) {
+	var p PkgMeta
+	if err := yaml.Unmarshal([]byte("ignore-unless:\n  alpha:\n    - GameTesting\n    - Libs/LibGameTest-1.0\n"), &p); err != nil {
+		t.Fatal(err)
+	}
+	if got := p.IgnoreUnless["alpha"]; len(got) != 2 || got[1] != "Libs/LibGameTest-1.0" {
+		t.Errorf("got %v", p.IgnoreUnless)
+	}
+}

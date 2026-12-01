@@ -180,6 +180,10 @@ func Build(args *BuildArgs) (err error) {
 		}
 	}
 
+	if err = applyIgnoreUnless(packageDir, pkgMeta, bTTM); err != nil {
+		return
+	}
+
 	isNoLib := (args.CreateNoLib || pkgMeta.EnableNoLibCreation) && !args.WatchMode
 	if isNoLib && !templateTokens.HasNoLib {
 		l.Warn("Provided file and/or label template did not contain %s, but no-lib package requested. Skipping no-lib package since the zip name will not be unique.", tokens.NoLibFlag.NormalizeTemplateToken())

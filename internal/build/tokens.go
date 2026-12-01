@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/McTalian/wow-build-tools/internal/pkg"
 	"github.com/McTalian/wow-build-tools/internal/repo"
 	"github.com/McTalian/wow-build-tools/internal/toc"
 	"github.com/McTalian/wow-build-tools/internal/tokens"
@@ -176,4 +177,25 @@ func populateTokens(args populateTokensArgs) (result populateTokensResult, err e
 	result.releaseType = releaseType
 
 	return
+}
+
+// applyIgnoreUnless removes the pkgmeta `ignore-unless` paths for build types
+// that are not active in this build and logs what it removed.
+func applyIgnoreUnless(packageDir string, pkgMeta *pkg.PkgMeta, bTTM tokens.BuildTypeTokenMap) error {
+	if len(pkgMeta.IgnoreUnless) == 0 {
+		return nil
+	}
+	active := map[string]bool{
+		"alpha": bTTM[tokens.Alpha],
+		"beta":  bTTM[tokens.Beta],
+		"debug": bTTM[tokens.Debug],
+	}
+	results, err := pkg.ApplyIgnoreUnless(packageDir, pkgMeta.IgnoreUnless, active)
+	if err != nil {
+		return err
+	}
+	for _, r := range results {
+		l.Info("%s", r.String())
+	}
+	return nil
 }
