@@ -1,7 +1,13 @@
 r"""
 organize_translations.py
 
-Sorts locale file entries within --#region / --#endregion blocks:
+Sorts locale file entries within --#region / --#endregion blocks.
+
+Region order: the placeholder region `--#region next` (for keys whose release
+version is not yet known) is always sorted first and mirrored into every locale
+file. All other regions keep the order they have in enUS.lua.
+
+Entry order within a region:
   1. Untranslated (commented-out) entries first, sorted alphabetically
   2. Translated entries next, sorted alphabetically
 
@@ -9,14 +15,17 @@ Also ensures each non-enUS locale file has all regions from enUS.lua,
 adding commented-out stubs for any missing keys.
 
 Modifies locale files in-place. Safe to run repeatedly (idempotent).
+With --check, writes nothing and exits 1 if any file would change.
+
+Auto-detects the locale directory by scanning for **/locale/index.xml.
 
 Usage:
-    uv run --with defusedxml --no-project organize_translations.py \\
-        --locale-dir MyAddon/locale \\
-        [--locale-xml index.xml]
+    uv run --with defusedxml --no-project organize_translations.py
+    uv run --with defusedxml --no-project organize_translations.py --locale-dir MyAddon/locale
 """
 
 import argparse
+import glob
 import os
 import re
 from collections import OrderedDict
@@ -30,8 +39,13 @@ def parse_args():
     )
     parser.add_argument(
         "--locale-dir",
-        required=True,
-        help="Path to the locale directory (e.g., MyAddon/locale)",
+        default=None,
+        help="Path to the locale directory (auto-detected if omitted)",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Write nothing; exit 1 and list the files that would change",
     )
     parser.add_argument(
         "--locale-xml",
@@ -39,6 +53,22 @@ def parse_args():
         help="XML file listing locale scripts within locale-dir (default: index.xml)",
     )
     return parser.parse_args()
+
+
+def detect_locale_dir():
+    matches = glob.glob("**/locale/index.xml", recursive=True)
+    if not matches:
+        raise SystemExit(
+            "Could not find locale/index.xml in any subdirectory. "
+            "Specify --locale-dir explicitly."
+        )
+    if len(matches) > 1:
+        cwd_name = os.path.basename(os.getcwd())
+        prefixed = [m for m in matches if m.startswith(cwd_name)]
+        match = prefixed[0] if prefixed else min(matches, key=lambda m: len(m))
+    else:
+        match = matches[0]
+    return os.path.dirname(match)
 
 
 def parse_locales_xml(xml_file):
@@ -102,12 +132,30 @@ def parse_locale_file_with_regions(file_path):
     return header_lines, regions, footer_lines
 
 
+PLACEHOLDER_REGION = "next"
+
+
+def order_regions(regions):
+    """Return regions with the placeholder `next` region first.
+
+    The relative order of all other regions is preserved.
+    """
+    ordered = OrderedDict()
+    if PLACEHOLDER_REGION in regions:
+        ordered[PLACEHOLDER_REGION] = regions[PLACEHOLDER_REGION]
+    for name, translations in regions.items():
+        if name != PLACEHOLDER_REGION:
+            ordered[name] = translations
+    return ordered
+
+
 def sort_regions_by_keys(regions):
     """
-    Sort entries within each region:
+    Order regions (`next` first), then sort entries within each region:
       1. Commented-out (untranslated) entries first, alphabetically by key
       2. Active (translated) entries next, alphabetically by key
     """
+    regions = order_regions(regions)
     for region_name, translations in regions.items():
         untranslated = []
         translated = []
@@ -147,7 +195,18 @@ def generate_updated_locale_file(header_lines, regions, footer_lines):
     return "\n".join(lines) + "\n"
 
 
-def process_locale_file(reference_regions, locale_file_path):
+def write_if_changed(path, content, check):
+    """Write content to path unless unchanged. Returns True if it differs."""
+    with open(path, "r", encoding="utf-8") as f:
+        if f.read() == content:
+            return False
+    if not check:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(content)
+    return True
+
+
+def process_locale_file(reference_regions, locale_file_path, check=False):
     """
     Update a locale file to:
       1. Add any region blocks missing from the reference (enUS)
@@ -156,7 +215,7 @@ def process_locale_file(reference_regions, locale_file_path):
     """
     if not os.path.exists(locale_file_path):
         print(f"File not found: {locale_file_path}")
-        return
+        return False
 
     header_lines, target_regions, footer_lines = parse_locale_file_with_regions(
         locale_file_path
@@ -193,13 +252,17 @@ def process_locale_file(reference_regions, locale_file_path):
         header_lines, updated_regions, footer_lines
     )
 
-    with open(locale_file_path, "w", encoding="utf-8") as f:
-        f.write(updated_content)
+    return write_if_changed(locale_file_path, updated_content, check)
 
 
 def main():
     args = parse_args()
-    locale_dir = args.locale_dir
+
+    if args.locale_dir:
+        locale_dir = args.locale_dir
+    else:
+        locale_dir = detect_locale_dir()
+
     locales_xml = os.path.join(locale_dir, args.locale_xml)
 
     print("=" * 60)
@@ -228,8 +291,9 @@ def main():
     updated_reference_content = generate_updated_locale_file(
         header_lines, sorted_reference_regions, footer_lines
     )
-    with open(reference_path, "w", encoding="utf-8") as f:
-        f.write(updated_reference_content)
+    changed = []
+    if write_if_changed(reference_path, updated_reference_content, args.check):
+        changed.append(reference_path)
 
     # Process each non-reference locale file
     for locale_file in locale_files:
@@ -238,7 +302,17 @@ def main():
 
         locale_path = os.path.join(locale_dir, locale_file)
         print(f"Processing: {os.path.abspath(locale_path)}")
-        process_locale_file(sorted_reference_regions, locale_path)
+        if process_locale_file(sorted_reference_regions, locale_path, args.check):
+            changed.append(locale_path)
+
+    if args.check:
+        if changed:
+            print("Locale files not organized (run organize_translations.py):")
+            for path in changed:
+                print(f"  {path}")
+            raise SystemExit(1)
+        print("All locale files are organized.")
+        return
 
     print("Done.")
 
