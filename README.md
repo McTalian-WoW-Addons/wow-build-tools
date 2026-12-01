@@ -19,6 +19,16 @@ Head over to the [releases page](https://github.com/McTalian-WoW-Addons/wow-buil
 
 Extract the contents of the zip file to a directory of your choosing, and add that directory to your PATH if you'd like to use the tool from anywhere on your system.
 
+### From source
+
+```bash
+make install
+```
+
+Builds for the host only and installs `wow-build-tools` plus a short `wbt` symlink to `$(PREFIX)/bin` (default `~/.local/bin`, override with `make install PREFIX=/usr/local`). `wbt` is an install-time alias only; the binary and command name are `wow-build-tools`.
+
+On WSL, `make release WINDOWS_BIN_DIR=/mnt/c/Users/<user>/bin` also cross-compiles and copies the Windows `.exe` there (`make build-windows` builds it alone).
+
 ## GitHub Actions
 
 If you're looking to use `wow-build-tools` in a GitHub Action, you can use the following example workflow:
