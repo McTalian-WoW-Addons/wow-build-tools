@@ -228,6 +228,7 @@ func buildArgsForWatch() *BuildArgs {
 		ForceAlpha:     BuildParams.ForceAlpha,
 		ForceBeta:      BuildParams.ForceBeta,
 		ForceDev:       BuildParams.ForceDev,
+		ForceRelease:   BuildParams.ForceRelease,
 	}
 }
 

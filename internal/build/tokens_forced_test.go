@@ -16,6 +16,7 @@ func TestPopulateTokens_ForceBuildType(t *testing.T) {
 		forceAlpha          bool
 		forceBeta           bool
 		forceDev            bool
+		forceRelease        bool
 		expectedReleaseType string
 		expectAlphaToken    bool
 		expectBetaToken     bool
@@ -65,6 +66,24 @@ func TestPopulateTokens_ForceBuildType(t *testing.T) {
 			expectedAlphaFlag:   "-alpha",
 			expectedBetaFlag:    "",
 		},
+		{
+			name:                "force release with no tag",
+			forceRelease:        true,
+			expectedReleaseType: "release",
+			expectAlphaToken:    false,
+			expectBetaToken:     false,
+			expectDebugToken:    false,
+			expectedAlphaFlag:   "",
+			expectedBetaFlag:    "",
+		},
+		{
+			name:                "force release overrides alpha tag",
+			tag:                 "v1.2.3-alpha.4",
+			forceRelease:        true,
+			expectedReleaseType: "release",
+			expectedAlphaFlag:   "",
+			expectedBetaFlag:    "",
+		},
 	}
 
 	for _, tt := range tests {
@@ -89,6 +108,7 @@ func TestPopulateTokens_ForceBuildType(t *testing.T) {
 				forceAlpha:        tt.forceAlpha,
 				forceBeta:         tt.forceBeta,
 				forceDev:          tt.forceDev,
+				forceRelease:      tt.forceRelease,
 				vR:                vcsRepo,
 			})
 			require.NoError(t, err)

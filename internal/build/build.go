@@ -21,9 +21,10 @@ type BuildArgs struct {
 	PkgmetaFile string
 	GameVersion string
 
-	ForceAlpha bool
-	ForceBeta  bool
-	ForceDev   bool
+	ForceAlpha   bool
+	ForceBeta    bool
+	ForceDev     bool
+	ForceRelease bool
 
 	WatchMode bool
 
@@ -105,6 +106,7 @@ func Build(args *BuildArgs) (err error) {
 		forceAlpha:        args.ForceAlpha,
 		forceBeta:         args.ForceBeta,
 		forceDev:          args.ForceDev,
+		forceRelease:      args.ForceRelease,
 	}
 
 	topDir := args.TopDir

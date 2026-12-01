@@ -74,6 +74,7 @@ func init() {
 	buildCmd.Flags().BoolVarP(&build.BuildParams.SkipUpload, "skipUpload", "d", false, "Skip uploading.")
 	buildCmd.PersistentFlags().BoolVar(&build.BuildParams.ForceAlpha, "force-alpha", false, "Force alpha build type and bypass git/tag auto-detection.")
 	buildCmd.PersistentFlags().BoolVar(&build.BuildParams.ForceBeta, "force-beta", false, "Force beta build type and bypass git/tag auto-detection.")
+	buildCmd.PersistentFlags().BoolVar(&build.BuildParams.ForceRelease, "force-release", false, "Force release build type (all build-type tokens off) and bypass git/tag auto-detection. Meant for verifying the release package; combine with --skipUpload.")
 	buildCmd.PersistentFlags().BoolVar(&build.BuildParams.ForceDev, "force-dev", false, "Force dev build type (enables @debug@ tokens) and bypass git/tag auto-detection.")
 	buildCmd.Flags().StringVarP(&build.BuildParams.NameTemplate, "nameTemplate", "n", "", "Set the name template to use for the release file. Use \"-n help\" for more info.")
 	buildCmd.Flags().BoolVarP(&build.BuildParams.SkipLocalization, "skipLocalization", "l", false, "Skip @localization@ keyword replacement.")
@@ -82,5 +83,5 @@ func init() {
 	buildCmd.Flags().BoolVarP(&build.BuildParams.UnixLineEndings, "unixLineEndings", "u", false, "Use Unix line endings in TOC and XML files.")
 	buildCmd.Flags().StringVarP(&build.BuildParams.GameVersion, "gameVersion", "g", "", "Set the game version to use for uploading.")
 
-	buildCmd.MarkFlagsMutuallyExclusive("force-alpha", "force-beta", "force-dev")
+	buildCmd.MarkFlagsMutuallyExclusive("force-alpha", "force-beta", "force-dev", "force-release")
 }
