@@ -278,3 +278,15 @@ func TestBaseRegionsFromGit(t *testing.T) {
 		t.Errorf("new file should have no base regions: %v", got)
 	}
 }
+
+func TestAddedRegions(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "enUS.lua", enDrift)
+	got, err := AddedRegions(dir, Options{BaseRegions: baseWith("1.40.0")})
+	if err != nil || len(got) != 1 || !strings.Contains(got[0], "1.41.0") {
+		t.Errorf("got %v, %v", got, err)
+	}
+	if got, _ := AddedRegions(dir, Options{BaseRegions: baseWith("1.40.0", "1.41.0")}); len(got) != 0 {
+		t.Errorf("got %v", got)
+	}
+}

@@ -1,6 +1,7 @@
 package locale
 
 import (
+	"errors"
 	"fmt"
 	"os/exec"
 	"regexp"
@@ -70,6 +71,9 @@ func CommitMessages(dir, baseRef string) ([]string, error) {
 	return msgs, nil
 }
 
+// ErrNoRelease means no commit in the range triggers a release.
+var ErrNoRelease = errors.New("no release-triggering commits")
+
 // AutoBump computes the bump from the commits since baseRef. It errors when
 // no commit triggers a release, since there is then no pending version.
 func AutoBump(dir, baseRef string) (string, error) {
@@ -79,7 +83,7 @@ func AutoBump(dir, baseRef string) (string, error) {
 	}
 	bump := BumpFromMessages(msgs)
 	if bump == "" {
-		return "", fmt.Errorf("no release-triggering commits between %s and HEAD (%d commits); pass --bump explicitly", baseRef, len(msgs))
+		return "", fmt.Errorf("%w between %s and HEAD (%d commits); pass --bump explicitly", ErrNoRelease, baseRef, len(msgs))
 	}
 	return bump, nil
 }

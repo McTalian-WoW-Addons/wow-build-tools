@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -53,6 +54,9 @@ not the pending version.`,
 		if bump == "auto" {
 			var err error
 			if bump, err = locale.AutoBump(p.Dir, p.Base); err != nil {
+				if p.Check && errors.Is(err, locale.ErrNoRelease) {
+					return checkNoRelease(cmd, p.Dir, p.Base)
+				}
 				return err
 			}
 			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "bump auto: %s (from commits since %s)\n", bump, p.Base)
@@ -106,4 +110,24 @@ func init() {
 	f.BoolVar(&localeResolveParams.RewriteUnreleased, "rewrite-unreleased", false, "Rename a drifted unreleased top region to the pending version")
 	f.BoolVar(&localeResolveParams.Check, "check", false, "Write nothing; fail if regions added by this branch are not the pending version")
 	_ = localeResolveCmd.MarkFlagRequired("bump")
+}
+
+// checkNoRelease handles --check when no commit triggers a release: that is
+// fine unless the branch added locale regions, which would then never ship
+// under a version.
+func checkNoRelease(cmd *cobra.Command, dir, base string) error {
+	br, err := locale.BaseRegionsFromGit(dir, base)
+	if err != nil {
+		return err
+	}
+	added, err := locale.AddedRegions(dir, locale.Options{BaseRegions: br})
+	if err != nil {
+		return err
+	}
+	if len(added) > 0 {
+		return fmt.Errorf("this branch adds locale regions but no commit triggers a release, so there is no pending version:\n  %s\nuse a releasing commit type (feat, fix, locale) or drop the new regions",
+			strings.Join(added, "\n  "))
+	}
+	_, _ = fmt.Fprintln(cmd.OutOrStdout(), "no release-triggering commits and no new locale regions")
+	return nil
 }
