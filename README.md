@@ -110,6 +110,24 @@ In addition to feature parity with `BigWigsMods/packager`, I have a few ideas fo
 - [ ] More token replacements
 - [x] Use GitHub Release contents as a source for the changelog
 - [ ] Guided tour of the tool
+- [x] Build-type-scoped ignores (`ignore-unless`, see below)
+
+### `ignore-unless` in `.pkgmeta`
+
+Removes paths from the package unless a build type is active. Use it for code that must ship in alpha builds (for example in-game test suites) but should be absent from releases. Disabled `@alpha@` blocks are only commented out, so their text still ships; `ignore-unless` removes the files.
+
+```yaml
+ignore-unless:
+  alpha:
+    - GameTesting
+    - Libs/LibGameTest-1.0
+```
+
+- Build types: `alpha`, `beta`, `debug` (the same switches as the `@alpha@`, `@beta@` and `@debug@` tokens).
+- Paths are relative to the package root and may use globs (`tests/*.lua`). They are applied after externals are fetched, so an external can be listed.
+- `.toc` lines and XML `<Script file>` / `<Include file>` elements that reference a removed path are deleted.
+- The build logs what was removed, for example `ignore-unless alpha: removed 10 files (115.4 KB), updated references in 2 files`.
+- BigWigs packager ignores this key, so it keeps shipping the files.
 - [ ] Various warnings and checks to help catch issues with the addon before packaging
   - [x] Missing embedded library Curse attributions
 - [ ] Monorepo support

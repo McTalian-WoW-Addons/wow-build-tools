@@ -26,6 +26,7 @@ type PkgMeta struct {
 	Externals            map[string]*external.ExternalEntry `yaml:"externals"`
 	MoveFolders          map[string]string                  `yaml:"move-folders"`
 	Ignore               []string                           `yaml:"ignore"`
+	IgnoreUnless         map[string][]string                `yaml:"ignore-unless"`
 	RequiredDependencies []string                           `yaml:"required-dependencies"`
 	EmbeddedLibraries    []string                           `yaml:"embedded-libraries"`
 	OptionalDependencies []string                           `yaml:"optional-dependencies"`
