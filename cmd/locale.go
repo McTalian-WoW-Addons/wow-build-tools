@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/McTalian/wow-build-tools/internal/locale"
 	"github.com/spf13/cobra"
@@ -16,9 +17,12 @@ var localeCmd = &cobra.Command{
 }
 
 var localeResolveParams struct {
-	Bump string
-	Dir  string
-	Tag  string
+	Bump              string
+	Dir               string
+	Tag               string
+	Base              string
+	RewriteUnreleased bool
+	Check             bool
 }
 
 var localeResolveCmd = &cobra.Command{
@@ -29,16 +33,53 @@ locale .lua file in --dir, where <version> is the latest git tag plus --bump.
 
 The command is idempotent (files without a "next" region are left alone) and
 refuses, changing nothing, if a region for the pending version already exists
-with different content. Exits non-zero on any refusal.`,
+with different content. Exits non-zero on any refusal.
+
+--bump auto derives the level from the conventional-commit messages between
+the merge base with --base and HEAD (feat minor, fix/perf/revert/locale/toc
+patch, "!" or BREAKING CHANGE major) and prints what it chose.
+
+--rewrite-unreleased repairs drift: when a file has no "next" region and its
+top versioned region was added by this branch (absent at the merge base) but is
+no longer the pending version, that region is renamed to the pending version.
+
+--check writes nothing and exits non-zero if any region this branch added is
+not the pending version.`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		p := localeResolveParams
 		cmd.SilenceUsage = true
-		v, err := locale.PendingVersion(p.Dir, p.Bump, p.Tag)
+		bump := p.Bump
+		if bump == "auto" {
+			var err error
+			if bump, err = locale.AutoBump(p.Dir, p.Base); err != nil {
+				return err
+			}
+			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "bump auto: %s (from commits since %s)\n", bump, p.Base)
+		}
+		v, err := locale.PendingVersion(p.Dir, bump, p.Tag)
 		if err != nil {
 			return err
 		}
-		results, err := locale.Resolve(p.Dir, v)
+		opts := locale.Options{RewriteUnreleased: p.RewriteUnreleased}
+		if p.RewriteUnreleased || p.Check {
+			if opts.BaseRegions, err = locale.BaseRegionsFromGit(p.Dir, p.Base); err != nil {
+				return err
+			}
+		}
+		if p.Check {
+			problems, err := locale.Check(p.Dir, v, opts)
+			if err != nil {
+				return err
+			}
+			if len(problems) > 0 {
+				return fmt.Errorf("locale regions are not at pending version %s:\n  %s\nrun: wow-build-tools locale resolve --dir %s --bump auto --rewrite-unreleased",
+					v, strings.Join(problems, "\n  "), p.Dir)
+			}
+			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "locale regions match pending version %s\n", v)
+			return nil
+		}
+		results, err := locale.Resolve(p.Dir, v, opts)
 		if err != nil {
 			return err
 		}
@@ -58,8 +99,11 @@ func init() {
 	rootCmd.AddCommand(localeCmd)
 	localeCmd.AddCommand(localeResolveCmd)
 	f := localeResolveCmd.Flags()
-	f.StringVar(&localeResolveParams.Bump, "bump", "", "Release bump level: major, minor or patch (required)")
+	f.StringVar(&localeResolveParams.Bump, "bump", "", "Release bump level: major, minor, patch or auto (required)")
 	f.StringVar(&localeResolveParams.Dir, "dir", ".", "Locale directory (also used to find the git repository for tags)")
 	f.StringVar(&localeResolveParams.Tag, "tag", "", "Latest tag override (skips git tag lookup)")
+	f.StringVar(&localeResolveParams.Base, "base", "origin/main", "Base ref for --bump auto, --rewrite-unreleased and --check")
+	f.BoolVar(&localeResolveParams.RewriteUnreleased, "rewrite-unreleased", false, "Rename a drifted unreleased top region to the pending version")
+	f.BoolVar(&localeResolveParams.Check, "check", false, "Write nothing; fail if regions added by this branch are not the pending version")
 	_ = localeResolveCmd.MarkFlagRequired("bump")
 }
