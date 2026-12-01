@@ -21,7 +21,7 @@ The following addons still live under the personal `McTalian` account and need t
 
 - [ ] Transfer repo to `McTalian-WoW-Addons`
 - [ ] Update local git remote
-- [ ] Delete repo-level secrets now covered by org-level (`GH_PAT`, `CF_API_KEY`, `WOWI_API_TOKEN`, `WAGO_API_TOKEN`)
+- [ ] Delete repo-level secrets now covered by org-level (`CF_API_KEY`, `WOWI_API_TOKEN`, `WAGO_API_TOKEN`)
 - [ ] Add repo-level secret `DISCORD_RELEASES_WEBHOOK`
 - [ ] Re-add branch protection bypass as org owner/admin (bypass lists don't transfer)
 - [ ] Update all `McTalian/` references to `McTalian-WoW-Addons/` in workflows, TOC, README, package.json, etc.
