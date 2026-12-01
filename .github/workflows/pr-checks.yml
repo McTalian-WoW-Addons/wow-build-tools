@@ -129,7 +129,7 @@ jobs:
           path: .wbt
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           enable-cache: true
 
@@ -255,7 +255,7 @@ jobs:
         with:
           luaVersion: ${{ inputs.lua-version }}
 
-      - uses: leafo/gh-actions-luarocks@35d062def313a7699a0d513e996bcf4352f05389 # v6.1.0
+      - uses: leafo/gh-actions-luarocks@1c4a92caecc8f6850f673cbadfd57b3e555417ce # v6.1.1
         with:
           luaRocksVersion: 3.11.1
 
@@ -265,7 +265,7 @@ jobs:
       - name: Run Tests
         run: make test-ci
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: luacov-html
           path: luacov-html/
@@ -344,7 +344,7 @@ jobs:
 
       - name: Upload Standard Package
         if: steps.capture-filenames.outputs.HAS_STANDARD == 'true'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: upload-zips-standard
         with:
           name: pr-pkg
@@ -352,7 +352,7 @@ jobs:
 
       - name: Upload NoLib Package
         if: steps.capture-filenames.outputs.HAS_NOLIB == 'true'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: upload-zips-nolib
         with:
           name: pr-pkg-nolib
