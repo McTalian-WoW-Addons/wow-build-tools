@@ -220,6 +220,28 @@ jobs:
             --locale-dir "$LOCALE_DIR" \
             --base-ref "$BASE_REF"
 
+      # The region this PR adds must be the version the release will use:
+      # latest tag plus the bump from the PR's own commits (the same rules
+      # as the release labeler). On failure the message names the command
+      # that repairs it. The binary comes from the pinned wbt-ref, never
+      # from PR code.
+      - name: Checkout wow-build-tools (locale resolver)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: McTalian-WoW-Addons/wow-build-tools
+          ref: ${{ inputs.wbt-ref }}
+          path: .wbt
+          sparse-checkout: dist
+          persist-credentials: false
+
+      - name: Check locale region matches the pending version
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+          LOCALE_DIR: ${{ inputs.locale-dir || format('{0}/locale', inputs.addon-name) }}
+        run: |
+          .wbt/dist/wow-build-tools locale resolve \
+            --dir "$LOCALE_DIR" --bump auto --base "$BASE_REF" --check
+
   run_tests:
     runs-on: ubuntu-latest
     permissions:

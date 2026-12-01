@@ -346,6 +346,33 @@ func BaseRegionsFromGit(dir, baseRef string) (func(file string) map[string]bool,
 	}, nil
 }
 
+// AddedRegions lists, per file, the regions this branch added (absent from the
+// base), as "file: region" strings.
+func AddedRegions(localeDir string, opts Options) ([]string, error) {
+	paths, err := filepath.Glob(filepath.Join(localeDir, "*.lua"))
+	if err != nil {
+		return nil, err
+	}
+	sort.Strings(paths)
+	var added []string
+	for _, p := range paths {
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			return nil, err
+		}
+		var base map[string]bool
+		if opts.BaseRegions != nil {
+			base = opts.BaseRegions(p)
+		}
+		for _, r := range findRegions(strings.Split(string(raw), "\n")) {
+			if !base[r.name] {
+				added = append(added, fmt.Sprintf("%s: region %q", filepath.Base(p), r.name))
+			}
+		}
+	}
+	return added, nil
+}
+
 // Check reports, per file, regions that this PR added (absent from the base)
 // but are not the pending version v. An empty result means the locale files
 // are ready for v.

@@ -2,6 +2,7 @@ package locale
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -106,5 +107,16 @@ func TestAutoBumpFromGitCommits(t *testing.T) {
 	gitIn(t, dir, "checkout", "-q", "pr")
 	if got, _ := AutoBump(dir, "main"); got != "minor" {
 		t.Errorf("main-only commits leaked in: %q", got)
+	}
+}
+
+func TestAutoBumpNoReleaseIsSentinel(t *testing.T) {
+	dir := t.TempDir()
+	gitIn(t, dir, "init", "-q", "-b", "main")
+	gitIn(t, dir, "commit", "-q", "--allow-empty", "-m", "init")
+	gitIn(t, dir, "checkout", "-q", "-b", "pr")
+	gitIn(t, dir, "commit", "-q", "--allow-empty", "-m", "chore: x")
+	if _, err := AutoBump(dir, "main"); !errors.Is(err, ErrNoRelease) {
+		t.Errorf("got %v", err)
 	}
 }
