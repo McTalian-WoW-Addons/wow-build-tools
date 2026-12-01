@@ -101,7 +101,6 @@ func (p *PkgMeta) FetchExternals(packageDir string, forceExternals bool, cacheTT
 		var err error
 		switch currentEntry.EType {
 		case external.Git:
-			checkoutWg.Add(1)
 			currentEntry.LogGroup.Info("%sProcessing external for %s", logger.Processing, currentPath)
 			ext, err = external.NewGitExternal(currentEntry, forceExternals, cacheTTL)
 			if err != nil {
@@ -119,7 +118,6 @@ func (p *PkgMeta) FetchExternals(packageDir string, forceExternals bool, cacheTT
 				checkoutErrChan <- fmt.Errorf("failed to create svn external: %w", err)
 				continue
 			}
-			checkoutWg.Add(1)
 		case external.Hg:
 			externalLogger.Warn("Mercurial externals are not supported yet for %s", currentPath)
 			continue
@@ -132,6 +130,10 @@ func (p *PkgMeta) FetchExternals(packageDir string, forceExternals bool, cacheTT
 			continue
 		}
 
+		// Add exactly once, after every early `continue` above, so a skipped
+		// external can never leave the WaitGroup waiting for a Done that
+		// never comes.
+		checkoutWg.Add(1)
 		// Pass the captured copy of currentEntry into the goroutine.
 		go func(ext external.Vcs, entry *external.ExternalEntry) {
 			defer entry.LogGroup.Flush()
