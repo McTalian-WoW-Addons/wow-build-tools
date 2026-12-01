@@ -349,3 +349,24 @@ embed.xml
 		t.Errorf("Expected no error with valid TOC including XML with subdirectory lua file, got: %v", err)
 	}
 }
+
+// Nested XML includes written with backslashes (the usual style in WoW libs)
+// must resolve on Linux and macOS, where "\" is not a path separator.
+func TestReadFilesFromXmlFileNormalizesBackslashes(t *testing.T) {
+	dir := t.TempDir()
+	lib := filepath.Join(dir, "Libs", "LibA")
+	if err := os.MkdirAll(lib, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "embeds.xml"), []byte("<Ui>\n  <Include file=\"Libs\\LibA\\lib.xml\"/>\n  <Script file=\"Core/Init.lua\"/>\n</Ui>\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err := readFilesFromXmlFile(filepath.Join(dir, "embeds.xml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{filepath.Join(dir, "Libs", "LibA", "lib.xml"), filepath.Join(dir, "Core", "Init.lua")}
+	if len(got) != 2 || got[0] != want[0] || got[1] != want[1] {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}

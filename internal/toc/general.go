@@ -248,6 +248,9 @@ func readFilesFromXmlFile(xmlFile string) ([]string, error) {
 		if strings.Contains(line, "file=") {
 			includeFile := strings.Split(line, "file=\"")[1]
 			includeFile = strings.Split(includeFile, "\"")[0]
+			// WoW accepts either separator; normalize so nested includes
+			// written with backslashes resolve on Linux and macOS too.
+			includeFile = filepath.FromSlash(strings.ReplaceAll(includeFile, "\\", "/"))
 			includeFile = filepath.Join(filepath.Dir(xmlFile), includeFile)
 			files = append(files, includeFile)
 		}

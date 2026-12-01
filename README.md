@@ -166,6 +166,18 @@ wow-build-tools build watch --force-beta
 wow-build-tools build watch --force-dev
 ```
 
+To verify the package players download, build it as a release without uploading (all build-type tokens off), then check its includes:
+
+```bash
+wow-build-tools build --force-release --skipUpload
+```
+
+```bash
+wow-build-tools toc check -a .release/MyAddon --skip-interface-check
+```
+
+The reusable `boot-sim.yml` workflow does both before simulating a login.
+
 ## Locale Command
 
 New locale keys live in a `--#region <version>` block for the release that ships them. That version is only known late (latest tag plus the bump from the PR's `release:*` label), so authors write new keys in the placeholder region `--#region next` (closed by `--#endregion`, at the top of the locale files) and resolve it afterwards:

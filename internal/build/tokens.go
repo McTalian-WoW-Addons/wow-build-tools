@@ -26,6 +26,7 @@ type populateTokensArgs struct {
 	forceAlpha        bool
 	forceBeta         bool
 	forceDev          bool
+	forceRelease      bool
 	vR                repo.VcsRepo
 	packageDir        string
 	unixLineEndings   bool
@@ -78,6 +79,8 @@ func populateTokens(args populateTokensArgs) (result populateTokensResult, err e
 		forcedBuildType = "beta"
 	} else if args.forceDev {
 		forcedBuildType = "dev"
+	} else if args.forceRelease {
+		forcedBuildType = "release"
 	}
 
 	if forcedBuildType != "" {
@@ -101,6 +104,11 @@ func populateTokens(args populateTokensArgs) (result populateTokensResult, err e
 			bTTM[tokens.Beta] = false
 			bTTM[tokens.Debug] = true
 			releaseType = "alpha"
+		case "release":
+			bTTM[tokens.Alpha] = false
+			bTTM[tokens.Beta] = false
+			bTTM[tokens.Debug] = false
+			releaseType = "release"
 		}
 	} else {
 

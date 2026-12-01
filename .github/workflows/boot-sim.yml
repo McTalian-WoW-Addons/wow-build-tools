@@ -1,7 +1,9 @@
 # Reusable workflow: boot-order smoke test (wow-build-tools boot-sim)
 #
-# Resolves an addon's externals via `wow-build-tools build` (packaging
-# skipped), then simulates a client login against the result to catch Lua
+# Builds the addon as a release (`--force-release`, packaging skipped) so the
+# result matches what players download: @alpha@/@debug@ blocks disabled and
+# `ignore-unless` paths removed. Then checks that every TOC/XML include in
+# that package exists, and simulates a client login against it to catch Lua
 # load errors before a player does. Standalone from ci.yml on purpose: most
 # addon repos in this org have no busted/Lua test infrastructure at all, and
 # this check needs none beyond a Lua interpreter this workflow installs
@@ -56,7 +58,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Build (resolve externals, skip packaging)
+      - name: Build release package (resolve externals, skip packaging)
         # A step's `uses:` can't reference the `inputs` context (only
         # `github`/`needs`/`strategy`/`matrix` are available there), so this
         # can't be parameterized by wbt-ref the way the checkout below is —
@@ -64,7 +66,7 @@ jobs:
         # trunk-ignore(pinact/unpinned-action)
         uses: McTalian-WoW-Addons/wow-build-tools@v1
         with:
-          args: -t ./${{ inputs.addon-name }} -r ./.release --skipZip --skipUpload --skipChangelog
+          args: -t ./${{ inputs.addon-name }} -r ./.release --skipZip --skipUpload --skipChangelog --force-release
           externals-cache-ttl: ${{ inputs.externals-cache-ttl }}
 
       - name: Checkout wow-build-tools (boot-sim action)
@@ -73,6 +75,13 @@ jobs:
           repository: McTalian-WoW-Addons/wow-build-tools
           ref: ${{ inputs.wbt-ref }}
           path: .wbt
+
+      # Fails if a TOC or XML include in the release package points at a file
+      # the package does not contain (e.g. an over-broad `ignore-unless`).
+      - name: Check release package includes
+        env:
+          PACKAGE_DIR: ./.release/${{ inputs.addon-name }}
+        run: .wbt/dist/wow-build-tools toc check -a "$PACKAGE_DIR" --skip-interface-check
 
       - name: Run boot sim
         uses: ./.wbt/boot-sim-action
