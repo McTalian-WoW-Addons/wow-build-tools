@@ -28,7 +28,7 @@
       "automergeType": "pr",
       "automergeStrategy": "squash",
       "minimumReleaseAge": "14 days",
-      "postUpdateOptions": ["goModTidy", "npmDedupe", "npmInstallTwice"]
+      "postUpdateOptions": ["gomodTidy", "npmDedupe", "npmInstallTwice"]
     },
     {
       "description": "Group Go module updates",
