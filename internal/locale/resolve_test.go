@@ -50,7 +50,7 @@ func TestResolveRewritesAllFilesAndIsIdempotent(t *testing.T) {
 	write(t, dir, "frFR.lua", "no regions here\n")
 	v := Version{1, 41, 0}
 
-	res, err := Resolve(dir, v)
+	res, err := Resolve(dir, v, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestResolveRewritesAllFilesAndIsIdempotent(t *testing.T) {
 	}
 
 	before := read(t, dir, "enUS.lua")
-	res, err = Resolve(dir, v)
+	res, err = Resolve(dir, v, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ func TestResolveRefusesOnConflictAndWritesNothing(t *testing.T) {
 	conflict := "--#region next\nL[\"A\"] = \"A\"\n--#endregion\n\n--#region 1.41.0\nL[\"Z\"] = \"Z\"\n--#endregion\n"
 	write(t, dir, "enUS.lua", conflict)
 
-	_, err := Resolve(dir, Version{1, 41, 0})
+	_, err := Resolve(dir, Version{1, 41, 0}, Options{})
 	if err == nil || !strings.Contains(err.Error(), "enUS.lua") {
 		t.Fatalf("expected refusal naming enUS.lua, got %v", err)
 	}
@@ -106,7 +106,7 @@ func TestResolveRefusesOnConflictAndWritesNothing(t *testing.T) {
 func TestResolveMergesIdenticalExistingRegion(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, "enUS.lua", "--#region next\nL[\"A\"] = \"A\"\n--#endregion\n\n--#region 1.41.0\nL[\"A\"] = \"A\"\n--#endregion\n")
-	if _, err := Resolve(dir, Version{1, 41, 0}); err != nil {
+	if _, err := Resolve(dir, Version{1, 41, 0}, Options{}); err != nil {
 		t.Fatal(err)
 	}
 	want := "--#region 1.41.0\nL[\"A\"] = \"A\"\n--#endregion\n"
@@ -118,7 +118,7 @@ func TestResolveMergesIdenticalExistingRegion(t *testing.T) {
 func TestResolveUnterminatedNext(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, "enUS.lua", "--#region next\nL[\"A\"] = \"A\"\n")
-	if _, err := Resolve(dir, Version{1, 41, 0}); err == nil {
+	if _, err := Resolve(dir, Version{1, 41, 0}, Options{}); err == nil {
 		t.Error("expected error")
 	}
 }
@@ -148,5 +148,133 @@ func TestPendingVersionFromGitTags(t *testing.T) {
 	}
 	if _, err := PendingVersion(t.TempDir(), "minor", ""); err == nil {
 		t.Error("expected error outside a repo")
+	}
+}
+
+const enDrift = "header\n\n--#region 1.41.0\nL[\"A\"] = \"A\"\n--#endregion\n\n--#region 1.40.0\nL[\"B\"] = \"B\"\n--#endregion\n"
+
+func baseWith(names ...string) func(string) map[string]bool {
+	return func(string) map[string]bool {
+		m := map[string]bool{}
+		for _, n := range names {
+			m[n] = true
+		}
+		return m
+	}
+}
+
+func TestRewriteUnreleasedRenamesDriftedRegion(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "enUS.lua", enDrift)
+	write(t, dir, "deDE.lua", strings.ReplaceAll(enDrift, "L[", "-- L["))
+	opts := Options{RewriteUnreleased: true, BaseRegions: baseWith("1.40.0")}
+	if _, err := Resolve(dir, Version{1, 42, 0}, opts); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{"enUS.lua", "deDE.lua"} {
+		got := read(t, dir, f)
+		if !strings.Contains(got, "--#region 1.42.0") || strings.Contains(got, "--#region 1.41.0") || !strings.Contains(got, "--#region 1.40.0") {
+			t.Errorf("%s: unexpected content:\n%s", f, got)
+		}
+	}
+	// Idempotent, and a no-op without the flag.
+	res, err := Resolve(dir, Version{1, 42, 0}, opts)
+	if err != nil || res[0].Changed || res[1].Changed {
+		t.Errorf("second run: %v %v", res, err)
+	}
+}
+
+func TestRewriteUnreleasedOffByDefault(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "enUS.lua", enDrift)
+	if _, err := Resolve(dir, Version{1, 42, 0}, Options{BaseRegions: baseWith("1.40.0")}); err != nil {
+		t.Fatal(err)
+	}
+	if read(t, dir, "enUS.lua") != enDrift {
+		t.Error("file changed without --rewrite-unreleased")
+	}
+}
+
+func TestRewriteUnreleasedRefusals(t *testing.T) {
+	t.Run("top region released on base", func(t *testing.T) {
+		dir := t.TempDir()
+		write(t, dir, "enUS.lua", enDrift)
+		opts := Options{RewriteUnreleased: true, BaseRegions: baseWith("1.41.0", "1.40.0")}
+		if _, err := Resolve(dir, Version{1, 42, 0}, opts); err == nil {
+			t.Error("expected refusal")
+		}
+		if read(t, dir, "enUS.lua") != enDrift {
+			t.Error("file modified")
+		}
+	})
+	t.Run("collides with existing region", func(t *testing.T) {
+		dir := t.TempDir()
+		write(t, dir, "enUS.lua", enDrift)
+		opts := Options{RewriteUnreleased: true, BaseRegions: baseWith("1.40.0")}
+		if _, err := Resolve(dir, Version{1, 40, 0}, opts); err == nil {
+			t.Error("expected refusal")
+		}
+	})
+	t.Run("both next and an unreleased region", func(t *testing.T) {
+		dir := t.TempDir()
+		write(t, dir, "enUS.lua", "--#region next\nL[\"N\"] = \"N\"\n--#endregion\n\n"+enDrift)
+		opts := Options{RewriteUnreleased: true, BaseRegions: baseWith("1.40.0")}
+		if _, err := Resolve(dir, Version{1, 42, 0}, opts); err == nil {
+			t.Error("expected refusal")
+		}
+	})
+	t.Run("next above released regions still resolves", func(t *testing.T) {
+		dir := t.TempDir()
+		write(t, dir, "enUS.lua", enNext)
+		opts := Options{RewriteUnreleased: true, BaseRegions: baseWith("1.40.0")}
+		if _, err := Resolve(dir, Version{1, 41, 0}, opts); err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
+func TestCheck(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "enUS.lua", enDrift)
+	base := Options{BaseRegions: baseWith("1.40.0")}
+	if p, err := Check(dir, Version{1, 41, 0}, base); err != nil || len(p) != 0 {
+		t.Errorf("matching version: %v %v", p, err)
+	}
+	if p, _ := Check(dir, Version{1, 42, 0}, base); len(p) != 1 {
+		t.Errorf("drifted: %v", p)
+	}
+	write(t, dir, "enUS.lua", enNext)
+	if p, _ := Check(dir, Version{1, 41, 0}, base); len(p) != 1 {
+		t.Errorf("leftover next: %v", p)
+	}
+	// A branch that adds no regions passes whatever the version.
+	write(t, dir, "enUS.lua", strings.SplitN(enDrift, "--#region 1.41.0", 2)[0]+"--#region 1.40.0\nL[\"B\"] = \"B\"\n--#endregion\n")
+	if p, _ := Check(dir, Version{1, 42, 0}, base); len(p) != 0 {
+		t.Errorf("no new regions: %v", p)
+	}
+}
+
+func TestBaseRegionsFromGit(t *testing.T) {
+	dir := t.TempDir()
+	gitIn(t, dir, "init", "-q", "-b", "main")
+	loc := filepath.Join(dir, "Addon", "locale")
+	if err := os.MkdirAll(loc, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write(t, loc, "enUS.lua", strings.SplitN(enDrift, "--#region 1.41.0", 2)[0]+"--#region 1.40.0\nL[\"B\"] = \"B\"\n--#endregion\n")
+	gitIn(t, dir, "add", "-A")
+	gitIn(t, dir, "commit", "-q", "-m", "base")
+	gitIn(t, dir, "checkout", "-q", "-b", "pr")
+	write(t, loc, "enUS.lua", enDrift)
+	write(t, loc, "newLoc.lua", enDrift)
+	f, err := BaseRegionsFromGit(loc, "main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := f(filepath.Join(loc, "enUS.lua")); !got["1.40.0"] || got["1.41.0"] {
+		t.Errorf("enUS base regions: %v", got)
+	}
+	if got := f(filepath.Join(loc, "newLoc.lua")); len(got) != 0 {
+		t.Errorf("new file should have no base regions: %v", got)
 	}
 }

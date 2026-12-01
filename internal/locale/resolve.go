@@ -143,9 +143,60 @@ func equal(a, b []string) bool {
 	return true
 }
 
+// Options tune Resolve.
+type Options struct {
+	// RewriteUnreleased renames a drifted top versioned region (one this PR
+	// added, but that is no longer the pending version) to the pending version
+	// when the file has no "next" region.
+	RewriteUnreleased bool
+	// BaseRegions returns the region names a locale file already has on the
+	// base branch (those are released and never rewritten). May be nil.
+	BaseRegions func(file string) map[string]bool
+}
+
+// versioned drops the placeholder region from regions.
+func versioned(regions []region) []region {
+	var out []region
+	for _, r := range regions {
+		if r.name != PlaceholderRegion {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// rewriteDrifted renames the top versioned region to v. base holds region
+// names present on the base branch; the top region must not be one of them.
+func rewriteDrifted(lines []string, regions []region, v Version, base map[string]bool) ([]string, bool, error) {
+	if len(regions) == 0 {
+		return lines, false, nil
+	}
+	top := regions[0]
+	if top.name == v.String() {
+		return lines, false, nil
+	}
+	if _, err := ParseVersion(top.name); err != nil {
+		return lines, false, nil
+	}
+	if base[top.name] {
+		return nil, false, fmt.Errorf("top region %s is already released on the base branch; not rewriting it to %s", top.name, v)
+	}
+	for _, r := range regions {
+		if r.name == v.String() {
+			return nil, false, fmt.Errorf("cannot rename region %s to %s: a %s region already exists", top.name, v, v)
+		}
+	}
+	eol := ""
+	if strings.HasSuffix(lines[top.start], "\r") {
+		eol = "\r"
+	}
+	lines[top.start] = "--#region " + v.String() + eol
+	return lines, true, nil
+}
+
 // resolveContent rewrites the placeholder region in a single file's content.
 // It returns the new content and whether anything changed.
-func resolveContent(content string, v Version) (string, bool, error) {
+func resolveContent(content string, v Version, opts Options, base map[string]bool) (string, bool, error) {
 	lines := strings.Split(content, "\n")
 	regions := findRegions(lines)
 	var next *region
@@ -169,7 +220,25 @@ func resolveContent(content string, v Version) (string, bool, error) {
 		}
 	}
 	if next == nil {
-		return content, false, nil
+		if !opts.RewriteUnreleased {
+			return content, false, nil
+		}
+		out, changed, err := rewriteDrifted(lines, versioned(regions), v, base)
+		if err != nil || !changed {
+			return content, false, err
+		}
+		return strings.Join(out, "\n"), true, nil
+	}
+	if opts.RewriteUnreleased {
+		for _, r := range regions {
+			if r.name == PlaceholderRegion || r.name == v.String() {
+				continue
+			}
+			if _, err := ParseVersion(r.name); err == nil && !base[r.name] {
+				return "", false, fmt.Errorf("has both %q and an unreleased %s region; merge them by hand", PlaceholderRegion, r.name)
+			}
+			break
+		}
 	}
 	if existing == nil {
 		eol := ""
@@ -200,7 +269,7 @@ type Result struct {
 // Resolve rewrites "--#region next" to the pending version in every .lua file
 // directly inside localeDir. All files are validated before any is written, so
 // a refusal leaves the directory untouched.
-func Resolve(localeDir string, v Version) ([]Result, error) {
+func Resolve(localeDir string, v Version, opts Options) ([]Result, error) {
 	paths, err := filepath.Glob(filepath.Join(localeDir, "*.lua"))
 	if err != nil {
 		return nil, err
@@ -221,7 +290,11 @@ func Resolve(localeDir string, v Version) ([]Result, error) {
 		if err != nil {
 			return nil, err
 		}
-		out, changed, err := resolveContent(string(raw), v)
+		var base map[string]bool
+		if opts.BaseRegions != nil {
+			base = opts.BaseRegions(p)
+		}
+		out, changed, err := resolveContent(string(raw), v, opts, base)
 		if err != nil {
 			problems = append(problems, fmt.Sprintf("%s: %v", filepath.Base(p), err))
 			continue
@@ -244,4 +317,62 @@ func Resolve(localeDir string, v Version) ([]Result, error) {
 		}
 	}
 	return results, nil
+}
+
+// BaseRegionsFromGit returns an Options.BaseRegions func that reads each
+// locale file as it was at the merge base of baseRef and HEAD. A file that
+// does not exist there (a new file) has no base regions.
+func BaseRegionsFromGit(dir, baseRef string) (func(file string) map[string]bool, error) {
+	mb, err := exec.Command("git", "-C", dir, "merge-base", baseRef, "HEAD").Output()
+	if err != nil {
+		return nil, fmt.Errorf("finding merge base of %s and HEAD in %s: %w", baseRef, dir, err)
+	}
+	prefix, err := exec.Command("git", "-C", dir, "rev-parse", "--show-prefix").Output()
+	if err != nil {
+		return nil, err
+	}
+	rev := strings.TrimSpace(string(mb))
+	pre := strings.TrimSpace(string(prefix))
+	return func(file string) map[string]bool {
+		out, err := exec.Command("git", "-C", dir, "show", rev+":"+pre+filepath.Base(file)).Output()
+		names := map[string]bool{}
+		if err != nil {
+			return names
+		}
+		for _, r := range findRegions(strings.Split(string(out), "\n")) {
+			names[r.name] = true
+		}
+		return names
+	}, nil
+}
+
+// Check reports, per file, regions that this PR added (absent from the base)
+// but are not the pending version v. An empty result means the locale files
+// are ready for v.
+func Check(localeDir string, v Version, opts Options) ([]string, error) {
+	paths, err := filepath.Glob(filepath.Join(localeDir, "*.lua"))
+	if err != nil {
+		return nil, err
+	}
+	if len(paths) == 0 {
+		return nil, fmt.Errorf("no .lua locale files found in %s", localeDir)
+	}
+	sort.Strings(paths)
+	var problems []string
+	for _, p := range paths {
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			return nil, err
+		}
+		var base map[string]bool
+		if opts.BaseRegions != nil {
+			base = opts.BaseRegions(p)
+		}
+		for _, r := range findRegions(strings.Split(string(raw), "\n")) {
+			if !base[r.name] && r.name != v.String() {
+				problems = append(problems, fmt.Sprintf("%s: region %q is not the pending version %s", filepath.Base(p), r.name, v))
+			}
+		}
+	}
+	return problems, nil
 }
