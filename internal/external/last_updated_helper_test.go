@@ -42,6 +42,11 @@ func TestLastUpdatedHelper_FilePath(t *testing.T) {
 			tag:      "",
 			expected: filepath.Join("/test/cache", "external"),
 		},
+		{
+			name:     "branch with slash",
+			tag:      "feat/some-feature-branch",
+			expected: filepath.Join("/test/cache", "external_feat_some-feature-branch"),
+		},
 	}
 
 	for _, tt := range tests {
