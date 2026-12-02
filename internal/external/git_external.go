@@ -232,12 +232,15 @@ func (gE *GitExternal) Checkout() error {
 }
 
 // resolveBranchTip returns the tip hash for a branch name.
-// It prefers a local refs/heads/<branch> (default branch after PlainClone),
-// then falls back to refs/remotes/origin/<branch> for non-default branches.
+// It prefers refs/remotes/origin/<branch>, which repo.Fetch keeps current on a
+// cached repo, and falls back to a local refs/heads/<branch> only when the
+// remote-tracking ref is missing. The local default branch that PlainClone
+// creates is never advanced by later fetches, so preferring it would return
+// the first-clone tip.
 func resolveBranchTip(repo *git.Repository, branch string) (plumbing.Hash, error) {
-	ref, err := repo.Reference(plumbing.NewBranchReferenceName(branch), true)
+	ref, err := repo.Reference(plumbing.NewRemoteReferenceName("origin", branch), true)
 	if err != nil {
-		ref, err = repo.Reference(plumbing.NewRemoteReferenceName("origin", branch), true)
+		ref, err = repo.Reference(plumbing.NewBranchReferenceName(branch), true)
 		if err != nil {
 			return plumbing.ZeroHash, err
 		}

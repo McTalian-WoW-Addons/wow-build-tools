@@ -125,6 +125,57 @@ func TestGitExternal_Checkout_DefaultBranch(t *testing.T) {
 	assert.True(t, os.IsNotExist(err), "feature file should not be present on main")
 }
 
+// A cached repo is refreshed with repo.Fetch, which only moves
+// refs/remotes/origin/*. A second Checkout of the default branch must still
+// land on the new tip, not on the local branch PlainClone created.
+func TestGitExternal_Checkout_DefaultBranchAfterCacheRefresh(t *testing.T) {
+	sourceDir, _ := createBranchFixture(t, "feat/other")
+
+	cacheDir := filepath.Join(t.TempDir(), "repo-cache")
+	log := logger.NewUnbufferedLogGroup("test")
+	checkout := func() {
+		t.Helper()
+		entry := &ExternalEntry{
+			URL:          sourceDir,
+			Tag:          "main",
+			CheckoutType: "branch",
+			EType:        Git,
+			DestPath:     t.TempDir(),
+			LogGroup:     log,
+			RepoCacheDir: cacheDir,
+		}
+		gE, err := NewGitExternal(entry, true, time.Hour)
+		require.NoError(t, err)
+		require.NoError(t, gE.Checkout())
+	}
+
+	checkout()
+
+	// Push a new commit to main in the "remote".
+	cmd := exec.Command("git", "commit", "--allow-empty", "-m", "second main commit")
+	cmd.Dir = sourceDir
+	cmd.Env = append(os.Environ(),
+		"GIT_AUTHOR_NAME=test",
+		"GIT_AUTHOR_EMAIL=test@example.com",
+		"GIT_COMMITTER_NAME=test",
+		"GIT_COMMITTER_EMAIL=test@example.com",
+	)
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, "git commit: %s", out)
+	source, err := git.PlainOpen(sourceDir)
+	require.NoError(t, err)
+	newTip, err := source.Reference(plumbing.NewBranchReferenceName("main"), true)
+	require.NoError(t, err)
+
+	checkout()
+
+	repo, err := git.PlainOpen(cacheDir)
+	require.NoError(t, err)
+	head, err := repo.Head()
+	require.NoError(t, err)
+	assert.Equal(t, newTip.Hash(), head.Hash(), "second checkout should use the fetched main tip")
+}
+
 func TestResolveBranchTip(t *testing.T) {
 	const branch = "feat/slash-branch"
 	sourceDir, featureHash := createBranchFixture(t, branch)
@@ -134,12 +185,24 @@ func TestResolveBranchTip(t *testing.T) {
 	repo, err := git.PlainClone(cacheDir, false, &git.CloneOptions{URL: sourceDir})
 	require.NoError(t, err)
 
-	t.Run("local default branch", func(t *testing.T) {
+	t.Run("default branch", func(t *testing.T) {
 		hash, err := resolveBranchTip(repo, "main")
 		require.NoError(t, err)
-		ref, err := repo.Reference(plumbing.NewBranchReferenceName("main"), true)
+		ref, err := repo.Reference(plumbing.NewRemoteReferenceName("origin", "main"), true)
 		require.NoError(t, err)
 		assert.Equal(t, ref.Hash(), hash)
+	})
+
+	t.Run("remote-tracking ref preferred over a stale local branch", func(t *testing.T) {
+		// Point local main somewhere else; the remote-tracking ref must win.
+		stale := plumbing.NewHashReference(plumbing.NewBranchReferenceName("main"), featureHash)
+		require.NoError(t, repo.Storer.SetReference(stale))
+		hash, err := resolveBranchTip(repo, "main")
+		require.NoError(t, err)
+		ref, err := repo.Reference(plumbing.NewRemoteReferenceName("origin", "main"), true)
+		require.NoError(t, err)
+		assert.Equal(t, ref.Hash(), hash)
+		assert.NotEqual(t, featureHash, hash)
 	})
 
 	t.Run("remote non-default branch", func(t *testing.T) {
