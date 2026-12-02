@@ -18,7 +18,7 @@
   },
   "volta": {
     "node": "24.21.0",
-    "npm": "12.2.2"
+    "npm": "12.2.3"
   },
   "scripts": {
     "test:release-notes": "node tests/test-release-notes.mjs"
