@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/McTalian/wow-build-tools/internal/locale"
+	"github.com/McTalian/wow-build-tools/internal/release"
 	"github.com/spf13/cobra"
 )
 
@@ -53,15 +54,15 @@ not the pending version.`,
 		bump := p.Bump
 		if bump == "auto" {
 			var err error
-			if bump, err = locale.AutoBump(p.Dir, p.Base); err != nil {
-				if p.Check && errors.Is(err, locale.ErrNoRelease) {
+			if bump, err = release.AutoBump(release.DefaultConfig(), p.Dir, p.Base); err != nil {
+				if p.Check && errors.Is(err, release.ErrNoRelease) {
 					return checkNoRelease(cmd, p.Dir, p.Base)
 				}
 				return err
 			}
 			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "bump auto: %s (from commits since %s)\n", bump, p.Base)
 		}
-		v, err := locale.PendingVersion(p.Dir, bump, p.Tag)
+		v, err := release.PendingVersion(p.Dir, bump, p.Tag)
 		if err != nil {
 			return err
 		}

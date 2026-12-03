@@ -9,8 +9,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
-	"strconv"
 	"strings"
+
+	"github.com/McTalian/wow-build-tools/internal/release"
 )
 
 // PlaceholderRegion is the region name authors use for keys that have not been
@@ -20,86 +21,7 @@ const PlaceholderRegion = "next"
 var (
 	regionStartRe = regexp.MustCompile(`^--#region\s+(\S+)\s*$`)
 	regionEndRe   = regexp.MustCompile(`^--#endregion\b`)
-	semverRe      = regexp.MustCompile(`^v?(\d+)\.(\d+)\.(\d+)$`)
 )
-
-// Version is a plain MAJOR.MINOR.PATCH version.
-type Version struct{ Major, Minor, Patch int }
-
-func (v Version) String() string { return fmt.Sprintf("%d.%d.%d", v.Major, v.Minor, v.Patch) }
-
-func (v Version) less(o Version) bool {
-	if v.Major != o.Major {
-		return v.Major < o.Major
-	}
-	if v.Minor != o.Minor {
-		return v.Minor < o.Minor
-	}
-	return v.Patch < o.Patch
-}
-
-// ParseVersion parses "1.2.3" or "v1.2.3".
-func ParseVersion(s string) (Version, error) {
-	m := semverRe.FindStringSubmatch(strings.TrimSpace(s))
-	if m == nil {
-		return Version{}, fmt.Errorf("%q is not a MAJOR.MINOR.PATCH version", s)
-	}
-	var n [3]int
-	for i := range n {
-		n[i], _ = strconv.Atoi(m[i+1])
-	}
-	return Version{n[0], n[1], n[2]}, nil
-}
-
-// Bump returns the version after applying a bump level (major, minor, patch).
-func (v Version) Bump(level string) (Version, error) {
-	switch level {
-	case "major":
-		return Version{v.Major + 1, 0, 0}, nil
-	case "minor":
-		return Version{v.Major, v.Minor + 1, 0}, nil
-	case "patch":
-		return Version{v.Major, v.Minor, v.Patch + 1}, nil
-	}
-	return Version{}, fmt.Errorf("invalid bump %q: must be major, minor or patch", level)
-}
-
-// LatestTag returns the highest MAJOR.MINOR.PATCH tag (optionally "v"-prefixed)
-// in the git repository containing dir.
-func LatestTag(dir string) (Version, error) {
-	cmd := exec.Command("git", "-C", dir, "tag", "--list")
-	out, err := cmd.Output()
-	if err != nil {
-		return Version{}, fmt.Errorf("listing git tags in %s: %w", dir, err)
-	}
-	var versions []Version
-	for _, line := range strings.Split(string(out), "\n") {
-		if v, err := ParseVersion(line); err == nil {
-			versions = append(versions, v)
-		}
-	}
-	if len(versions) == 0 {
-		return Version{}, fmt.Errorf("no MAJOR.MINOR.PATCH git tags found in %s; pass --tag", dir)
-	}
-	sort.Slice(versions, func(i, j int) bool { return versions[i].less(versions[j]) })
-	return versions[len(versions)-1], nil
-}
-
-// PendingVersion computes latest tag + bump. tagOverride, when non-empty,
-// replaces the git lookup.
-func PendingVersion(dir, bump, tagOverride string) (Version, error) {
-	var base Version
-	var err error
-	if tagOverride != "" {
-		base, err = ParseVersion(tagOverride)
-	} else {
-		base, err = LatestTag(dir)
-	}
-	if err != nil {
-		return Version{}, err
-	}
-	return base.Bump(bump)
-}
 
 type region struct {
 	name       string
@@ -167,7 +89,7 @@ func versioned(regions []region) []region {
 
 // rewriteDrifted renames the top versioned region to v. base holds region
 // names present on the base branch; the top region must not be one of them.
-func rewriteDrifted(lines []string, regions []region, v Version, base map[string]bool) ([]string, bool, error) {
+func rewriteDrifted(lines []string, regions []region, v release.Version, base map[string]bool) ([]string, bool, error) {
 	if len(regions) == 0 {
 		return lines, false, nil
 	}
@@ -175,7 +97,7 @@ func rewriteDrifted(lines []string, regions []region, v Version, base map[string
 	if top.name == v.String() {
 		return lines, false, nil
 	}
-	if _, err := ParseVersion(top.name); err != nil {
+	if _, err := release.ParseVersion(top.name); err != nil {
 		return lines, false, nil
 	}
 	if base[top.name] {
@@ -196,7 +118,7 @@ func rewriteDrifted(lines []string, regions []region, v Version, base map[string
 
 // resolveContent rewrites the placeholder region in a single file's content.
 // It returns the new content and whether anything changed.
-func resolveContent(content string, v Version, opts Options, base map[string]bool) (string, bool, error) {
+func resolveContent(content string, v release.Version, opts Options, base map[string]bool) (string, bool, error) {
 	lines := strings.Split(content, "\n")
 	regions := findRegions(lines)
 	var next *region
@@ -234,7 +156,7 @@ func resolveContent(content string, v Version, opts Options, base map[string]boo
 			if r.name == PlaceholderRegion || r.name == v.String() {
 				continue
 			}
-			if _, err := ParseVersion(r.name); err == nil && !base[r.name] {
+			if _, err := release.ParseVersion(r.name); err == nil && !base[r.name] {
 				return "", false, fmt.Errorf("has both %q and an unreleased %s region; merge them by hand", PlaceholderRegion, r.name)
 			}
 			break
@@ -269,7 +191,7 @@ type Result struct {
 // Resolve rewrites "--#region next" to the pending version in every .lua file
 // directly inside localeDir. All files are validated before any is written, so
 // a refusal leaves the directory untouched.
-func Resolve(localeDir string, v Version, opts Options) ([]Result, error) {
+func Resolve(localeDir string, v release.Version, opts Options) ([]Result, error) {
 	paths, err := filepath.Glob(filepath.Join(localeDir, "*.lua"))
 	if err != nil {
 		return nil, err
@@ -376,7 +298,7 @@ func AddedRegions(localeDir string, opts Options) ([]string, error) {
 // Check reports, per file, regions that this PR added (absent from the base)
 // but are not the pending version v. An empty result means the locale files
 // are ready for v.
-func Check(localeDir string, v Version, opts Options) ([]string, error) {
+func Check(localeDir string, v release.Version, opts Options) ([]string, error) {
 	paths, err := filepath.Glob(filepath.Join(localeDir, "*.lua"))
 	if err != nil {
 		return nil, err
