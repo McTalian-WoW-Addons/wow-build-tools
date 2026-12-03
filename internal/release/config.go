@@ -6,23 +6,55 @@ type Source string
 // SourceCommits derives the release from conventional-commit messages.
 const SourceCommits Source = "commits"
 
+// PresetConventionalCommits is the only commit convention the engine follows.
+const PresetConventionalCommits = "conventionalcommits"
+
 // Section is the release-notes heading for a commit type.
 type Section struct {
-	Type    string
-	Heading string
+	Type    string `yaml:"type"`
+	Heading string `yaml:"heading"`
+}
+
+// GitConfig describes the commit that records a release in the repository.
+type GitConfig struct {
+	// Assets lists the files, or globs, included in the release commit.
+	Assets []string `yaml:"assets"`
+	// Message is the release commit message template, in semantic-release
+	// syntax such as ${nextRelease.version}.
+	Message string `yaml:"message"`
+}
+
+// Asset is a file attached to a GitHub release.
+type Asset struct {
+	// Path is a file path or glob.
+	Path  string `yaml:"path"`
+	Name  string `yaml:"name,omitempty"`
+	Label string `yaml:"label,omitempty"`
+}
+
+// GitHubConfig describes the GitHub release.
+type GitHubConfig struct {
+	Assets []Asset `yaml:"assets,omitempty"`
 }
 
 // Config describes how a repository is released.
 type Config struct {
-	Source Source
+	Source Source `yaml:"source"`
+	// Preset names the commit convention.
+	Preset string `yaml:"preset"`
 	// Rules maps a commit type to the bump it triggers (major, minor or
 	// patch). Breaking changes are always major, whatever their type.
-	Rules map[string]string
+	Rules map[string]string `yaml:"rules"`
 	// Sections lists the release-notes headings, in the order they appear.
-	Sections []Section
+	Sections []Section `yaml:"sections"`
 	// Branches lists the release branches. It is stored only: nothing reads it
 	// yet, and just the default branch is supported.
-	Branches []string
+	Branches []string `yaml:"branches"`
+	// Git is nil when releases are not committed back to the repository. Like
+	// GitHub, it is stored only: nothing publishes from this Config yet.
+	Git *GitConfig `yaml:"git,omitempty"`
+	// GitHub is nil when no GitHub release is created.
+	GitHub *GitHubConfig `yaml:"github,omitempty"`
 }
 
 // DefaultConfig mirrors .releaserc.json (conventionalcommits preset bumps plus
@@ -32,6 +64,7 @@ type Config struct {
 func DefaultConfig() Config {
 	return Config{
 		Source: SourceCommits,
+		Preset: PresetConventionalCommits,
 		Rules: map[string]string{
 			"feat":   "minor",
 			"fix":    "patch",
@@ -48,5 +81,6 @@ func DefaultConfig() Config {
 			{Type: "toc", Heading: "📋 TOC Version Changes"},
 		},
 		Branches: []string{"+([0-9])?(.{+([0-9]),x}).x", "main"},
+		GitHub:   &GitHubConfig{},
 	}
 }
