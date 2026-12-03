@@ -167,8 +167,15 @@ jobs:
           path: ./.coverage
           include-hidden-files: true
 
+      # `always()`: a failed complexity gate still leaves a report worth reading.
+      - name: Write Riskover Metrics to job summary
+        if: always() && hashFiles('.coverage/coverage-metrics.md') != ''
+        run: cat ./.coverage/coverage-metrics.md >> "$GITHUB_STEP_SUMMARY"
+
+      # Fork PRs get a read-only GITHUB_TOKEN under `pull_request` (403 on
+      # comment create), so the comment steps are skipped there.
       - name: Get Riskover Metrics Output
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         id: riskover
         run: |
           {
@@ -178,7 +185,7 @@ jobs:
           } >> $GITHUB_OUTPUT
 
       - name: Find Riskover Metrics Comment
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         uses: peter-evans/find-comment@b30e6a3c0ed37e7c023ccd3f1db5c6c0b0c23aad # v4.0.0
         id: fc
         with:
@@ -187,7 +194,7 @@ jobs:
           body-includes: <!-- RISKOVER_METRICS -->
 
       - name: Create or update comment
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
         with:
           comment-id: ${{ steps.fc.outputs.comment-id }}
