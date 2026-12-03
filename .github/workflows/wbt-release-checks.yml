@@ -25,4 +25,6 @@ jobs:
       wbt-ref: ${{ github.ref }}
       squash_allowed: true
       rebase_allowed: false
+      # The committed binary is the last release; test the PR's code.
+      build-from-source: true
     secrets: inherit

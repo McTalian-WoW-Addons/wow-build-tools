@@ -23,6 +23,9 @@
 # commit messages through the API as plain data. Do not add steps that check
 # out `github.event.pull_request.head.*` or interpolate PR text into scripts.
 #
+# build-from-source compiles the wbt-ref checkout, so under this trigger wbt-ref
+# must never point at PR code.
+#
 # Same-repo PRs are skipped; release-checks.yml labels those itself.
 
 name: Release Labels (fork PRs)
@@ -43,6 +46,19 @@ on:
         required: false
         type: boolean
         default: true
+      release-validator:
+        description: >-
+          Validator that decides the result and labels: node (default; also runs
+          wbt in shadow mode and reports label differences in the job summary)
+          or wbt (needs a wbt-ref whose binary has "release validate-pr")
+        required: false
+        type: string
+        default: node
+      build-from-source:
+        description: Build wow-build-tools from the wbt-ref checkout instead of using its committed release binary
+        required: false
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -55,6 +71,15 @@ jobs:
       contents: read
       pull-requests: write
     steps:
+      - name: Check inputs
+        env:
+          VALIDATOR: ${{ inputs.release-validator }}
+        run: |
+          if [[ "$VALIDATOR" != "node" && "$VALIDATOR" != "wbt" ]]; then
+            echo "::error::release-validator must be 'node' or 'wbt', not '${VALIDATOR}'"
+            exit 1
+          fi
+
       # pull_request_target checks out the BASE ref by default: trusted config only.
       - name: Checkout base repository (commitlint config)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,12 +94,33 @@ jobs:
           path: .wbt
           persist-credentials: false
 
+      # In node mode wbt only runs in shadow, so a failed build must not fail the
+      # job. The committed binary is removed first so it is never mistaken for
+      # the build.
+      - name: Set up Go
+        if: inputs.build-from-source
+        continue-on-error: ${{ inputs.release-validator == 'node' }}
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: .wbt/go.mod
+          cache: false
+
+      - name: Build wow-build-tools from source
+        if: inputs.build-from-source
+        continue-on-error: ${{ inputs.release-validator == 'node' }}
+        working-directory: .wbt
+        run: |
+          rm -f dist/wow-build-tools
+          go build -o dist/wow-build-tools .
+
       - name: Setup Node.js
+        if: inputs.release-validator == 'node'
         uses: volta-cli/action@615a78f6c83e116339c53b94f3f82b4d6c0b7d18 # v5.0.0
         with:
           package-json-path: .wbt/package.json
 
       - name: Install dependencies (wbt)
+        if: inputs.release-validator == 'node'
         run: npm ci --prefix .wbt
 
       - name: Fetch PR commit messages (data only)
@@ -84,8 +130,11 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" \
-            --jq '.[].commit.message | split("\n")[0]' \
-            | jq -R . | jq -s . > "${RUNNER_TEMP}/commits.json"
+            --jq '.[] | {message: .commit.message}' \
+            | jq -s 'map(.message)' > "${RUNNER_TEMP}/commits-full.json"
+          # The Node script takes subject lines; wbt reads whole messages.
+          jq 'map(split("\n")[0] // "")' "${RUNNER_TEMP}/commits-full.json" \
+            > "${RUNNER_TEMP}/commits.json"
 
       - name: Run release validation
         id: validate
@@ -93,16 +142,32 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           SQUASH_ALLOWED: ${{ inputs.squash_allowed }}
           REBASE_ALLOWED: ${{ inputs.rebase_allowed }}
+          VALIDATOR: ${{ inputs.release-validator }}
         run: |
           cd .wbt
           # Commits come from --commits-file, so the base/head SHAs are unused.
-          node .github/scripts/release-validate.mjs validate-pr \
-            unused unused "$PR_TITLE" \
-            "$SQUASH_ALLOWED" "$REBASE_ALLOWED" \
-            --repo-root "${GITHUB_WORKSPACE}" \
-            --commits-file "${RUNNER_TEMP}/commits.json" \
-            > validation-result.json 2>&1 || true
+          args=(unused unused "$PR_TITLE" "$SQUASH_ALLOWED" "$REBASE_ALLOWED")
+          # "--" keeps a title starting with "-" from being read as a flag.
+          wbt_args=(--repo-root "$GITHUB_WORKSPACE" --commits-file "${RUNNER_TEMP}/commits-full.json" -- "${args[@]}")
+
+          if [[ "$VALIDATOR" == "wbt" ]]; then
+            if ! dist/wow-build-tools release validate-pr --help 2>/dev/null | grep -- --commits-file >/dev/null; then
+              echo "ERROR: the wow-build-tools binary at wbt-ref has no 'release validate-pr'; use release-validator: node or a newer wbt-ref"
+              exit 1
+            fi
+            dist/wow-build-tools release validate-pr "${wbt_args[@]}" > validation-result.json 2>&1 || true
+          else
+            node .github/scripts/release-validate.mjs validate-pr "${args[@]}" \
+              --repo-root "$GITHUB_WORKSPACE" \
+              --commits-file "${RUNNER_TEMP}/commits.json" \
+              > validation-result.json 2>&1 || true
+          fi
           cat validation-result.json
+
+          # Shadow run before the checks below, so invalid PRs are compared too.
+          if [[ "$VALIDATOR" == "node" && -f .github/scripts/release-shadow.sh ]]; then
+            bash .github/scripts/release-shadow.sh validation-result.json "${wbt_args[@]}" || true
+          fi
 
           script_error=$(jq -r '.error // empty' validation-result.json)
           if [[ -n "$script_error" && "$(jq -r '.valid // empty' validation-result.json)" == "" ]]; then

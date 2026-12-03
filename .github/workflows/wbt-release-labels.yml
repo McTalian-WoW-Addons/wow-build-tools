@@ -25,3 +25,5 @@ jobs:
       wbt-ref: ${{ github.sha }}
       squash_allowed: true
       rebase_allowed: false
+      # Builds the base branch (github.sha), never PR code.
+      build-from-source: true

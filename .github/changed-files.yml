@@ -8,9 +8,22 @@ relNotes:
 relValidate:
   - package.json
   - package-lock.json
+  - .releaserc.json
+  - commitlint.config.js
   - .github/scripts/release-validate.mjs
+  - .github/scripts/release-validate-parity.sh
+  - .github/scripts/release-shadow.sh
+  - go.mod
+  - go.sum
+  - main.go
+  - cmd/root.go
+  - cmd/release*.go
+  - internal/prcheck/**
+  - internal/commitlint/**
+  - internal/release/**
   - .github/changed-files.yml
   - .github/workflows/release-checks.yml
+  - .github/workflows/release-labels.yml
   - .github/workflows/wbt-pr.yml
 go:
   - go.mod

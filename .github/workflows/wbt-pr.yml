@@ -113,6 +113,17 @@ jobs:
         run: |
           node .github/scripts/release-validate.mjs validate-pr v1.1.1 v1.2.0 "feat: test" false false || true
 
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Build wow-build-tools from source
+        run: go build -o .local-dist/wow-build-tools .
+
+      - name: Compare wbt release validate-pr with the Node script
+        run: .github/scripts/release-validate-parity.sh .local-dist/wow-build-tools
+
   test:
     name: Test Go Code
     needs: changed-files

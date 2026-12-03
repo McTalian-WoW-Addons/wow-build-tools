@@ -220,6 +220,25 @@ Behavior:
 
 Release-time resolution is not wired into the release pipeline yet: the bump is only known from the PR label, so resolve at PR time and commit the result.
 
+## Release Validation
+
+`release validate-pr` lints a pull request's title and commits, and works out what merging it would release. It prints JSON with the result and the labels the pull request should carry (`squash-valid`, `rebase-valid`, `release:*`), and exits non-zero when no allowed way of merging is valid.
+
+```bash
+wbt release validate-pr --repo-root . -- origin/main HEAD "feat: add a thing"
+```
+
+| Argument or flag   | Meaning                                                                    |
+| ------------------ | -------------------------------------------------------------------------- |
+| `<base> <head>`    | The commits to check for a rebase merge (`base..head`).                    |
+| `<title>`          | The header a squash merge would commit.                                    |
+| `[squash-allowed]` | `false` skips the title check (default `true`).                            |
+| `[rebase-allowed]` | `false` skips the commit check (default `true`).                           |
+| `--repo-root`      | Repository to read commits from (default: current directory).              |
+| `--commits-file`   | JSON array of commit messages to use instead of git; base and head unused. |
+
+The reusable `release-checks.yml` and `release-labels.yml` workflows still validate with Node by default and run this command alongside it, reporting any label difference in the job summary. Set the `release-validator: wbt` input to use this command instead; it needs a `wbt-ref` whose binary includes it.
+
 ## Inspiration and acknowledgements
 
 My main inspiration comes from my desire to always make developer experience as smooth as possible. I've had a few different roles across different companies and industries that have focused on developer experience, and I've always found it to be a rewarding challenge and a force multiplier for teams. What better way to give back to the WoW community than to align my passions and expertise to help make the development process easier for addon authors?
