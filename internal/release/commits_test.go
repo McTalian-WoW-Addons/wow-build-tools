@@ -220,7 +220,13 @@ func TestAutoBumpNoReleaseIsSentinel(t *testing.T) {
 	gitIn(t, dir, "commit", "-q", "--allow-empty", "-m", "init")
 	gitIn(t, dir, "checkout", "-q", "-b", "pr")
 	gitIn(t, dir, "commit", "-q", "--allow-empty", "-m", "chore: x")
-	if _, err := AutoBump(DefaultConfig(), dir, "main"); !errors.Is(err, ErrNoRelease) {
-		t.Errorf("got %v", err)
+	gitIn(t, dir, "commit", "-q", "--allow-empty", "-m", "not conventional")
+	_, err := AutoBump(DefaultConfig(), dir, "main")
+	if !errors.Is(err, ErrNoRelease) {
+		t.Fatalf("got %v", err)
+	}
+	want := "no release-triggering commits between main and HEAD (2 commits); pass --bump explicitly"
+	if err.Error() != want {
+		t.Errorf("got %q want %q", err, want)
 	}
 }

@@ -114,7 +114,7 @@ func (s CommitStrategy) Plan(dir, baseRef string) (Plan, error) {
 	if err != nil {
 		return Plan{}, err
 	}
-	var p Plan
+	p := Plan{commits: len(commits)}
 	for _, c := range commits {
 		if e, ok := parseMessage(c.message); ok {
 			e.Hash = c.hash
@@ -131,13 +131,12 @@ var ErrNoRelease = errors.New("no release-triggering commits")
 // AutoBump computes the bump from the commits since baseRef. It errors when
 // no commit triggers a release, since there is then no pending version.
 func AutoBump(cfg Config, dir, baseRef string) (string, error) {
-	msgs, err := CommitMessages(dir, baseRef)
+	p, err := CommitStrategy{Config: cfg}.Plan(dir, baseRef)
 	if err != nil {
 		return "", err
 	}
-	bump := BumpFromMessages(cfg, msgs)
-	if bump == "" {
-		return "", fmt.Errorf("%w between %s and HEAD (%d commits); pass --bump explicitly", ErrNoRelease, baseRef, len(msgs))
+	if p.Bump == "" {
+		return "", fmt.Errorf("%w between %s and HEAD (%d commits); pass --bump explicitly", ErrNoRelease, baseRef, p.commits)
 	}
-	return bump, nil
+	return p.Bump, nil
 }

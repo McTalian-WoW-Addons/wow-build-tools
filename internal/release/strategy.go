@@ -17,9 +17,13 @@ type Entry struct {
 type Plan struct {
 	// Bump is major, minor or patch, or "" when nothing triggers a release.
 	Bump string
-	// Entries holds every change found, including those that trigger no
-	// release; choosing which to list is up to the release notes.
+	// Entries holds every conventional or breaking change, including those
+	// that trigger no release; choosing which to list is up to the release
+	// notes. Commits with neither a conventional header nor a breaking footer
+	// are dropped.
 	Entries []Entry
+	// commits counts the commits examined, including dropped ones.
+	commits int
 }
 
 // Strategy determines the pending release from the changes between baseRef and
