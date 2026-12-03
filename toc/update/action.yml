@@ -6,7 +6,7 @@ branding:
 
 inputs:
   addon-dir:
-    description: Path to the addon directory (defaults to current working directory)
+    description: Path to the addon directory (defaults to current working directory). Several directories may be given, one per line
     required: false
     default: .
   beta:
@@ -40,13 +40,13 @@ inputs:
 
 outputs:
   versions-added:
-    description: Number of versions added
+    description: Number of versions added (summed over all addon directories)
     value: ${{ steps.parse-result.outputs.versions-added }}
   versions-removed:
-    description: Number of versions removed
+    description: Number of versions removed (summed over all addon directories)
     value: ${{ steps.parse-result.outputs.versions-removed }}
   result-json:
-    description: Full result JSON with flavor-specific breakdown
+    description: 'Full result JSON with flavor-specific breakdown. With several addon directories: {"total_added", "total_removed", "addons": {<dir>: <result>}}'
     value: ${{ steps.parse-result.outputs.result-json }}
 
 runs:
@@ -60,11 +60,7 @@ runs:
 
         INPUT_ARGS=""
 
-        # Build flags from individual inputs
-        if [ "${{ inputs.addon-dir }}" != "." ]; then
-          INPUT_ARGS="${INPUT_ARGS} -a ${{ inputs.addon-dir }}"
-        fi
-
+        # Build flags from individual inputs (addon-dir is handled by run-update.sh)
         if [ "${{ inputs.beta }}" = "true" ]; then
           INPUT_ARGS="${INPUT_ARGS} -b"
         fi
@@ -101,21 +97,12 @@ runs:
     - name: Run wow-build-tools
       id: run-update
       shell: bash
+      env:
+        ADDON_DIRS: ${{ inputs.addon-dir }}
+        UPDATE_ARGS: ${{ steps.handle-inputs.outputs.INPUT_ARGS }}
       run: |
-        set -euo pipefail
-
-        # Capture JSON from stdout only. Log messages go to stderr and are left
-        # to flow into the job log - merging them into $OUTPUT puts them inside
-        # the payload and breaks the jq parse below.
-        if ! OUTPUT=$(${GITHUB_ACTION_PATH}/../../dist/wow-build-tools toc update ${{ steps.handle-inputs.outputs.INPUT_ARGS }} --json --no-splash); then
-          echo "::error::Failed to update TOC versions. See the log above for details."
-          echo "$OUTPUT"
-          exit 1
-        fi
-
-        echo "JSON_OUTPUT<<EOF" >> $GITHUB_OUTPUT
-        echo "$OUTPUT" >> $GITHUB_OUTPUT
-        echo "EOF" >> $GITHUB_OUTPUT
+        WBT_BIN="${GITHUB_ACTION_PATH}/../../dist/wow-build-tools" \
+          "${GITHUB_ACTION_PATH}/run-update.sh"
 
     - name: Parse result
       id: parse-result

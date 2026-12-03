@@ -12,6 +12,10 @@ relValidate:
   - .github/changed-files.yml
   - .github/workflows/release-checks.yml
   - .github/workflows/wbt-pr.yml
+py:
+  - scripts/**
+  - toc/update/**
+  - .github/workflows/wbt-pr.yml
 go:
   - go.mod
   - go.sum

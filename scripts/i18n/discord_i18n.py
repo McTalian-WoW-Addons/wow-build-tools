@@ -120,8 +120,10 @@ def delete_message(webhook_url, message_id):
 
 
 def build_summary(locale, meta, issue_url, part=None, parts=1):
+    addon = meta.get("addon")  # set only for non-primary addon folders
+    label = f"{addon} {locale}" if addon else locale
     lines = [
-        f"**{locale}** — {meta['progress']}% translated, "
+        f"**{label}** — {meta['progress']}% translated, "
         f"**{meta['missing']}** of {meta['total']} keys missing",
     ]
     if parts > 1:
@@ -141,9 +143,10 @@ def post_locale(webhook_url, locale, meta, stub_text, issue_url):
     ids = []
     try:
         for i, chunk in enumerate(chunks, start=1):
-            name = f"{locale}_missing_keys.lua"
+            prefix = f"{meta['addon']}_{locale}" if meta.get("addon") else locale
+            name = f"{prefix}_missing_keys.lua"
             if len(chunks) > 1:
-                name = f"{locale}_missing_keys_part{i}.lua"
+                name = f"{prefix}_missing_keys_part{i}.lua"
             ids.append(
                 post_message(
                     webhook_url,

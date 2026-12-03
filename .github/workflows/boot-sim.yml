@@ -11,6 +11,10 @@
 #
 # Inputs:
 #   addon-name:  Addon directory name (e.g., BeaconUnitFrames)
+#   addon-names: Extra addon folders (space/newline separated). With this or
+#                discover-addons, addon-name is the primary addon whose build
+#                (via .pkgmeta move-folders) must put every folder in .release
+#   discover-addons: Also cover every top-level <Name>/ with <Name>/<Name>.toc
 #   mocks:       Optional path to a Lua file seeding real WoW API globals
 #                (e.g. {addon-name}_spec/_mocks/helper.lua, if it has no
 #                busted-specific dependencies)
@@ -29,6 +33,16 @@ on:
         description: Addon directory name (e.g., BeaconUnitFrames)
         required: true
         type: string
+      addon-names:
+        description: Extra addon folders in the same repo, space- or newline-separated. addon-name stays the primary (core) addon
+        required: false
+        type: string
+        default: ""
+      discover-addons:
+        description: Also cover every top-level <Name>/ folder holding <Name>/<Name>.toc
+        required: false
+        type: boolean
+        default: false
       mocks:
         description: Path to a Lua file that seeds real WoW API globals before simulation
         required: false
@@ -79,12 +93,31 @@ jobs:
       # Fails if a TOC or XML include in the release package points at a file
       # the package does not contain (e.g. an over-broad `ignore-unless`).
       - name: Check release package includes
+        if: inputs.addon-names == '' && !inputs.discover-addons
         env:
           PACKAGE_DIR: ./.release/${{ inputs.addon-name }}
         run: .wbt/dist/wow-build-tools toc check -a "$PACKAGE_DIR" --skip-interface-check
 
+      - name: Check release package includes (all addon folders)
+        if: inputs.addon-names != '' || inputs.discover-addons
+        env:
+          ADDON_NAME: ${{ inputs.addon-name }}
+          ADDON_NAMES: ${{ inputs.addon-names }}
+          DISCOVER_ADDONS: ${{ inputs.discover-addons }}
+        run: python3 .wbt/scripts/addons/multi_addon.py toc-check --binary .wbt/dist/wow-build-tools --release-dir ./.release
+
       - name: Run boot sim
+        if: inputs.addon-names == '' && !inputs.discover-addons
         uses: ./.wbt/boot-sim-action
         with:
           topDir: ./.release/${{ inputs.addon-name }}
+          mocks: ${{ inputs.mocks }}
+
+      # Given the release dir, boot-sim loads every addon folder in it, in
+      # dependency order.
+      - name: Run boot sim (all addon folders)
+        if: inputs.addon-names != '' || inputs.discover-addons
+        uses: ./.wbt/boot-sim-action
+        with:
+          topDir: ./.release
           mocks: ${{ inputs.mocks }}
