@@ -54,6 +54,22 @@ class RunUpdateTests(unittest.TestCase):
         _, argv, _ = self.run_script(".", "")
         self.assertEqual(argv, ["toc update --json --no-splash"])
 
+    def test_blank_dirs_and_args(self):
+        proc, argv, _ = self.run_script("\n  \n", "")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(argv, ["toc update --json --no-splash"])
+
+    def test_stays_bash_3_2_compatible(self):
+        # bash 5 accepts both of these, so running the script can't catch them.
+        with open(SCRIPT) as f:
+            code = "\n".join(line for line in f if not line.lstrip().startswith("#"))
+        self.assertNotRegex(code, r"\b(mapfile|readarray)\b")
+        for name in ("ARGS", "DIR_ARGS"):
+            expansion = f'"${{{name}[@]}}"'
+            guarded = f"${{{name}[@]+{expansion}}}"
+            self.assertIn(guarded, code)
+            self.assertNotIn(expansion, code.replace(guarded, ""))
+
     def test_several_dirs_summed(self):
         _, argv, out = self.run_script("A\nB\n")
         self.assertEqual(len(argv), 2)

@@ -6,13 +6,18 @@
 #   WBT_BIN       path to the wow-build-tools binary
 #   ADDON_DIRS    addon directories, one per line ("." = current directory)
 #   UPDATE_ARGS   other flags for `toc update`, space-separated
+#
+# Callers of the public action may run bash 3.2 (macOS): no `mapfile`, and under
+# `set -u` an array that can be empty must be expanded as ${A[@]+"${A[@]}"}.
 set -euo pipefail
 
 TRIMMED=$(sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^$/d' <<<"${ADDON_DIRS}")
 DIRS=()
-if [[ -n ${TRIMMED} ]]; then
-	mapfile -t DIRS <<<"${TRIMMED}"
-fi
+while IFS= read -r line; do
+	if [[ -n ${line} ]]; then
+		DIRS+=("${line}")
+	fi
+done <<<"${TRIMMED}"
 if [[ ${#DIRS[@]} -eq 0 ]]; then
 	DIRS=(.)
 fi
@@ -27,7 +32,7 @@ for dir in "${DIRS[@]}"; do
 	# Capture JSON from stdout only. Log messages go to stderr and are left
 	# to flow into the job log - merging them into $OUTPUT puts them inside
 	# the payload and breaks the jq parse later.
-	if ! OUTPUT=$("${WBT_BIN}" toc update "${DIR_ARGS[@]}" "${ARGS[@]}" --json --no-splash); then
+	if ! OUTPUT=$("${WBT_BIN}" toc update ${DIR_ARGS[@]+"${DIR_ARGS[@]}"} ${ARGS[@]+"${ARGS[@]}"} --json --no-splash); then
 		echo "::error::Failed to update TOC versions in '${dir}'. See the log above for details."
 		echo "${OUTPUT}"
 		exit 1
