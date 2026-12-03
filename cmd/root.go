@@ -23,6 +23,7 @@ package cmd
 
 import (
 	"fmt"
+	"io"
 	"os"
 
 	"github.com/McTalian/wow-build-tools/internal/cmdargs"
@@ -96,6 +97,19 @@ func loadConfig() error {
 	return nil
 }
 
+// splashOnStderr is the annotation of commands whose stdout is meant to be
+// redirected, so the splash screen must stay out of it.
+const splashOnStderr = "splash-on-stderr"
+
+func splashWriter(cmd *cobra.Command) io.Writer {
+	if cmd != nil {
+		if _, ok := cmd.Annotations[splashOnStderr]; ok {
+			return cmd.ErrOrStderr()
+		}
+	}
+	return os.Stdout
+}
+
 func preRunE(cmd *cobra.Command, args []string) (err error) {
 	defer func() {
 		if err != nil {
@@ -110,7 +124,7 @@ func preRunE(cmd *cobra.Command, args []string) (err error) {
 	}
 
 	if !cmdargs.RootParams.NoSplash && !cmdargs.RootParams.Boring {
-		fmt.Println(`
+		_, _ = fmt.Fprintln(splashWriter(cmd), `
 ===============================================================================
  __    __     __    __        ___       _ _     _      _____            _     
 / / /\ \ \___/ / /\ \ \      / __\_   _(_) | __| |    /__   \___   ___ | |___ 

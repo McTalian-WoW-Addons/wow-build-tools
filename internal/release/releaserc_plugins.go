@@ -155,8 +155,10 @@ func (r *reader) preset(plugin string, opts object) error {
 type releaseRules map[string]string
 
 // presetRules are the bumps of the conventionalcommits preset. Breaking
-// changes are always major, so they need no rule.
-var presetRules = releaseRules{"feat": "minor", "fix": "patch", "perf": "patch", "revert": "patch"}
+// changes are always major, so they need no rule. A "revert:" header releases
+// nothing: semantic-release's revert rule matches git's "This reverts commit"
+// messages, not a commit type.
+var presetRules = releaseRules{"feat": "minor", "fix": "patch", "perf": "patch"}
 
 func (r *reader) analyzer(opts object) error {
 	// The preset's bumps do not depend on presetConfig, so it is not mapped.

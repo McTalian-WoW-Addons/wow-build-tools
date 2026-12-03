@@ -69,7 +69,6 @@ func DefaultConfig() Config {
 			"feat":   "minor",
 			"fix":    "patch",
 			"perf":   "patch",
-			"revert": "patch",
 			"locale": "patch",
 			"toc":    "patch",
 		},

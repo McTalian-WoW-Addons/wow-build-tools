@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"reflect"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/McTalian/wow-build-tools/internal/release"
@@ -32,8 +35,9 @@ not be mapped. Findings do not make the command fail.
 findings on stdout. Existing files are never overwritten. wow-build-tools does
 not read the written file yet.
 
-Pass --no-splash when redirecting stdout.`,
-	Args: cobra.NoArgs,
+The splash screen goes to stderr, so stdout can be redirected.`,
+	Args:        cobra.NoArgs,
+	Annotations: map[string]string{splashOnStderr: ""},
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cmd.SilenceUsage = true
 		p := releaseMigrateParams
@@ -84,7 +88,27 @@ func renderMigration(cfg release.Config, findings []release.Finding) ([]byte, er
 	}
 	b.WriteString("\n")
 	writeFindings(&b, "# ", findings)
-	return b.Bytes(), nil
+	return unescapeYAML(b.Bytes()), nil
+}
+
+var yamlEscape = regexp.MustCompile(`\\\\|\\U[0-9A-F]{8}`)
+
+// unescapeYAML writes out the characters, such as emoji, that the YAML encoder
+// escapes. The escaped document is kept if doing so would change its meaning,
+// as it would for a literal "\U" outside a double-quoted string.
+func unescapeYAML(doc []byte) []byte {
+	out := yamlEscape.ReplaceAllFunc(doc, func(m []byte) []byte {
+		r, err := strconv.ParseUint(string(m[2:]), 16, 32)
+		if err != nil { // an escaped backslash
+			return m
+		}
+		return []byte(string(rune(r)))
+	})
+	var before, after any
+	if yaml.Unmarshal(doc, &before) != nil || yaml.Unmarshal(out, &after) != nil || !reflect.DeepEqual(before, after) {
+		return doc
+	}
+	return out
 }
 
 // writeFindings lists the findings, one per line, each line starting with

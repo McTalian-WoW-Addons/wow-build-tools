@@ -56,7 +56,7 @@ func TestMigrateOwnReleaserc(t *testing.T) {
 	want := Config{
 		Source: SourceCommits,
 		Preset: PresetConventionalCommits,
-		Rules:  map[string]string{"feat": "minor", "fix": "patch", "perf": "patch", "revert": "patch"},
+		Rules:  map[string]string{"feat": "minor", "fix": "patch", "perf": "patch"},
 		Sections: []Section{
 			{Type: "feat", Heading: "✨ Features"},
 			{Type: "fix", Heading: "🪲 Bug Fixes"},
@@ -74,6 +74,18 @@ func TestMigrateOwnReleaserc(t *testing.T) {
 	}
 	if len(findings) != 0 {
 		t.Errorf("findings: %v", findings)
+	}
+}
+
+func TestRevertTypeDoesNotRelease(t *testing.T) {
+	own, _, err := ReadReleaserc(filepath.Join("..", "..", ".releaserc"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, cfg := range []Config{DefaultConfig(), own} {
+		if got := BumpFromMessages(cfg, []string{"revert: x"}); got != "" {
+			t.Errorf("revert released %q under %v", got, cfg.Rules)
+		}
 	}
 }
 
@@ -100,7 +112,7 @@ func TestReleasercRules(t *testing.T) {
 		{"type":"chore","scope":"deps","release":"patch"},{"breaking":true,"release":"major"},
 		{"type":"{a,b}","release":"patch"},{"type":"ci","release":"premajor"},{"type":"ci"}]}],`
 	cfg, findings := mustParse(t, minimal(analyzer+notesPlugin))
-	want := map[string]string{"docs": "minor", "feat": "major", "revert": "patch"}
+	want := map[string]string{"docs": "minor", "feat": "major"}
 	if !reflect.DeepEqual(cfg.Rules, want) {
 		t.Errorf("rules: %v", cfg.Rules)
 	}
