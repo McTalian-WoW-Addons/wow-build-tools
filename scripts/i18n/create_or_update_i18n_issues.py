@@ -15,8 +15,10 @@ Usage:
 """
 
 import argparse
+import json
 import os
 
+import discord_i18n
 import requests
 
 GITHUB_API_URL = "https://api.github.com"
@@ -58,26 +60,43 @@ def get_repo():
 
 
 def get_all_translation_issues(repo_owner, repo_name):
-    """Search for open issues with the 'i18n' label and return a dict keyed by locale."""
+    """
+    Search for 'i18n' issues in any state.
+    Returns (open_by_locale, closed_issues): a dict locale -> open issue, and a
+    list of (locale, issue) for non-open ones (so Discord state can be cleaned up).
+    """
     search_url = f"{GITHUB_API_URL}/search/issues"
-    query = f"repo:{repo_owner}/{repo_name} is:issue label:i18n state:open"
-    params = {"q": query}
+    query = f"repo:{repo_owner}/{repo_name} is:issue label:i18n"
 
-    response = requests.get(
-        search_url, headers=headers, params=params, timeout=DEFAULT_GET_TIMEOUT
-    )
-    response.raise_for_status()
-    issues = response.json().get("items", [])
+    items = []
+    page = 1
+    while True:
+        response = requests.get(
+            search_url,
+            headers=headers,
+            params={"q": query, "per_page": 100, "page": page},
+            timeout=DEFAULT_GET_TIMEOUT,
+        )
+        response.raise_for_status()
+        batch = response.json().get("items", [])
+        items.extend(batch)
+        if len(batch) < 100:
+            break
+        page += 1
 
-    issues_dict = {}
-    for issue in issues:
+    open_by_locale = {}
+    closed_issues = []
+    for issue in items:
         title = issue["title"]
         # Strip the 'i18n: ' prefix and ' Translations' suffix to extract the locale
         if title.startswith("i18n: ") and title.endswith(" Translations"):
             locale = title[len("i18n: ") : -len(" Translations")]
-            issues_dict[locale] = issue
+            if issue["state"] == "open":
+                open_by_locale[locale] = issue
+            else:
+                closed_issues.append((locale, issue))
 
-    return issues_dict
+    return open_by_locale, closed_issues
 
 
 def create_issue(repo_owner, repo_name, locale, markdown_content):
@@ -94,6 +113,7 @@ def create_issue(repo_owner, repo_name, locale, markdown_content):
     )
     response.raise_for_status()
     print(f"Issue created: {response.json().get('html_url')}")
+    return response.json()
 
 
 def update_issue(repo_owner, repo_name, issue_number, markdown_content):
@@ -108,11 +128,71 @@ def update_issue(repo_owner, repo_name, issue_number, markdown_content):
     )
     response.raise_for_status()
     print(f"Issue updated: {response.json().get('html_url')}")
+    return response.json()
+
+
+def read_discord_inputs(output_directory, locale):
+    """Return (meta, stub_text) for a locale, or (None, None) if unavailable."""
+    meta_path = os.path.join(output_directory, f"{locale}_missing_keys.json")
+    stub_path = os.path.join(output_directory, f"{locale}_missing_keys.lua")
+    if not (os.path.exists(meta_path) and os.path.exists(stub_path)):
+        return None, None
+    with open(meta_path, encoding="utf-8") as f:
+        meta = json.load(f)
+    with open(stub_path, encoding="utf-8") as f:
+        return meta, f.read()
+
+
+def release_discord_messages(
+    repo_owner, repo_name, locale, issue, webhooks, new_body=None
+):
+    """
+    Delete the Discord messages recorded in an issue's marker and strip the
+    marker from the issue. Skipped (marker kept) when no webhook is configured.
+    """
+    state = discord_i18n.parse_marker(issue.get("body"))
+    if not state:
+        return
+    webhook_url = discord_i18n.webhook_for(webhooks, locale)
+    if not webhook_url:
+        print(f"No webhook for {locale}; leaving Discord state on #{issue['number']}")
+        return
+    discord_i18n.delete_old(webhook_url, state.get("messages", []))
+    body = discord_i18n.strip_marker(
+        new_body if new_body is not None else issue.get("body")
+    )
+    update_issue(repo_owner, repo_name, issue["number"], body)
+    print(f"Removed Discord messages for {locale} (#{issue['number']})")
+
+
+def cleanup_stale_discord(
+    repo_owner, repo_name, issues_dict, closed_issues, reported_locales, webhooks
+):
+    """
+    Remove Discord messages that no longer apply:
+      - any closed i18n issue (e.g. closed by a PR) still holding a marker
+      - open issues whose locale no longer has missing keys
+    """
+    for locale, issue in closed_issues:
+        release_discord_messages(repo_owner, repo_name, locale, issue, webhooks)
+    for locale, issue in issues_dict.items():
+        if locale not in reported_locales:
+            release_discord_messages(repo_owner, repo_name, locale, issue, webhooks)
 
 
 def process_markdown_files(output_directory, repo_owner, repo_name):
     """Process each markdown report and create or update the corresponding GitHub issue."""
-    issues_dict = get_all_translation_issues(repo_owner, repo_name)
+    issues_dict, closed_issues = get_all_translation_issues(repo_owner, repo_name)
+    webhooks = discord_i18n.load_webhooks()
+
+    reported_locales = {
+        f.split(".")[0]
+        for f in os.listdir(output_directory)
+        if f.endswith("_missing_keys.md")
+    }
+    cleanup_stale_discord(
+        repo_owner, repo_name, issues_dict, closed_issues, reported_locales, webhooks
+    )
 
     for filename in os.listdir(output_directory):
         if filename.endswith("_missing_keys.md"):
@@ -121,12 +201,42 @@ def process_markdown_files(output_directory, repo_owner, repo_name):
                 markdown_content = file.read()
 
             existing_issue = issues_dict.get(locale)
+            webhook_url = discord_i18n.webhook_for(webhooks, locale)
+            meta, stub_text = read_discord_inputs(output_directory, locale)
+
+            if not (webhook_url and meta):
+                if existing_issue:
+                    update_issue(
+                        repo_owner,
+                        repo_name,
+                        existing_issue["number"],
+                        markdown_content,
+                    )
+                else:
+                    create_issue(repo_owner, repo_name, locale, markdown_content)
+                continue
+
+            # Discord flow: need the issue URL and prior marker state.
             if existing_issue:
-                update_issue(
-                    repo_owner, repo_name, existing_issue["number"], markdown_content
-                )
+                old_state = discord_i18n.parse_marker(existing_issue.get("body"))
+                issue_url = existing_issue["html_url"]
             else:
-                create_issue(repo_owner, repo_name, locale, markdown_content)
+                old_state, issue_url = {}, None
+                existing_issue = create_issue(
+                    repo_owner, repo_name, locale, markdown_content
+                )
+                issue_url = existing_issue["html_url"]
+
+            new_state, to_delete = discord_i18n.sync_locale(
+                webhook_url, locale, meta, stub_text, issue_url, old_state
+            )
+            update_issue(
+                repo_owner,
+                repo_name,
+                existing_issue["number"],
+                discord_i18n.with_marker(markdown_content, new_state),
+            )
+            discord_i18n.delete_old(webhook_url, to_delete)
 
 
 if __name__ == "__main__":

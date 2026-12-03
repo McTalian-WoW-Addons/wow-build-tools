@@ -17,6 +17,7 @@ Usage:
 """
 
 import argparse
+import json
 import os
 import re
 import sys
@@ -75,7 +76,7 @@ def load_lua_file(lua_file):
         for line in file:
             # Match: L["key"] = true | "value" | 'value (with escapes)'
             match = re.match(
-                r"""L\["([^"]+)"\]\s*=\s*(true|"[^"]*"|'(?:[^'\\]|\\.)*')""",
+                r"""L\["([^"]+)"\]\s*=\s*(true|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')""",
                 line.strip(),
             )
             if match:
@@ -144,6 +145,47 @@ def compare_translations(reference_dict, target_dict, locale, locale_dir, repo):
     return markdown_report, extra_keys
 
 
+def build_translation_stub(reference_dict, target_dict):
+    """
+    Return the missing keys as ready-to-paste Lua lines in the form
+    `L["key"] = "English translation"` (not commented out), preserving the
+    enUS literal exactly (quotes/escapes). Keys set to bare `true` in enUS
+    use the key itself as the English text.
+    """
+    lines = []
+    for key, value in reference_dict.items():
+        if key in target_dict:
+            continue
+        literal = json.dumps(key, ensure_ascii=False) if value == "true" else value
+        lines.append(f'L["{key}"] = {literal}')
+    return lines
+
+
+def write_translator_files(output_dir, locale_file, reference_dict, target_dict):
+    """Write `<locale>_missing_keys.lua` and a `.json` sidecar with counts."""
+    stub_lines = build_translation_stub(reference_dict, target_dict)
+    if not stub_lines:
+        return
+    locale = os.path.splitext(locale_file)[0]
+    with open(
+        os.path.join(output_dir, f"{locale}_missing_keys.lua"), "w", encoding="utf-8"
+    ) as f:
+        f.write("\n".join(stub_lines) + "\n")
+    total = len(reference_dict)
+    with open(
+        os.path.join(output_dir, f"{locale}_missing_keys.json"), "w", encoding="utf-8"
+    ) as f:
+        json.dump(
+            {
+                "locale": locale,
+                "missing": len(stub_lines),
+                "total": total,
+                "progress": round((1 - len(stub_lines) / total) * 100, 1),
+            },
+            f,
+        )
+
+
 def main():
     args = parse_args()
     locale_dir = args.locale_dir
@@ -204,6 +246,7 @@ def main():
             with open(output_file_path, "w") as output_file:
                 output_file.write(markdown_report)
             print(f"  Missing translations written to {output_file_path}")
+            write_translator_files(output_dir, locale_file, reference_dict, target_dict)
 
         if extra_keys:
             print(f"\n\nERROR: Extra translation keys in {locale_file}:")
