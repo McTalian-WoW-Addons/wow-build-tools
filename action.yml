@@ -57,7 +57,7 @@ runs:
         fi
     - name: Install Subversion
       if: steps.check-svn.outputs.found != 'true'
-      uses: awalsh128/cache-apt-pkgs-action@553a35bb8ebd9fcabcb1c9451aa4c98e1b4ca8a9 # v1.6.3
+      uses: awalsh128/cache-apt-pkgs-action@54581a8d1a80cd2e5c3a14980b06d1d12531a9a0 # v2.0.1
       with:
         packages: subversion
         version: 1.14
