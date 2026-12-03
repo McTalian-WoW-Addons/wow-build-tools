@@ -12,16 +12,10 @@ import (
 )
 
 func TocFileToGameFlavor(noExt string) (flavor GameFlavor, suffix string) {
-	if strings.Contains(noExt, "-") {
-		postDash := strings.Split(noExt, "-")
-		if len(postDash) > 1 {
-			suffix = postDash[len(postDash)-1]
-		}
-	} else if strings.Contains(noExt, "_") {
-		postUnderscore := strings.Split(noExt, "_")
-		if len(postUnderscore) > 1 {
-			suffix = postUnderscore[len(postUnderscore)-1]
-		}
+	// The flavor suffix follows the last separator of either kind, since the
+	// addon name itself may contain the other one (Name-Module_Mainline).
+	if i := strings.LastIndexAny(noExt, "-_"); i >= 0 {
+		suffix = noExt[i+1:]
 	}
 
 	normalSuffix := strings.ToLower(suffix)
@@ -82,29 +76,71 @@ func FindTocFiles(path string) ([]string, error) {
 	return tocFiles, nil
 }
 
+// DetermineProjectName derives the addon name from its TOC file paths.
+//
+// A plain or flavor-suffixed TOC wins. Failing that, the "-" and "_" in the
+// file names are part of the addon name, as in Name_Module.toc.
+//
+// Limitation: a trailing flavor name is always read as a flavor suffix, so a
+// module named after a flavor (Name_Classic/Name_Classic.toc) resolves to Name.
 func DetermineProjectName(tocFiles []string) string {
-	projectName := ""
-	for _, tocFile := range tocFiles {
-		tocFilePath := filepath.Base(tocFile)
-		var flavor GameFlavor
-		noExt := strings.TrimSuffix(tocFilePath, filepath.Ext(tocFilePath))
-
-		if !strings.Contains(noExt, "-") && !strings.Contains(noExt, "_") {
-			projectName = noExt
-
-			break
-		}
-
-		flavor, suffix := TocFileToGameFlavor(noExt)
-		if flavor != Unknown {
-			projectName = strings.ReplaceAll(noExt, "_"+suffix, "")
-			projectName = strings.ReplaceAll(projectName, "-"+suffix, "")
-			break
-		}
-
+	if projectName, found := nameFromPlainOrFlavorToc(tocFiles); found {
+		return projectName
 	}
 
-	return projectName
+	return nameFromSeparatedToc(tocFiles)
+}
+
+// nameFromPlainOrFlavorToc returns the name given by the first TOC that either
+// has no separator or ends in a known flavor suffix.
+func nameFromPlainOrFlavorToc(tocFiles []string) (string, bool) {
+	for _, tocFile := range tocFiles {
+		noExt := tocBaseName(tocFile)
+		if !strings.ContainsAny(noExt, "-_") {
+			return noExt, true
+		}
+
+		if flavor, suffix := TocFileToGameFlavor(noExt); flavor != Unknown {
+			// Cut only the trailing separator and suffix; the same text may
+			// also appear inside the addon name.
+			return noExt[:len(noExt)-len(suffix)-1], true
+		}
+	}
+
+	return "", false
+}
+
+// nameFromSeparatedToc returns a whole TOC base name, preferring the one that
+// matches its folder name over the first in the list.
+func nameFromSeparatedToc(tocFiles []string) string {
+	for _, tocFile := range tocFiles {
+		if noExt := tocBaseName(tocFile); noExt == parentDirName(tocFile) {
+			return noExt
+		}
+	}
+
+	if len(tocFiles) == 0 {
+		return ""
+	}
+
+	return tocBaseName(tocFiles[0])
+}
+
+func tocBaseName(tocFile string) string {
+	base := filepath.Base(tocFile)
+
+	return strings.TrimSuffix(base, filepath.Ext(base))
+}
+
+// parentDirName returns the name of the folder holding path, resolving relative
+// paths such as "./Name.toc". It is empty if that cannot be determined.
+func parentDirName(path string) string {
+	absPath, err := filepath.Abs(path)
+	if err != nil {
+		return ""
+	}
+
+	return filepath.Base(filepath.Dir(absPath))
 }
 
 func parse(filePath, tocContents string) (*Toc, error) {
