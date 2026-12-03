@@ -1,0 +1,4092 @@
+{
+  "revision": "eaf356141e06b6e01976ee8ea8522993b0bfad00",
+  "cases": [
+    {
+      "name": "type build",
+      "message": "build: do a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "type chore",
+      "message": "chore: do a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "type ci",
+      "message": "ci: do a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "type docs",
+      "message": "docs: do a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "type feat",
+      "message": "feat: do a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "type fix",
+      "message": "fix: do a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "type perf",
+      "message": "perf: do a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "type refactor",
+      "message": "refactor: do a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "type revert",
+      "message": "revert: do a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "type style",
+      "message": "style: do a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "type test",
+      "message": "test: do a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "type locale",
+      "message": "locale: do a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "type toc",
+      "message": "toc: do a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "empty",
+      "message": "",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "blank",
+      "message": " ",
+      "throws": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "newlines only",
+      "message": "\n\n",
+      "throws": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "no type",
+      "message": "add a thing",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "colon no space",
+      "message": "feat:add a thing",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "empty subject",
+      "message": "feat: ",
+      "errors": ["subject-empty"],
+      "warnings": []
+    },
+    {
+      "name": "space subject",
+      "message": "feat:  ",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "no subject no space",
+      "message": "feat:",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "empty type",
+      "message": ": add a thing",
+      "errors": ["type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "empty scope",
+      "message": "feat(): add a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "scope",
+      "message": "feat(toc): add a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "scope space before colon",
+      "message": "feat (toc): add a thing",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "unknown type",
+      "message": "wip: add a thing",
+      "errors": ["type-enum"],
+      "warnings": []
+    },
+    {
+      "name": "upper type",
+      "message": "Feat: add a thing",
+      "errors": ["type-case", "type-enum"],
+      "warnings": []
+    },
+    {
+      "name": "all caps type",
+      "message": "FIX: add a thing",
+      "errors": ["type-case", "type-enum"],
+      "warnings": []
+    },
+    {
+      "name": "hyphen type",
+      "message": "re-factor: add a thing",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "digit type",
+      "message": "123: add a thing",
+      "errors": ["type-enum"],
+      "warnings": []
+    },
+    {
+      "name": "underscore type",
+      "message": "_x: add a thing",
+      "errors": ["type-enum"],
+      "warnings": []
+    },
+    {
+      "name": "upper scope",
+      "message": "feat(TOC): add a thing",
+      "errors": ["scope-case"],
+      "warnings": []
+    },
+    {
+      "name": "camel scope",
+      "message": "feat(tocFile): add a thing",
+      "errors": ["scope-case"],
+      "warnings": []
+    },
+    {
+      "name": "kebab scope",
+      "message": "feat(toc-file): add a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "slash scope",
+      "message": "feat(a/b): add a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "slash scope upper",
+      "message": "feat(a/B): add a thing",
+      "errors": ["scope-case"],
+      "warnings": []
+    },
+    {
+      "name": "backslash scope",
+      "message": "feat(a\\b): add a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "comma scope",
+      "message": "feat(a, b): add a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "comma scope upper",
+      "message": "feat(a,B): add a thing",
+      "errors": ["scope-case"],
+      "warnings": []
+    },
+    {
+      "name": "quoted scope",
+      "message": "feat(\"API\"): add a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "non-ascii scope",
+      "message": "feat(éÉ): add a thing",
+      "errors": ["scope-case"],
+      "warnings": []
+    },
+    {
+      "name": "digit scope",
+      "message": "feat(1A): add a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "nested scope",
+      "message": "feat(a(b)): add a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "two scopes",
+      "message": "feat(a): b (c): d",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "deps scope",
+      "message": "chore(deps): update dependency x to v2",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "leading space",
+      "message": " feat: add a thing",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "leading newline",
+      "message": "\nfeat: add a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "trailing newline",
+      "message": "feat: add a thing\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "crlf",
+      "message": "feat: add a thing\r\n\r\nbody\r\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "lone cr",
+      "message": "feat: add\ra thing",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "gpg lines",
+      "message": "gpg: Signature made\nfeat: add a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "only gpg",
+      "message": "gpg: Signature made",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "gpg then blank",
+      "message": "gpg: x\n\nfeat: add a thing",
+      "errors": ["header-max-length", "subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "header 150",
+      "message": "feat: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "header 151",
+      "message": "feat: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "errors": ["header-max-length"],
+      "warnings": []
+    },
+    {
+      "name": "header 150 accented",
+      "message": "feat: éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "header astral 150",
+      "message": "feat: 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "header astral 152",
+      "message": "feat: 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "errors": ["header-max-length"],
+      "warnings": []
+    },
+    {
+      "name": "long body",
+      "message": "feat: x\n\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 0 add a thing",
+      "message": "feat: add a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 1 Add a thing",
+      "message": "feat: Add a thing",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 2 Add A Thing",
+      "message": "feat: Add A Thing",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 3 add A Thing",
+      "message": "feat: add A Thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 4 AddAThing",
+      "message": "feat: AddAThing",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 5 addAThing",
+      "message": "feat: addAThing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 6 Addathing",
+      "message": "feat: Addathing",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 7 ADD A THING",
+      "message": "feat: ADD A THING",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 8 ADD",
+      "message": "feat: ADD",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 9 API",
+      "message": "feat: API",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 10 aPI",
+      "message": "feat: aPI",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 11 API changes",
+      "message": "feat: API changes",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 12 Add API",
+      "message": "feat: Add API",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 13 Add APIs",
+      "message": "feat: Add APIs",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 14 README",
+      "message": "feat: README",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 15 Readme",
+      "message": "feat: Readme",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 16 readme",
+      "message": "feat: readme",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 17 ReadMe",
+      "message": "feat: ReadMe",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 18 iOS support",
+      "message": "feat: iOS support",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 19 IOS Support",
+      "message": "feat: IOS Support",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 20 Fix Bug 123",
+      "message": "feat: Fix Bug 123",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 21 Fix bug #123",
+      "message": "feat: Fix bug #123",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 22 123 things",
+      "message": "feat: 123 things",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 23 V2 release",
+      "message": "feat: V2 release",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 24 V2",
+      "message": "feat: V2",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 25 v2",
+      "message": "feat: v2",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 26 Add-Thing",
+      "message": "feat: Add-Thing",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 27 add-thing",
+      "message": "feat: add-thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 28 Add_Thing",
+      "message": "feat: Add_Thing",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 29 Add  Thing",
+      "message": "feat: Add  Thing",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 30 Add Thing ",
+      "message": "feat: Add Thing ",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 31 Add, Thing",
+      "message": "feat: Add, Thing",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 32 Add Thing!",
+      "message": "feat: Add Thing!",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 33 Add Thing?",
+      "message": "feat: Add Thing?",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 34 Add Thing (#12)",
+      "message": "feat: Add Thing (#12)",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 35 add thing (#12)",
+      "message": "feat: add thing (#12)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 36 `Foo` is renamed",
+      "message": "feat: `Foo` is renamed",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 37 Rename `foo`",
+      "message": "feat: Rename `foo`",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 38 Rename `Foo` To",
+      "message": "feat: Rename `Foo` To",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 39 `foo` Bar",
+      "message": "feat: `foo` Bar",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 40 a `Foo` b",
+      "message": "feat: a `Foo` b",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 41 \"Foo\" bar",
+      "message": "feat: \"Foo\" bar",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 42 Foo \"bar\"",
+      "message": "feat: Foo \"bar\"",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 43 Foo 'bar' Baz",
+      "message": "feat: Foo 'bar' Baz",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 44 Don't Stop",
+      "message": "feat: Don't Stop",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 45 Don’t Stop",
+      "message": "feat: Don’t Stop",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 46 don't stop",
+      "message": "feat: don't stop",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 47 It's",
+      "message": "feat: It's",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 48 Éclair",
+      "message": "feat: Éclair",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 49 éclair",
+      "message": "feat: éclair",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 50 Éclair Au Café",
+      "message": "feat: Éclair Au Café",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 51 ÉCLAIR",
+      "message": "feat: ÉCLAIR",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 52 Crème Brûlée",
+      "message": "feat: Crème Brûlée",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 53 Æsir",
+      "message": "feat: Æsir",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 54 ß-test",
+      "message": "feat: ß-test",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 55 SSß",
+      "message": "feat: SSß",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 56 ﬁx it",
+      "message": "feat: ﬁx it",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 57 ǅ title",
+      "message": "feat: ǅ title",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 58 ǈ",
+      "message": "feat: ǈ",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 59 İstanbul",
+      "message": "feat: İstanbul",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 60 ıi",
+      "message": "feat: ıi",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 61 Σίγμα",
+      "message": "feat: Σίγμα",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 62 ΣΊΓΜΑΣ",
+      "message": "feat: ΣΊΓΜΑΣ",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 63 Привет мир",
+      "message": "feat: Привет мир",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 64 привет",
+      "message": "feat: привет",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 65 ПРИВЕТ",
+      "message": "feat: ПРИВЕТ",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 66 日本語の説明",
+      "message": "feat: 日本語の説明",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 67 中文",
+      "message": "feat: 中文",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 68 한글",
+      "message": "feat: 한글",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 69 カタカナが",
+      "message": "feat: カタカナが",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 70 A 中文",
+      "message": "feat: A 中文",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 71 Ａｄｄ",
+      "message": "feat: Ａｄｄ",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 72 𝐀𝐝𝐝",
+      "message": "feat: 𝐀𝐝𝐝",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 73 𝐚𝐝𝐝",
+      "message": "feat: 𝐚𝐝𝐝",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 74 𐐀𐐨",
+      "message": "feat: 𐐀𐐨",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 75 𐐨",
+      "message": "feat: 𐐨",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 76 ª first",
+      "message": "feat: ª first",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 77 ĸ k",
+      "message": "feat: ĸ k",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 78 ⓐ circled",
+      "message": "feat: ⓐ circled",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 79 Ⓐ",
+      "message": "feat: Ⓐ",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 80 ⅷ roman",
+      "message": "feat: ⅷ roman",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 81 Add 🚀",
+      "message": "feat: Add 🚀",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 82 Add 🚀 Rocket",
+      "message": "feat: Add 🚀 Rocket",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 83 ADD 🚀",
+      "message": "feat: ADD 🚀",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 84 add 🚀",
+      "message": "feat: add 🚀",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 85 Add ✅",
+      "message": "feat: Add ✅",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 86 Add ©",
+      "message": "feat: Add ©",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 87 Add ™ Mark",
+      "message": "feat: Add ™ Mark",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 88 Add ❤️",
+      "message": "feat: Add ❤️",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 89 Add 1️⃣",
+      "message": "feat: Add 1️⃣",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 90 Add 🇺🇸 Flag",
+      "message": "feat: Add 🇺🇸 Flag",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 91 Add → Arrow",
+      "message": "feat: Add → Arrow",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 92 Add + Plus",
+      "message": "feat: Add + Plus",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 93 A",
+      "message": "feat: A",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 94 a",
+      "message": "feat: a",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 95 Ab",
+      "message": "feat: Ab",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 96 AB",
+      "message": "feat: AB",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 97 aB",
+      "message": "feat: aB",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 98 A1",
+      "message": "feat: A1",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 99 A1b",
+      "message": "feat: A1b",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 100 AB1cd",
+      "message": "feat: AB1cd",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 101 ABc",
+      "message": "feat: ABc",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 102 ABC Def",
+      "message": "feat: ABC Def",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 103 Abc DEF",
+      "message": "feat: Abc DEF",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 104 X.Y",
+      "message": "feat: X.Y",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 105 Foo.bar",
+      "message": "feat: Foo.bar",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 106 HTTPRequest",
+      "message": "feat: HTTPRequest",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 107 HttpRequest",
+      "message": "feat: HttpRequest",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 108 Version 1.2.3",
+      "message": "feat: Version 1.2.3",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 109 Bump To v2.0.0",
+      "message": "feat: Bump To v2.0.0",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 110 ... later",
+      "message": "feat: ... later",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 111 (parens) Here",
+      "message": "feat: (parens) Here",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 112 [skip] Thing",
+      "message": "feat: [skip] Thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 113 Über Cool",
+      "message": "feat: Über Cool",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 114 Naïve",
+      "message": "feat: Naïve",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 115 NAÏVE",
+      "message": "feat: NAÏVE",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 116 O'Brien",
+      "message": "feat: O'Brien",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 117 Ångström",
+      "message": "feat: Ångström",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 118 ǰ caron",
+      "message": "feat: ǰ caron",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 119 ŉ apostrophe",
+      "message": "feat: ŉ apostrophe",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "subject 120 Ŋ eng",
+      "message": "feat: Ŋ eng",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 121 Œuvre",
+      "message": "feat: Œuvre",
+      "errors": ["subject-case"],
+      "warnings": []
+    },
+    {
+      "name": "subject 122 ſ long",
+      "message": "feat: ſ long",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "full stop",
+      "message": "feat: add a thing.",
+      "errors": ["subject-full-stop"],
+      "warnings": []
+    },
+    {
+      "name": "ellipsis",
+      "message": "feat: add a thing...",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "two dots",
+      "message": "feat: add a thing..",
+      "errors": ["subject-full-stop"],
+      "warnings": []
+    },
+    {
+      "name": "stop then space",
+      "message": "feat: add a thing. ",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "stop no type",
+      "message": "add a thing.",
+      "errors": ["subject-empty", "subject-full-stop", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "colon end",
+      "message": "feat:",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "only dot",
+      "message": ".",
+      "errors": ["subject-empty", "subject-full-stop", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "dot subject",
+      "message": "feat: .",
+      "errors": ["subject-full-stop"],
+      "warnings": []
+    },
+    {
+      "name": "ideographic stop",
+      "message": "feat: add。",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "excl in subject",
+      "message": "feat: add a thing!",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "excl mid",
+      "message": "feat: add! a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "bang",
+      "message": "feat!: drop a thing",
+      "errors": ["subject-empty", "subject-exclamation-mark", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "bang scope",
+      "message": "feat(api)!: drop a thing",
+      "errors": ["subject-empty", "subject-exclamation-mark", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "bang fix",
+      "message": "fix!: drop a thing",
+      "errors": ["subject-empty", "subject-exclamation-mark", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "bang locale",
+      "message": "locale!: drop a thing",
+      "errors": ["subject-empty", "subject-exclamation-mark", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "bang unknown type",
+      "message": "wip!: drop a thing",
+      "errors": ["subject-empty", "subject-exclamation-mark", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "bang upper type",
+      "message": "Feat!: drop a thing",
+      "errors": ["subject-empty", "subject-exclamation-mark", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "bang upper scope",
+      "message": "feat(API)!: drop a thing",
+      "errors": ["subject-empty", "subject-exclamation-mark", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "bang title subject",
+      "message": "feat!: Drop A Thing",
+      "errors": ["subject-empty", "subject-exclamation-mark", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "bang full stop",
+      "message": "feat!: drop a thing.",
+      "errors": [
+        "subject-empty",
+        "subject-exclamation-mark",
+        "subject-full-stop",
+        "type-empty"
+      ],
+      "warnings": []
+    },
+    {
+      "name": "bang empty subject",
+      "message": "feat!: ",
+      "errors": ["subject-empty", "subject-exclamation-mark", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "bang no type",
+      "message": "!: drop a thing",
+      "errors": ["subject-empty", "subject-exclamation-mark", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "bang no space",
+      "message": "feat!:drop",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "bang before scope",
+      "message": "feat!(api): drop a thing",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "double bang",
+      "message": "feat!!: drop a thing",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "bang space",
+      "message": "feat !: drop a thing",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "bang inside scope",
+      "message": "feat(a!): drop a thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "bang later paren",
+      "message": "fix(x): handle (y)!: z",
+      "errors": ["subject-exclamation-mark"],
+      "warnings": []
+    },
+    {
+      "name": "bang no scope later paren",
+      "message": "fix: handle (y)!: z",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "bang nested scope",
+      "message": "feat(a(b))!: drop a thing",
+      "errors": ["subject-empty", "subject-exclamation-mark", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "bang then paren",
+      "message": "feat(a)!: b): c",
+      "errors": ["subject-exclamation-mark"],
+      "warnings": []
+    },
+    {
+      "name": "bang with footer",
+      "message": "feat!: drop a thing\n\nBREAKING CHANGE: gone",
+      "errors": ["subject-empty", "subject-exclamation-mark", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "bang revert",
+      "message": "revert!: drop a thing",
+      "errors": ["subject-empty", "subject-exclamation-mark", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "bang semver",
+      "message": "chore!: 1.2.3",
+      "errors": ["subject-empty", "subject-exclamation-mark", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "body",
+      "message": "fix: x\n\nbody text",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "body no blank",
+      "message": "fix: x\nbody text",
+      "errors": [],
+      "warnings": ["body-leading-blank"]
+    },
+    {
+      "name": "body space line",
+      "message": "fix: x\n \nbody text",
+      "errors": [],
+      "warnings": ["body-leading-blank"]
+    },
+    {
+      "name": "two blanks",
+      "message": "fix: x\n\n\nbody text",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "footer",
+      "message": "fix: x\n\nCloses: #1",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "footer no blank",
+      "message": "fix: x\nCloses: #1",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "footer hash",
+      "message": "fix: x\n\nCloses #1",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "footer hash no blank",
+      "message": "fix: x\nCloses #1",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "body footer",
+      "message": "fix: x\n\nbody\n\nCloses: #1",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "body footer no blank",
+      "message": "fix: x\n\nbody\nCloses: #1",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "both missing",
+      "message": "fix: x\nbody\nCloses: #1",
+      "errors": [],
+      "warnings": ["body-leading-blank", "footer-leading-blank"]
+    },
+    {
+      "name": "breaking",
+      "message": "feat: x\n\nBREAKING CHANGE: gone",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "breaking hyphen",
+      "message": "feat: x\n\nBREAKING-CHANGE: gone",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "breaking lower",
+      "message": "feat: x\n\nbreaking change: gone",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "breaking no colon",
+      "message": "feat: x\n\nBREAKING CHANGE gone",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "breaking bullet",
+      "message": "feat: x\n\n* BREAKING CHANGE: gone",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "breaking empty",
+      "message": "feat: x\n\nBREAKING CHANGE:",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "breaking no blank",
+      "message": "feat: x\nBREAKING CHANGE: gone",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "breaking multiline",
+      "message": "feat: x\n\nBREAKING CHANGE: gone\nmore\n\neven more",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "breaking hyphen no space",
+      "message": "feat: x\nBREAKING-CHANGE:gone",
+      "errors": [],
+      "warnings": ["body-leading-blank"]
+    },
+    {
+      "name": "prose colon",
+      "message": "fix: x\n\nbody\nNote: this is prose\nmore prose",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "url",
+      "message": "fix: x\n\nhttps://example.com/a",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "issue ref",
+      "message": "fix: x\n\nfixes #12 and more",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "duplicate footer line",
+      "message": "fix: x\n\nRefs: #1\nbody\n\nRefs: #1",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "footer equals header",
+      "message": "fix: x\nbody\n\nfix: x",
+      "errors": [],
+      "warnings": ["body-leading-blank", "footer-leading-blank"]
+    },
+    {
+      "name": "footer equals header last blank",
+      "message": "fix: x\n\nfix: x\n\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "footer after blanks",
+      "message": "fix: x\n\n\n\nRefs: #1\n\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "indented footer",
+      "message": "fix: x\n\n  Refs: #1",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "tab footer",
+      "message": "fix: x\n\nRefs:\t#1",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "trailers",
+      "message": "fix: x\n\nCo-authored-by: A <a@example.com>\nSigned-off-by: B <b@example.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "merge pr",
+      "message": "Merge pull request #1 from a/b",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "merge branch",
+      "message": "Merge branch 'main' into x",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "merge branch only",
+      "message": "Merge branch 'main'",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "merge into",
+      "message": "Merge main into x",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "merge tag",
+      "message": "Merge tag 'v1'",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "merge remote",
+      "message": "Merge remote-tracking branch 'origin/main'",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "merge other",
+      "message": "Merge things",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "merge in body",
+      "message": "wip\n\nMerge pull request #1",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "merged",
+      "message": "Merged a into b",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "merged pr",
+      "message": "Merged PR 12: thing",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "automatic",
+      "message": "Automatic merge from x",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "auto merged",
+      "message": "Auto-merged a into b",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "revert quote",
+      "message": "Revert \"feat: x\"\n\nThis reverts commit abc1234.",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "revert lower",
+      "message": "revert x",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "revert type",
+      "message": "revert: x",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "reapply",
+      "message": "Reapply \"feat: x\"",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "fixup",
+      "message": "fixup! feat: x",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "squash",
+      "message": "squash! feat: x",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "amend",
+      "message": "amend! feat: x",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "semver",
+      "message": "1.2.3",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "v semver",
+      "message": "v1.2.3-beta.1+build",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "chore semver",
+      "message": "chore: 1.2.3",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "chore release",
+      "message": "chore(release): 1.2.3 [skip ci]\n\n## notes",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "semver skip parens",
+      "message": "1.2.3 (ci skip)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "semver leading zero",
+      "message": "01.2.3",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "semver huge",
+      "message": "99999999999999999999.0.0",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "semver two part",
+      "message": "1.2",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "feat semver",
+      "message": "feat: 1.2.3",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "gpg around blank",
+      "message": "gpg: x\n\ngpg: y",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "gpg around two blanks",
+      "message": "gpg: x\n\n\ngpg: y",
+      "errors": ["header-max-length", "subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "eaf3561 message",
+      "message": "chore(deps): update dependency semantic-release to v26 (#309)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "eaf3561 header",
+      "message": "chore(deps): update dependency semantic-release to v26 (#309)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "3a89ebd message",
+      "message": "chore: ignore advisories in npm's bundled dependencies until 2027-02-01 (#310)\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "3a89ebd header",
+      "message": "chore: ignore advisories in npm's bundled dependencies until 2027-02-01 (#310)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "58b9b87 message",
+      "message": "ci: don't fail fork PRs when the coverage comment can't be posted (#308)\n\nFork PRs get a read-only GITHUB_TOKEN under pull_request, so the Riskover\ncomment steps are skipped for them. The report is also written to the job\nsummary so fork PRs can still see it.\n\nCloses #300\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "58b9b87 header",
+      "message": "ci: don't fail fork PRs when the coverage comment can't be posted (#308)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "6a93b0f message",
+      "message": "chore(renovate): allow npm remote fetches so lockfile updates work on npm 12 (#307)\n\nTemporary workaround for npm/cli#9800.\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "6a93b0f header",
+      "message": "chore(renovate): allow npm remote fetches so lockfile updates work on npm 12 (#307)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "9e71f74 message",
+      "message": "ci: run release tests when package.json or release config changes (#306)\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "9e71f74 header",
+      "message": "ci: run release tests when package.json or release config changes (#306)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4d584fc message",
+      "message": "chore(deps): update node.js to v26 (#305)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4d584fc header",
+      "message": "chore(deps): update node.js to v26 (#305)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "1c7ad80 message",
+      "message": "chore(release): 1.14.2 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "1c7ad80 header",
+      "message": "chore(release): 1.14.2 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "38603cf message",
+      "message": "chore(deps): update awalsh128/cache-apt-pkgs-action action to v2 (#303)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "38603cf header",
+      "message": "chore(deps): update awalsh128/cache-apt-pkgs-action action to v2 (#303)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "29de685 message",
+      "message": "fix: resolve pkgmeta branch: tip from remote-tracking refs (#295)\n\n* fix: resolve pkgmeta branch: tip from remote-tracking refs\n\nPlainClone only creates refs/heads/<name> for the default branch;\nother branches exist as refs/remotes/origin/<name>. Checkout by hash\nfrom the remote tip so non-default (including slash) branches work.\nAlso sanitize path separators in lastUpdated marker filenames.\n\nFixes #294\n\n* fix: prefer the remote-tracking ref when resolving a branch tip",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "29de685 header",
+      "message": "fix: resolve pkgmeta branch: tip from remote-tracking refs (#295)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4cf7b8a message",
+      "message": "chore(release): 1.14.1 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4cf7b8a header",
+      "message": "chore(release): 1.14.1 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "16527ae message",
+      "message": "fix(deps): update go dependencies (#302)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "16527ae header",
+      "message": "fix(deps): update go dependencies (#302)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "c65dcdb message",
+      "message": "chore(release): 1.14.0 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "c65dcdb header",
+      "message": "chore(release): 1.14.0 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "b8c2f3a message",
+      "message": "feat(i18n): post missing locale keys to Discord (#299)\n\nPer-locale missing keys are posted to a Discord channel via webhook as an\nattached `L[\"key\"] = \"English\"` .lua file. Message ids and a content hash\nlive in a hidden marker in the i18n issue body, so unchanged keys are not\nreposted and changed keys delete + repost. Messages are also removed when\nthe issue is closed or the locale is fully translated.\n\nAlso fixes load_lua_file truncating enUS values with escaped double quotes.\n\nOpt-in via the DISCORD_I18N_WEBHOOKS secret (JSON map locale -> webhook URL).\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "b8c2f3a header",
+      "message": "feat(i18n): post missing locale keys to Discord (#299)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "192aef6 message",
+      "message": "chore(deps): update node.js to v24.22.3 (#297)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "192aef6 header",
+      "message": "chore(deps): update node.js to v24.22.3 (#297)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "8ef3c07 message",
+      "message": "chore(deps): update dependency npm to v12.2.3 (#296)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "8ef3c07 header",
+      "message": "chore(deps): update dependency npm to v12.2.3 (#296)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "e4ed767 message",
+      "message": "chore(deps): update npm dependencies (#293)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "e4ed767 header",
+      "message": "chore(deps): update npm dependencies (#293)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "9b0f062 message",
+      "message": "chore(deps): update github-actions (#292)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "9b0f062 header",
+      "message": "chore(deps): update github-actions (#292)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "9b9aff1 message",
+      "message": "chore(release): 1.13.0 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "9b9aff1 header",
+      "message": "chore(release): 1.13.0 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "cf1d667 message",
+      "message": "feat: add ignore-unless to .pkgmeta for build-type-scoped removal (#289)\n\nPaths listed under ignore-unless.<type> (alpha, beta, debug) are removed\nfrom the package after externals are fetched, unless that build type is\nactive. .toc lines and XML Script/Include elements that reference a\nremoved path are deleted, and the build logs the files and bytes saved.\n\nCloses #279\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "cf1d667 header",
+      "message": "feat: add ignore-unless to .pkgmeta for build-type-scoped removal (#289)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "752aa6b message",
+      "message": "chore(release): 1.12.0 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "752aa6b header",
+      "message": "chore(release): 1.12.0 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "30cbf9f message",
+      "message": "feat: add build --force-release and boot-sim the release package (#291)\n\n* fix(toc): resolve backslash XML includes on Linux and macOS\n\nreadFilesFromXmlFile joined include paths as written, so a nested include\nlike Libs\\Foo\\lib.xml was read as a literal file name and toc check\nfailed on any built package with embedded libraries.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* feat: add build --force-release and boot-sim the release package\n\n--force-release turns all build-type tokens off and sets the release type\nto release, bypassing tag detection (mutually exclusive with the other\nforce flags, also available on build watch).\n\nboot-sim.yml now builds with --force-release, so it boots what players\ndownload, and runs toc check on that package first so a TOC or XML include\npointing at a missing file fails the PR.\n\nCloses #290\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "30cbf9f header",
+      "message": "feat: add build --force-release and boot-sim the release package (#291)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "69dc7b2 message",
+      "message": "chore(release): 1.11.0 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "69dc7b2 header",
+      "message": "chore(release): 1.11.0 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "2f6f5bc message",
+      "message": "feat: check the locale region matches the pending version in PR checks (#286)\n\nThe reusable PR check now runs locale resolve --bump auto --check from the\npinned wbt-ref, so a region that is not latest tag plus the bump from the\nPR's own commits fails with the command to run. When no commit triggers a\nrelease, --check passes unless the branch added locale regions.\n\nCloses #277\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "2f6f5bc header",
+      "message": "feat: check the locale region matches the pending version in PR checks (#286)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "44bab81 message",
+      "message": "refactor(pkg): call checkoutWg.Add once per external in FetchExternals (#285)\n\nMove Add(1) from the per-case branches to a single call just before the\ngoroutine spawn, after the ext == nil check, so no early continue (present\nor future) can skip the matching Done and hang Wait.\n\nCloses #218\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "44bab81 header",
+      "message": "refactor(pkg): call checkoutWg.Add once per external in FetchExternals (#285)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "183bf3a message",
+      "message": "chore(release): 1.10.0 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "183bf3a header",
+      "message": "chore(release): 1.10.0 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "f54a143 message",
+      "message": "build: portable make install, host-only build, opt-in Windows copy (#284)\n\n- make build is host-only; make build-windows cross-compiles the .exe.\n- make install copies to $(PREFIX)/bin (default ~/.local/bin), creating it,\n  and adds a wbt symlink.\n- make release is install plus an opt-in Windows copy via WINDOWS_BIN_DIR\n  instead of a hard-coded /mnt/c path.\n- README documents the from-source install and the wbt alias.\n\nRefs #278\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "f54a143 header",
+      "message": "build: portable make install, host-only build, opt-in Windows copy (#284)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "7569533 message",
+      "message": "feat: locale resolve --bump auto, --rewrite-unreleased and --check (#283)\n\n- --bump auto computes the level from the conventional-commit messages\n  between the merge base with --base and HEAD (feat minor; fix, perf,\n  revert, locale, toc patch; ! or BREAKING CHANGE major) and prints it.\n  A test keeps the custom rules in step with .releaserc.json.\n- --rewrite-unreleased renames a drifted top region added by this branch\n  to the pending version; refuses regions already on the base branch,\n  collisions, and files with both next and an unreleased region.\n- --check writes nothing and fails, naming the command to run, when a\n  region added by this branch is not the pending version.\n\nRefs #277 (items 1-3 of the proposal; CI wiring and the wbt locale consolidation remain)\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "7569533 header",
+      "message": "feat: locale resolve --bump auto, --rewrite-unreleased and --check (#283)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "e1e6f35 message",
+      "message": "ci: verify locale files are organized in PR checks (#282)\n\nAdd --check to organize_translations.py (writes nothing, exits 1 and names\nthe files it would change) and run it in check_translations. Sync the\nscript with the wow-addon-trunk-configs copy the commit hook uses, so the\nCI check and the hook agree (next-region ordering was missing here).\n\nCloses #272\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "e1e6f35 header",
+      "message": "ci: verify locale files are organized in PR checks (#282)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "28dcd1c message",
+      "message": "docs: drop retired GH_PAT from future-work secrets list (#267)\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "28dcd1c header",
+      "message": "docs: drop retired GH_PAT from future-work secrets list (#267)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "d7cab6a message",
+      "message": "chore(deps): update dependency certifi to v2026.10.18 [security] (#281)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "d7cab6a header",
+      "message": "chore(deps): update dependency certifi to v2026.10.18 [security] (#281)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "bcf790b message",
+      "message": "chore(deps): correct gomodTidy casing in renovate config (#280)\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "bcf790b header",
+      "message": "chore(deps): correct gomodTidy casing in renovate config (#280)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "62d332f message",
+      "message": "chore(release): 1.9.0 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "62d332f header",
+      "message": "chore(release): 1.9.0 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "c88f0b8 message",
+      "message": "feat: enforce locale change rules in reusable PR checks (#276)\n\nAdd a check_locale_changes job to pr-checks.yml, gated by i18n-enabled and\nthe new locale-changes-ref input (wow-addon-trunk-configs ref). It runs on\npull_request only, with full history and tags, against origin/<base>.\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "c88f0b8 header",
+      "message": "feat: enforce locale change rules in reusable PR checks (#276)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "882bccc message",
+      "message": "feat: add locale resolve command for the placeholder region (#275)\n\nRewrites --#region next to the pending release version (latest tag plus\nbump) in every locale file. Idempotent; refuses on conflicting content.\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "882bccc header",
+      "message": "feat: add locale resolve command for the placeholder region (#275)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "062baf1 message",
+      "message": "ci: use client-id for create-github-app-token (#273)\n\nThe app-id input is deprecated. Switch to client-id, backed by the\nTOC_APP_CLIENT_ID org secret.",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "062baf1 header",
+      "message": "ci: use client-id for create-github-app-token (#273)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "fa2aad3 message",
+      "message": "chore(release): 1.8.9 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "fa2aad3 header",
+      "message": "chore(release): 1.8.9 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "f2b2ad2 message",
+      "message": "fix(ci): support fork PRs in reusable PR workflows (#269)\n\n* fix(ci): support fork PRs in reusable PR workflows\n\nFork PRs get a read-only GITHUB_TOKEN under pull_request, which made the\npackage-size comment and release label steps fail with 403.\n\n- pr-checks: skip the informational package comment on forks and never\n  fail the job on it\n- release-checks: skip label add/remove on forks; the job result gates\n- add release-labels.yml (pull_request_target) that labels fork PRs from\n  API data only, never checking out or running fork code\n- release-validate: accept --commits-file so validation needs no git\n  history from the PR head\n- share label sync logic in apply-release-labels.cjs\n\nRefs #268\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n\n* fix(ci): always write package sizes to the job summary\n\nFork PRs cannot get the PR comment, so the size table now goes to the\njob summary on every PR.\n\nRefs #268\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "f2b2ad2 header",
+      "message": "fix(ci): support fork PRs in reusable PR workflows (#269)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "b17a037 message",
+      "message": "chore(release): 1.8.8 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "b17a037 header",
+      "message": "chore(release): 1.8.8 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "2e0a41a message",
+      "message": "fix(ci): replace GH_PAT with GitHub App token in release and schema workflows (#266)\n\nMint a short-lived installation token (TOC_APP_ID / TOC_APP_PRIVATE_KEY)\nfor semantic-release, checkout, and create-pull-request instead of the\norg-level PAT, and drop the PAT fallback from the TOC updater.\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "2e0a41a header",
+      "message": "fix(ci): replace GH_PAT with GitHub App token in release and schema workflows (#266)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "0f83bc0 message",
+      "message": "fix(toc): mint GitHub App token for PR creation, falling back to GH_PAT (#265)\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "0f83bc0 header",
+      "message": "fix(toc): mint GitHub App token for PR creation, falling back to GH_PAT (#265)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "8bbd7ab message",
+      "message": "chore(release): 1.8.7 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "8bbd7ab header",
+      "message": "chore(release): 1.8.7 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "a3f73fd message",
+      "message": "fix(repo): read origin remote from linked git worktrees (#264)\n\ngo-git's PlainOpen only reads the worktree's own git dir, so the shared\nconfig (including remotes) is invisible when the repo root is a linked\nworktree. Open with EnableDotGitCommonDir so 'origin' resolves.\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "a3f73fd header",
+      "message": "fix(repo): read origin remote from linked git worktrees (#264)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "a41096f message",
+      "message": "chore(release): 1.8.6 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "a41096f header",
+      "message": "chore(release): 1.8.6 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "a7290c9 message",
+      "message": "fix(deps): update module github.com/go-git/go-git/v5 to v5.19.3 (#262)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "a7290c9 header",
+      "message": "fix(deps): update module github.com/go-git/go-git/v5 to v5.19.3 (#262)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "a502568 message",
+      "message": "chore(deps): update astral-sh/setup-uv action to v10.2.0 (#257)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "a502568 header",
+      "message": "chore(deps): update astral-sh/setup-uv action to v10.2.0 (#257)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "bc64704 message",
+      "message": "chore(deps): lock file maintenance (#259)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "bc64704 header",
+      "message": "chore(deps): lock file maintenance (#259)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "46e5601 message",
+      "message": "chore(deps): pin pinact back to 4.1.0 for trunk (#258)\n\npinact 5.0.0 requires --format, but the trunk plugin (v1.11.0) still passes\n-format, so the linter errors on any PR that touches a workflow file.\n\n\nClaude-Session: https://claude.ai/code/session_01EfsPDgFPzTkdYUhiadNDMY\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "46e5601 header",
+      "message": "chore(deps): pin pinact back to 4.1.0 for trunk (#258)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "2e7c1c0 message",
+      "message": "chore(deps): update npm dependencies (#256)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "2e7c1c0 header",
+      "message": "chore(deps): update npm dependencies (#256)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "28b4562 message",
+      "message": "chore(release): 1.8.5 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "28b4562 header",
+      "message": "chore(release): 1.8.5 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4e91dcd message",
+      "message": "chore(deps): upgrade trunk plugins and linters (#255)\n\ngolangci-lint2 2.12.2 was built with Go 1.25 and refuses to load the config\ntargeting Go 1.26.0, failing Trunk Check on every Go package. 2.14.0 fixes it.\n\n\nClaude-Session: https://claude.ai/code/session_01EfsPDgFPzTkdYUhiadNDMY\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4e91dcd header",
+      "message": "chore(deps): upgrade trunk plugins and linters (#255)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "18cca86 message",
+      "message": "test(toc): skip live wago.tools tests when the API is unreachable\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01EfsPDgFPzTkdYUhiadNDMY\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "18cca86 header",
+      "message": "test(toc): skip live wago.tools tests when the API is unreachable",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "09da7ce message",
+      "message": "fix(toc): bound wago.tools lookup and degrade toc check to a warning\n\nGetLatestBuildInfo used http.DefaultClient (no timeout), so a slow wago.tools\nhung `toc check` until the gateway returned 504 and then failed the whole\ncheck, blocking `make watch` downstream.\n\n- Use a dedicated client with a 10s timeout, one retry on timeout/5xx\n- toc check warns and skips only the interface check when the lookup fails\n- Replace http.DefaultClient/http.Get in game-version and license lookups\n  with the shared bounded client\n- Tests via httptest for timeout, 504, 4xx and 200 paths\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01EfsPDgFPzTkdYUhiadNDMY\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "09da7ce header",
+      "message": "fix(toc): bound wago.tools lookup and degrade toc check to a warning",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "581f9fd message",
+      "message": "chore(release): 1.8.4 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "581f9fd header",
+      "message": "chore(release): 1.8.4 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "1a42e98 message",
+      "message": "fix: mock UnitNameUnmodified and LOOT_ROLL_TYPE_* in boot-sim (#254)\n\nAceDB-3.0 now calls UnitNameUnmodified when building its character key,\nand addons use the LOOT_ROLL_TYPE_* constants as table keys at file load.\nBoth exist on every client flavor, so boot-sim failed with \"attempt to\ncall global 'UnitNameUnmodified'\" and \"table index is nil\".\n\n\nClaude-Session: https://claude.ai/code/session_015uzbpt8nBtEiwY9FUVJ7g5\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "1a42e98 header",
+      "message": "fix: mock UnitNameUnmodified and LOOT_ROLL_TYPE_* in boot-sim (#254)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "f918dbb message",
+      "message": "chore(release): 1.8.3 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "f918dbb header",
+      "message": "chore(release): 1.8.3 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "3afe120 message",
+      "message": "fix(deps): update module golang.org/x/net to v0.59.0 (#253)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "3afe120 header",
+      "message": "fix(deps): update module golang.org/x/net to v0.59.0 (#253)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "6376d7c message",
+      "message": "chore(deps): update astral-sh/setup-uv action to v10.1.0 (#252)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "6376d7c header",
+      "message": "chore(deps): update astral-sh/setup-uv action to v10.1.0 (#252)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "11ee62b message",
+      "message": "test: cover forever flavor in release.json generation (#251)\n\nGenerate release.json through GetReleaseMetadataContents with a Forever\ninterface and validate it against the embedded schema. Validation is not\nin the build path, so this is the only guard against a flavor slug the\nspec does not know.\n\nCo-authored-by: Claude Sonnet 5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "11ee62b header",
+      "message": "test: cover forever flavor in release.json generation (#251)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "be82f24 message",
+      "message": "chore: update embedded release.json schema (#250)\n\nCo-authored-by: github-merge-queue <118344674+github-merge-queue@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "be82f24 header",
+      "message": "chore: update embedded release.json schema (#250)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "e93405b message",
+      "message": "chore(deps): update node.js to v24.21.0 (#249)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "e93405b header",
+      "message": "chore(deps): update node.js to v24.21.0 (#249)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "c7e7618 message",
+      "message": "chore(release): 1.8.2 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "c7e7618 header",
+      "message": "chore(release): 1.8.2 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "3c6d786 message",
+      "message": "fix: mock GetBuildInfo and GetCurrentRegionName in boot-sim (#248)\n\nAceDB-3.0 now calls both at file load (GetBuildInfo to detect the\nWoW Forever 1.x interface band), so any addon embedding it failed\nboot-sim with \"attempt to call global 'GetBuildInfo'\".\n\nCo-authored-by: Claude Opus 5 (1M context) <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "3c6d786 header",
+      "message": "fix: mock GetBuildInfo and GetCurrentRegionName in boot-sim (#248)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "ce4f7d4 message",
+      "message": "fix: restore custom release note sections for toc and locale commits (#247)\n\nThe angular preset ignores presetConfig.types, so toc/locale commits were\ndropped from release notes (empty body on toc-only releases) and the\nemoji section headings never applied. Switch back to the\nconventionalcommits preset pinned at 9.3.1: v10+ requires\nconventional-changelog-writer@9 while release-notes-generator 14.x\nbundles writer@8, which is what produced empty notes in v1.2.0/v1.2.1.\n\n- Pin conventional-changelog-conventionalcommits@9.3.1 and block its\n  major updates in Renovate until release-notes-generator 15.x is stable\n- Release notes test now reads .releaserc.json and requires every\n  configured section and commit entry to render\n\nCo-authored-by: Claude Opus 5 (1M context) <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "ce4f7d4 header",
+      "message": "fix: restore custom release note sections for toc and locale commits (#247)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "67cd6f7 message",
+      "message": "chore(release): 1.8.1 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "67cd6f7 header",
+      "message": "chore(release): 1.8.1 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "6ff10ae message",
+      "message": "fix: resolve install flavors from config regardless of key casing (#246)\n\n`build link` never linked any flavor whose id is camelCase. Viper\nlowercases every configuration key, so `wowPath.classicBeta` reads back\nas `classicbeta`, and `flavor.FromId` was a plain map lookup against the\ncanonical ids. The lookup returned Unknown, the flavor failed the\ncompatibility check and was skipped at debug level with no visible\noutput.\n\nThat silently affected classicBeta, classicEra, classicEraPtr and\nclassicPtr, and would have affected classicTitan, foreverBeta and\ndarkRealm. Only the all-lowercase ids - retail, beta, ptr, xptr, classic,\nanniversary - ever worked. It surfaced now because a Forever TOC's only\nusable install target today is _classic_beta_.\n\nFromId and FromDir are now case-insensitive.\n\nTwo related bits of strictness in link, both of which hid or worsened\nthe above:\n\n- A configured path for a client that is not installed aborted the whole\n  run. Now it warns and moves on, so one stale entry cannot stop every\n  other flavor from linking. Without this, fixing the casing turns\n  previously-skipped entries into hard failures.\n\n- A client installed since `config` last ran had no entry at all and was\n  invisible. Unconfigured flavors are now derived from `wowPath.base` and\n  used when the directory exists, so a newly released flavor works\n  without reconfiguring.\n\nLinking also iterates flavors rather than config keys, so the order is\ndeterministic and an unrecognized key warns instead of being ignored.\n\n\nClaude-Session: https://claude.ai/code/session_011cfahpUQ1ZYweKxniNkHdz\n\nCo-authored-by: Claude Opus 5 (1M context) <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "6ff10ae header",
+      "message": "fix: resolve install flavors from config regardless of key casing (#246)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "338187c message",
+      "message": "chore(release): 1.8.0 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "338187c header",
+      "message": "chore(release): 1.8.0 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "6de156a message",
+      "message": "feat: add Titan flavor, Camelot TOC suffix and confirmed install dirs (#245)\n\nFills the gaps that firmed up once the Forever beta shipped and BigWigs\npackager added support for it.\n\nForever:\n- The TOC suffix is Camelot, not Forever. The packager only globs and\n  generates _Camelot.toc; Wago lists both spellings, so accept either.\n  A real _Camelot.toc previously resolved to an unknown flavor.\n- Forever now also maps to the classicBeta install flavor. The 1.60.x\n  beta ships through wow_classic_beta, whose TACT product config\n  installs into _classic_beta_, so that is where a Forever addon has to\n  be linked today. The forever/foreverBeta entries stay for the eventual\n  standalone product.\n\nTitan (3.80.x), previously unsupported entirely:\n- New TitanClassic flavor, split from Wrath Classic on the minor version\n  the same way Forever splits from Classic Era. 3.80.2 was being\n  classified as Wrath, so it uploaded to Wago under the wrong key.\n- wow_classic_titan now maps to it, with a live flavor release so\n  `toc update` can bump a Titan TOC.\n- _classic_titan_ install dir, Titan TOC suffix, @version-titan@ token.\n\nWago upload: Mists versions are keyed under \"mop\", not the \"mists\" slug\nwe use everywhere else, so they silently matched nothing and were\nreported as missing on every upload. Extracted wagoTypeForFlavor so the\nmapping is testable.\n\nInstall directories for every product are now confirmed from each\nproduct's TACT product config rather than guessed; added _dark_realm_\nand _submission_ so a config scan resolves them instead of returning\nUnknown. The full table is in .github/docs/future-work.md.\n\nAlso downgrade \"no products found\" to verbose for beta and test\nreleases. Plenty of flavors have no beta channel of their own - Titan\nfor one - and that is normal, not a warning.\n\n\nClaude-Session: https://claude.ai/code/session_011cfahpUQ1ZYweKxniNkHdz\n\nCo-authored-by: Claude Opus 5 (1M context) <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "6de156a header",
+      "message": "feat: add Titan flavor, Camelot TOC suffix and confirmed install dirs (#245)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "1662b6c message",
+      "message": "chore(release): 1.7.1 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "1662b6c header",
+      "message": "chore(release): 1.7.1 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "fe8d08d message",
+      "message": "fix: keep toc update --json parseable and clarify skipped-product warnings (#244)\n\n* fix: keep `toc update --json` stdout free of log output\n\nThe 1.7.0 flavor guard was the first thing to emit warnings on a routine\n`toc update` run, which exposed two latent bugs that broke the action:\n\n- The logger writes to stdout (logger.go InitLogger), so any log line\n  lands in the same stream as the JSON payload. RunTocUpdate tried to\n  avoid this by lowering the level on its own TOC_UPDATE sub-logger, but\n  the warnings come from the package-level logger in toc.go, which that\n  never touched. Route logging to stderr under --json instead, so the\n  warnings still reach the CI log and stdout stays parseable.\n\n- toc/update/action.yml captured the command with 2>&1, merging the two\n  streams back together despite its own comment saying logs go to\n  stderr. Capture stdout only and let stderr flow into the job log.\n\nAlso dedupe the product lookups: beta and test releases can name the\nsame product (wow_classic_era_ptr serves both Classic Era releases), so\nit was checked - and warned about - twice.\n\nIgnore .claude/.last-checks.json, the local run-checks record.\n\nCo-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_011cfahpUQ1ZYweKxniNkHdz\n\n* fix: make the skipped-product warning readable\n\nToString returns the packager slug, so the warning read \"serving a bcc\nbuild (20506), not classic\" - where \"classic\" meant Classic Era and\n\"bcc\" meant Burning Crusade. Add DisplayName for the human readable\nname and Label to pair the two, then use Label in the warning so the\nsentence reads naturally and the slug stays greppable:\n\n  Skipping wow_classic_era_ptr: it is serving a Burning Crusade Classic\n  (bcc) build (Interface 20506), but Classic Era (classic) versions were\n  requested\n\nToString is unchanged - it still backs filenames, --game-version and\nthe .release.json flavor field.\n\nCo-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_011cfahpUQ1ZYweKxniNkHdz\n\n---------\n\nCo-authored-by: Claude Opus 5 (1M context) <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "fe8d08d header",
+      "message": "fix: keep toc update --json parseable and clarify skipped-product warnings (#244)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "bb62149 message",
+      "message": "chore(release): 1.7.0 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "bb62149 header",
+      "message": "chore(release): 1.7.0 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "1188581 message",
+      "message": "feat: support the WoW Forever (1.60.x) client line (#243)\n\nForever shares its major version with Classic Era, so major-version-only\nclassification put every 16xxx interface under Classic Era — mislabelling\nuploads and symlinking Forever addons into _classic_era_.\n\nSplit the 1.x line on the minor version (1.13-1.15 Classic Era, 1.60+\nForever) and add Forever throughout: game flavor, install flavors, CDN\nproducts, TOC suffix, @version-forever@ token and --game-version forever.\n\nAlso verify what a product is actually serving before using its build.\nBlizzard reuses product codes across client lines — wow_classic_beta is\ncurrently serving the 1.60.x Forever beta rather than a Classic build, and\nwow_classic_era_ptr is serving a 2.5.x build. CheckForInterfaceBumps now\nrejects a mismatch instead of writing a foreign interface version into a\nTOC, and compares beta/PTR builds against the live product for the flavor\nbeing resolved rather than whatever GetLive() maps to.\n\nInstall directory names, product codes and the TOC suffix are unconfirmed\nguesses marked TODO(forever); remaining unknowns are tracked in\n.github/docs/future-work.md.\n\nCo-authored-by: Claude Opus 5 (1M context) <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "1188581 header",
+      "message": "feat: support the WoW Forever (1.60.x) client line (#243)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "95ee53c message",
+      "message": "chore(deps): update softprops/action-gh-release action to v3.0.3 (#242)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "95ee53c header",
+      "message": "chore(deps): update softprops/action-gh-release action to v3.0.3 (#242)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "6d88571 message",
+      "message": "chore(deps): update node.js to v24.20.0 (#241)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "6d88571 header",
+      "message": "chore(deps): update node.js to v24.20.0 (#241)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "2228fe6 message",
+      "message": "chore(release): 1.6.9 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "2228fe6 header",
+      "message": "chore(release): 1.6.9 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "c49c466 message",
+      "message": "fix(deps): update module github.com/stretchr/testify to v1.12.1 (#239)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "c49c466 header",
+      "message": "fix(deps): update module github.com/stretchr/testify to v1.12.1 (#239)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "f085cfa message",
+      "message": "chore(deps): lock file maintenance (#237)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "f085cfa header",
+      "message": "chore(deps): lock file maintenance (#237)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "b27aff7 message",
+      "message": "chore(release): 1.6.8 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "b27aff7 header",
+      "message": "chore(release): 1.6.8 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "c73a80d message",
+      "message": "fix(deps): update module golang.org/x/net to v0.58.0 (#236)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "c73a80d header",
+      "message": "fix(deps): update module golang.org/x/net to v0.58.0 (#236)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "efb1d76 message",
+      "message": "chore(deps): update npm dependencies to v21.2.2 (#235)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "efb1d76 header",
+      "message": "chore(deps): update npm dependencies to v21.2.2 (#235)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "9b4c7cc message",
+      "message": "chore(deps): update trunk-io/trunk-action action to v2 (#234)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "9b4c7cc header",
+      "message": "chore(deps): update trunk-io/trunk-action action to v2 (#234)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "21f1a4e message",
+      "message": "chore(release): 1.6.7 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "21f1a4e header",
+      "message": "chore(release): 1.6.7 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "248cebe message",
+      "message": "fix: mock C_UIFileAsset in boot-sim's known WoW API allowlist (#233)\n\nLibSharedMedia-3.0.lua reads C_UIFileAsset.IsKnownFile at file-load\ntop level, which isn't function-scoped so boot-sim actually executes\nit. C_UIFileAsset wasn't in KNOWN_WOW_APIS, so the index raised a hard\nerror instead of resolving to the chain-stub fallback — which aborted\nthe file mid-load before it finished defining lib:HashTable, in turn\nbreaking AceGUI-3.0-SharedMediaWidgets right after it. Both errors\nshare this one root cause.\n\nCo-authored-by: Claude Sonnet 5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "248cebe header",
+      "message": "fix: mock C_UIFileAsset in boot-sim's known WoW API allowlist (#233)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "f9d1666 message",
+      "message": "chore(release): 1.6.6 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "f9d1666 header",
+      "message": "chore(release): 1.6.6 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "72adcd6 message",
+      "message": "fix: back off svn retries and let CI cache externals longer (#232)\n\n* fix: back off between svn retry attempts and cache externals in CI\n\nsvn checkout/update retries on E175002 (transient 500s from\nrepos.wowace.com/repos.curseforge.com) fired all 5 attempts within\nmilliseconds with no delay, doing nothing to ride out a transient\noutage. Also cache the externals dir across CI runs so most jobs skip\nsvn entirely instead of hammering the upstream mirror on every build.\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>\n\n* feat: add --externalsCacheTTL to control external checkout cache freshness\n\nCache freshness for svn/git externals was a hardcoded 24h, so once\nthe actions/cache-backed externals dir goes stale it still forces an\nupdate every run, hitting the upstream svn mirror on a schedule\ncallers can't tune. Threading a configurable TTL through\nbuild/pkgmeta/external lets CI set a longer window (e.g. a week) to\nlean on the warm cache, while release pipelines can keep the default\nor pass a shorter one for freshness guarantees. Exposed via the\naction as `externals-cache-ttl`.\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>\n\n* feat: thread externals-cache-ttl through pr-checks, ci, and boot-sim workflows\n\nExposes the new --externalsCacheTTL build flag as an input on the\nreusable pr-checks/ci/boot-sim workflows, threaded down to every step\nthat fetches externals. Lets a consuming repo set a long TTL (e.g.\n168h) on validation-only pipelines that never upload a package, while\nleaving it unset (default 24h) on package-and-distribute.yml, the\nactual release/publish pipeline.\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>\n\n* feat: default externals-cache-ttl to 168h on non-publishing workflows\n\npr-checks.yml, ci.yml, and boot-sim.yml never call build without\n--skipUpload/--skipZip, so a stale externals cache can't reach\nplayers through them — default the input to 168h there instead of\nrequiring every consuming repo to opt in individually.\npackage-and-distribute.yml (untouched) and the raw action/CLI keep\nthe 24h default, since that's the path that actually publishes.\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Sonnet 5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "72adcd6 header",
+      "message": "fix: back off svn retries and let CI cache externals longer (#232)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "10174bb message",
+      "message": "chore(deps): update dependency semantic-release to v25.0.9 (#231)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "10174bb header",
+      "message": "chore(deps): update dependency semantic-release to v25.0.9 (#231)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "699f785 message",
+      "message": "chore(release): 1.6.5 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "699f785 header",
+      "message": "chore(release): 1.6.5 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "540f0d8 message",
+      "message": "fix(deps): update module github.com/stretchr/testify to v1.12.0 (#229)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "540f0d8 header",
+      "message": "fix(deps): update module github.com/stretchr/testify to v1.12.0 (#229)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "7e3524a message",
+      "message": "chore(deps): lock file maintenance (#230)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "7e3524a header",
+      "message": "chore(deps): lock file maintenance (#230)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "a307975 message",
+      "message": "chore(deps): lock file maintenance (#228)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "a307975 header",
+      "message": "chore(deps): lock file maintenance (#228)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "3dea5ed message",
+      "message": "chore(deps): update node.js to v24.19.0 (#227)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "3dea5ed header",
+      "message": "chore(deps): update node.js to v24.19.0 (#227)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "3db14d9 message",
+      "message": "chore(release): 1.6.4 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "3db14d9 header",
+      "message": "chore(release): 1.6.4 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "3725eb2 message",
+      "message": "fix: rebuild upload request on each retry attempt (#226)\n\nCurseForge, Wago, and WoWInterface uploaders each built one *http.Request\noutside their retry loop and reused it across attempts. client.Do drains\nthe body reader on the first send, so retries after attempt 1 sent a\ntruncated body with a stale Content-Length, turning any transient error\ninto a hard failure. Also fixes an off-by-one in the Wago loop that ran 6\nattempts instead of 5.",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "3725eb2 header",
+      "message": "fix: rebuild upload request on each retry attempt (#226)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "205b691 message",
+      "message": "chore(release): 1.6.3 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "205b691 header",
+      "message": "chore(release): 1.6.3 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "52e0220 message",
+      "message": "fix: add Mixin, HelpTip to boot-sim mocks (#225)\n\nFound running boot-sim against BeaconUnitFrames' real addon tree:\n- Mixin: needs a real implementation, not a stub. Addons commonly build\n  their whole namespace object with `ns = Mixin({}, SomeMixin)`, and a\n  chain-stub return has no real methods on it -- every file depending on\n  that namespace cascaded into \"attempt to index local 'X' (a nil value)\"\n  the same way LibStub's false-truthy stub cascaded through Ace3 earlier.\n- HelpTip: real Blizzard tutorial-tooltip namespace, safe as a stub like\n  GameTooltip/EventRegistry.\n\nCo-authored-by: Claude Sonnet 5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "52e0220 header",
+      "message": "fix: add Mixin, HelpTip to boot-sim mocks (#225)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "fd4e82d message",
+      "message": "chore(release): 1.6.2 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "fd4e82d header",
+      "message": "chore(release): 1.6.2 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "2ab870b message",
+      "message": "fix: add StaticPopupDialogs, EventUtil, CopyTable, BNGetInfo to boot-sim mocks (#224)\n\nFound running boot-sim against Endeavoring's real addon tree:\n- StaticPopupDialogs: addons write into it (StaticPopupDialogs[\"KEY\"] = {...}),\n  same pattern as the existing SlashCmdList entry -- safe as a stub.\n- EventUtil: real Blizzard namespace, safe as a stub like EventRegistry.\n- CopyTable: needs a real (recursive) implementation, not a stub -- its\n  result gets used as a real table downstream (indexed, iterated), and a\n  chain-stub return would silently diverge the moment anything checked a\n  copied value.\n- BNGetInfo: real client behavior when not connected to a Battle.net\n  session returns nil -- also the most accurate state for a boot\n  simulation to model, so implemented as a real nil-returning function\n  rather than a stub.\n\nCo-authored-by: Claude Sonnet 5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "2ab870b header",
+      "message": "fix: add StaticPopupDialogs, EventUtil, CopyTable, BNGetInfo to boot-sim mocks (#224)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "5b27715 message",
+      "message": "chore(release): 1.6.1 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "5b27715 header",
+      "message": "chore(release): 1.6.1 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "cf42eb7 message",
+      "message": "fix: boot_sim job needs explicit contents:read to call boot-sim.yml (#223)\n\nA job that calls a reusable workflow without its own explicit permissions:\nblock defaults to contents: none, not the caller's inherited permissions --\nboot-sim.yml's job requests contents: read, which exceeded that default\nand hard-failed the whole calling workflow at parse time (\"Invalid workflow\nfile... requesting 'contents: read', but is only allowed 'contents:\nnone'\"). Matches the existing release: job in wbt-push-main.yml, which\nalready sets explicit permissions alongside its own uses:.\n\nCaught by RPGLootFeed#607 the moment it switched from the from-source pilot\njob to the real boot-sim-enabled: true integration -- v1.6.0's boot-sim\nsupport has been unusable via ci.yml/pr-checks.yml since it shipped.\n\nCo-authored-by: Claude Sonnet 5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "cf42eb7 header",
+      "message": "fix: boot_sim job needs explicit contents:read to call boot-sim.yml (#223)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "51000b1 message",
+      "message": "chore(release): 1.6.0 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "51000b1 header",
+      "message": "chore(release): 1.6.0 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "89d2392 message",
+      "message": "feat: add boot-sim command, action, and reusable CI workflow (#222)\n\n* feat: add boot-sim command to catch client load errors before players do\n\nResolves an addon's real .toc/XML load order, runs every file through a\nreal Lua interpreter (subprocess, not an embedded VM -- gopher-lua's\nper-value memory overhead OOM'd on data-heavy addon trees like TTT's\n~424-file raid data tree), and fires ADDON_LOADED/PLAYER_ENTERING_WORLD the\nsame way a real client does on login.\n\nA curated allowlist of known WoW API globals resolves to a safe no-op stub;\neverything else is real nil so common init-guard idioms (LibStub's\n`if not LibStub or LibStub.minor < N` -- the first thing nearly every\nAce3-based addon loads) behave correctly instead of reading as already\nloaded. --mocks accepts a plain Lua file (e.g. an existing busted\n_mocks/helper.lua) to seed real WoW API values for higher fidelity.\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>\n\n* feat: add boot-sim composite action and reusable CI workflow\n\nboot-sim-action wraps `wow-build-tools boot-sim`, installing a Lua 5.1\ninterpreter (matching the WoW client) since the command shells out rather\nthan embedding one. boot-sim.yml is a standalone reusable workflow --\nresolves externals via a skip-packaging build, then runs the action against\nthe result -- so repos with no busted/Lua test setup at all (most of this\norg's addons) can opt in without adopting the rest of ci.yml.\n\nci.yml gains an opt-in boot-sim-enabled input that delegates to boot-sim.yml\nas a job, gating `release` on it the same way it already gates on run_tests\nand i18n_translations.\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>\n\n* feat: wire boot-sim into the pr-checks reusable workflow too\n\nci.yml only runs on push to main/version branches (post-merge), but\npr-checks.yml is the actual per-PR gate most repos in this org use --\nmissing it here would mean boot-sim never runs before merge, which is the\npoint. Same opt-in boot-sim-enabled/boot-sim-mocks inputs, delegating to\nboot-sim.yml, added to all_pr_checks' needs list alongside the other\noptional checks.\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>\n\n* fix: don't let realImplementations clobber an addon's own --mocks\n\ninstallAutoMock unconditionally rawset every entry from\nrealImplementations (GetRealmName, UnitClass, GetExpansionLevel, wipe,\netc.), even over a real value an addon's --mocks file already set --\nRPGLootFeed's busted helper defines its own CreateFrame/UnitClass/\nGetExpansionLevel/RunNextFrame, and would have silently had all of them\noverwritten. Now only applies where nothing is already set, except\nCreateFrame, which always stays ours since M.simulateBoot's login-event\nfiring only sees frames created through its tracked mock.\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>\n\n* fix: boot-sim.yml needs a full checkout, not the default shallow one\n\nwow-build-tools build walks git commit history to inject version/changelog\ntokens even with --skipChangelog -- a shallow checkout (actions/checkout's\ndefault) makes that fail with \"error iterating commits: object not found\".\ntest_package (pr-checks.yml) and package-and-distribute.yml already both\ncheckout with fetch-depth: 0 before calling build; boot-sim.yml didn't.\nCaught by a real pilot PR (RPGLootFeed#607) pointed at this branch.\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Sonnet 5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "89d2392 header",
+      "message": "feat: add boot-sim command, action, and reusable CI workflow (#222)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "1166142 message",
+      "message": "chore(release): 1.5.6 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "1166142 header",
+      "message": "chore(release): 1.5.6 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "e092b0f message",
+      "message": "fix: changelog wasn't truncated when regenerated in a reused package dir (#221)\n\nBoth places that write a generated CHANGELOG.md into the package\ndirectory opened it with O_CREATE|O_WRONLY but no O_TRUNC. Writing\nstarts at byte 0 either way, but without O_TRUNC any bytes beyond the\nlength of the new content are left over from whatever was already in\nthe file -- if a regenerated changelog is shorter than what was\nwritten on a previous run, the tail of the old content survives,\ncorrupting the changelog that gets packaged and uploaded.\n\nThis is reachable, not just theoretical: --keepPackageDir (-o) is a\npublic `build` flag whose own help text says \"overwriting its\ncontents\" -- which it doesn't correctly do -- and `make watch`\n(internal/build/watch.go) hardcodes KeepPackageDir: true for every\nrebuild in a session, so any watch session where the regenerated\nchangelog shrinks between rebuilds hits this every time.\n\nFixes both call sites (commit-history-generated changelog and\nGitHub-release-body changelog) by adding O_TRUNC. New\nTestGetChangelog_ReusedPkgDirTruncatesStaleContent reproduces the\ncorruption against the first call site with two GetChangelog() calls\nagainst the same pkgDir -- confirmed it fails with the exact corrupted\noutput pre-fix (\"shorth longer changelog entry from the first build\")\nand passes post-fix. The second call site (GitHub-release-body) isn't\nindependently unit tested -- it calls the real github package's\nGetRelease rather than an injectable interface -- but gets the\nidentical one-line fix since the bug is structurally identical.",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "e092b0f header",
+      "message": "fix: changelog wasn't truncated when regenerated in a reused package dir (#221)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "9b49cd8 message",
+      "message": "build: swap abandoned rhysd/go-github-selfupdate for creativeprojects/go-selfupdate (#215)\n\nrhysd/go-github-selfupdate (and its transitive dep blang/semver) are\nflagged abandoned on the Renovate Dependency Dashboard (issue #171).\ncreativeprojects/go-selfupdate is actively maintained and offers the\nsame package-level DetectLatest/UpdateTo granularity, so the swap is\nconfined entirely to the creativeprojectsUpdater adapter in\ninternal/update/updater.go (replacing rhysdUpdater) — the selfUpdater\ninterface, updatebin.go's control flow, and its existing fakeUpdater\ntest suite (including v-prefix coverage) are all unchanged.\n\nrelease.AssetName is reintroduced on the internal `release` struct: the\nnew library's low-level UpdateTo needs an explicit asset filename,\nunlike rhysd's which parsed it out of the URL.\n\nVerified behavior-equivalent via a throwaway probe against the real\nMcTalian-WoW-Addons/wow-build-tools repo's live latest release,\ncomparing DetectLatest output (git worktree at origin/main for the old\nadapter vs current branch for the new one): Version, AssetURL,\nReleaseNotes, and found were byte-identical; new library's Version()\nstrips the leading \"v\" the same way blang/semver did (confirmed\nMasterminds/semver/v3's String() behavior, which creativeprojects uses\ninternally). No behavior drift found; probe artifacts deleted after.\n\ngo mod tidy drops rhysd/go-github-selfupdate and blang/semver entirely.",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "9b49cd8 header",
+      "message": "build: swap abandoned rhysd/go-github-selfupdate for creativeprojects/go-selfupdate (#215)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "55d2e4b message",
+      "message": "chore(release): 1.5.5 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "55d2e4b header",
+      "message": "chore(release): 1.5.5 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "33d8772 message",
+      "message": "fix: github CreateRelease always failed to decode a successful response (#219)\n\nCreateRelease built a fully populated *GitHubRelease (r) to send as\nthe request payload, but decoded the response body into the named\nreturn value `release` instead -- which was never assigned, so it\nstayed a nil *GitHubRelease. json.Decode into a nil pointer always\nerrors (\"json: Unmarshal(nil *github.GitHubRelease)\"), so every\nsuccessful (201 Created) release creation was reported as a failure\neven though GitHub had already created the release.\n\nThis is hit whenever GetOrCreateRelease's GetRelease call 404s (no\nrelease exists yet for the current tag) and falls through to\nCreateRelease -- most commonly a repo's first release through\n`wow-build-tools upload github`. Likely the root cause of #14: the\nreport frames it as private-repo-specific, but the decode bug itself\ndoesn't check repo visibility -- keeping a repo private during\ndevelopment up to its first real release is a common addon-author\nworkflow, which would surface this every time regardless of the repo\nbeing private.\n\nFix decodes into r (already populated with the request payload) and\nreturns it, restoring its Slug afterward since that field isn't part\nof GitHub's response JSON.\n\nNew TestCreateRelease reproduces the bug against an httptest.Server\nbefore the fix (confirmed it fails with the exact nil-decode error)\nand passes after.",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "33d8772 header",
+      "message": "fix: github CreateRelease always failed to decode a successful response (#219)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "b2c3f7a message",
+      "message": "ci: don't fail the self-update smoke test on a pre---version binary (#220)\n\nThe v1.5.4 release (first one to include the smoke test job from #216,\nwhich is also what added the --version flag) failed the smoke test:\nhttps://github.com/McTalian-WoW-Addons/wow-build-tools/actions/runs/31906658185/job/95065653419\n\nThe downloaded \"previous release\" binary was v1.5.3, published before\n--version existed, so `$bin --version` printed a Cobra \"unknown flag\"\nusage error to stderr and nothing to stdout -- before ended up empty,\nwhich the hard equality check against the expected previous tag\ncorrectly (if unhelpfully) treated as a failure.\n\nThis is a one-time bootstrap gap, not a real regression: every release\nfrom v1.5.4 onward supports --version, so it self-resolves after one\nrelease. Made the before-check tolerate a binary that doesn't support\n--version at all (log and skip that specific comparison) instead of\nhard-failing the job, since the assertion that actually matters --\nthat the binary reports the *new* version after running `update` --\nis unaffected and still runs.",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "b2c3f7a header",
+      "message": "ci: don't fail the self-update smoke test on a pre---version binary (#220)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "261689d message",
+      "message": "chore(release): 1.5.4 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "261689d header",
+      "message": "chore(release): 1.5.4 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4ed8eea message",
+      "message": "fix: don't hang when an svn external's constructor fails (e.g. svn missing) (#217)\n\ncheckoutWg.Add(1) ran before external.NewSvnExternal, so when the\nconstructor errored (most commonly because svn isn't on PATH --\nNewSvnExternal checks exec.LookPath(\"svn\") explicitly) the switch case\nlogged the error and `continue`d without ever spawning the goroutine\nthat calls the matching checkoutWg.Done(). checkoutWg.Wait() then\nblocked forever instead of FetchExternals returning the error, so the\ncommand printed an error but never exited.\n\nMoves the Add(1) to after the constructor succeeds, so it's only\nincremented when the goroutine that will decrement it is guaranteed to\nrun. Regression test hides svn via PATH and asserts FetchExternals\nreturns within a bounded time instead of hanging -- confirmed it fails\n(times out) against the pre-fix code and passes against the fix.\n\nFixes #55\n\nThe same unmatched Add/Done pattern exists for the Git case in the\nsame switch, left as-is here to keep this fix minimal and scoped to\nthe reported bug -- follow-up planned separately.",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4ed8eea header",
+      "message": "fix: don't hang when an svn external's constructor fails (e.g. svn missing) (#217)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "d9925f3 message",
+      "message": "ci: add post-release self-update smoke test (#216)\n\nAdds a --version flag (cobra's built-in, wired to a new exported\nupdate.CurrentVersion() getter -- the sed-matched \"const version =\n\\\"LOCAL\\\"\" line itself is untouched) and a post-release workflow job\nthat downloads the previous release's linux/amd64 binary, runs its\n`update` subcommand against the just-published release, and verifies\n--version actually changed.\n\nThis exercises the real download/decompress/replace path against the\nlive GitHub API, which mocked-interface unit tests can't cover. The\n`update` subcommand's Cobra Run func never returns an error (see\ncmd/update.go), so its exit code isn't a reliable success signal --\nthe job polls --version instead, since release assets can take a\nmoment to become queryable right after publish.\n\nRuns in parallel with `distribute`, not blocking it, so a smoke-test\nfailure flags a problem without delaying or gating actually shipping\nthe release to players.",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "d9925f3 header",
+      "message": "ci: add post-release self-update smoke test (#216)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "22ce9ea message",
+      "message": "refactor: extract self-update interface seam and add test coverage (#214)\n\n* refactor: extract self-update interface seam and add test coverage\n\ninternal/update had zero tests and every call was a direct, unmockable\nreference to github.com/rhysd/go-github-selfupdate (abandoned since\n2023, flagged on the Dependency Dashboard) and github.com/blang/semver\n(also abandoned, used internally by rhysd/go-github-selfupdate for its\nRelease.Version type). Neither could be swapped with any confidence.\n\nExtract a small selfUpdater interface (DetectLatest/UpdateTo) backed\nby a plain release struct, with the current library behind a\nrhysdUpdater adapter. Version comparison, previously done directly\nwith blang/semver types (checkVersion returned a semver.Version;\nLTE/Equals ran on blang types), now goes through hashicorp/go-version\ninstead -- verified behavior-equivalent against every version tag\nthis repo has actually shipped, including historical v1.0.0-beta.N\nprereleases (numeric-aware prerelease ordering, \"v\" prefix handling,\nand blang-String()-to-goversion-parse round-tripping all matched).\nblang/semver itself is no longer imported anywhere in our code; it\nremains only as rhysd/go-github-selfupdate's own transitive dependency.\n\nAdd package-level seams for the update backend, stdin, os.Exit, and\nos.Executable, plus a currentVersion var mirroring the sed-injected\nversion const (consts can't be reassigned, so a var is the only way\nto make checkVersion testable). 24 new table-driven tests cover both\nConfirmAndSelfUpdate and DoSelfUpdate, including a characterized\nasymmetry between them: ConfirmAndSelfUpdate guards on <=, DoSelfUpdate\nmirrors go-github-selfupdate's UpdateCommand and only guards on\nequality, so it \"updates\" even to an older release. Preserving that\nquirk rather than fixing it, since this change is deliberately\nbehavior-preserving.\n\nNo library swap yet -- rhysd/go-github-selfupdate itself is unchanged.\nThis is prep: once this lands, migrating to creativeprojects/go-selfupdate\n(actively maintained; a throwaway probe confirmed it detects the same\nlatest release and asset URL for this repo as the current library)\nonly requires a new adapter implementing the same two-method\ninterface -- the already-tested control flow doesn't move.\n\n* refactor: close gaps in self-update interface seam\n\n- UpdateTo now resolves symlinks before applying an update, restoring\n  the preflight go-github-selfupdate's UpdateCommand used to do, so a\n  symlinked install doesn't get its symlink overwritten\n- DetectLatest normalizes found=false whenever release is nil, so the\n  adapter's own nil guard actually prevents a downstream nil deref\n- replace the package-level updater/stdin/osExit/executablePath/\n  currentVersion seams with parameters, so tests no longer mutate\n  shared state (unsafe under t.Parallel) and match this repo's\n  existing github.Client parameter-injection pattern\n- extract a shared logger.PromptYesNo and use it for both the\n  self-update confirmation prompt and config's create-config prompt,\n  which had silently diverged on accepted input and error handling\n- drop the unused release.AssetName field\n- go mod tidy: blang/semver is transitive-only now, move to indirect\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>\n\n* test: cover v-prefixed version strings, the actual production input shape\n\nEvery existing case fed parseVersion a bare \"1.0.0\" style string. In\nproduction the version const is sed-replaced with github.ref_name --\nalways \"vX.Y.Z\" -- and old code manually stripped that prefix before\nhanding it to blang/semver. The new hashicorp/go-version path relies\non the library's own optional-\"v\" support (confirmed in its regex,\nversion.go:40) instead, but nothing proved that in this repo's own\ntest suite. Add cases exercising \"v1.0.0\"/\"v1.0.0-beta.N\" end to end.\n\n---------\n\nCo-authored-by: Claude Sonnet 5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "22ce9ea header",
+      "message": "refactor: extract self-update interface seam and add test coverage (#214)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "007e9e2 message",
+      "message": "chore(release): 1.5.3 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "007e9e2 header",
+      "message": "chore(release): 1.5.3 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "b77b07e message",
+      "message": "docs: add CLAUDE.md and dependency-swap-prober agent (#212)\n\n* docs: add CLAUDE.md and dependency-swap-prober agent\n\nThis repo had no CLAUDE.md. Add one, and a custom subagent that\ncodifies the before/after probe methodology used in PR #211\n(gopkg.in/yaml.v3 -> go.yaml.in/yaml/v3, dedent removal) — throwaway\nscratch probes run against real fixtures via a git worktree at the\npre-swap commit, diffed byte-for-byte, so future dependency swaps\n(especially abandoned-package migrations off the Dependency\nDashboard) get the same before/after confidence without adding\npermanent test debt.\n\n* chore: add top-level heading to satisfy markdownlint\n\nMD041 flagged the agent file for starting straight into body text\nafter the frontmatter with no top-level heading.\n\n* docs: document pre-commit expectations (tests + full trunk check)\n\nInstalled trunk's git hooks (trunk git-hooks sync) so trunk fmt\nactually runs pre-commit and trunk check runs pre-push locally --\nneither was wired up before, which is how a markdownlint issue in\nthis same PR only got caught by CI. But trunk-fmt-pre-commit only\nautofixes; non-autofixable issues and the Go test suite still need\nan explicit check, so spell that out here rather than relying on\nhooks alone.",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "b77b07e header",
+      "message": "docs: add CLAUDE.md and dependency-swap-prober agent (#212)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "dbd2fbd message",
+      "message": "fix(deps): update module go.yaml.in/yaml/v3 to v3.0.5 (#213)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "dbd2fbd header",
+      "message": "fix(deps): update module go.yaml.in/yaml/v3 to v3.0.5 (#213)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "78bf6eb message",
+      "message": "chore(deps): drop abandoned yaml.v3 and dedent dependencies (#211)\n\n* chore(deps): drop abandoned yaml.v3 and dedent dependencies\n\nSwap gopkg.in/yaml.v3 for its actively maintained fork go.yaml.in/yaml/v3\n(same API, drops yaml.v3 to indirect-only via testify) and replace\nlithammer/dedent's two call sites with plain non-indented string\nliterals so it can be removed outright. Also suppress the\nabandonment flag for defusedxml, which has no maintained successor\nand is still the standard recommendation for safe XML parsing in\nPython.\n\n* chore: restore leading blank line in link/watch help text\n\nProbe comparing rendered --help output against the pre-dedent-removal\nversion caught that dropping dedent.Dedent() also dropped a leading\nblank line the old raw string produced. Restore it so this PR is a\npure dependency swap with no help-text changes.",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "78bf6eb header",
+      "message": "chore(deps): drop abandoned yaml.v3 and dedent dependencies (#211)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "8fce5aa message",
+      "message": "chore(deps): update npm dependencies (#195)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "8fce5aa header",
+      "message": "chore(deps): update npm dependencies (#195)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4ab4d1b message",
+      "message": "chore(deps): update astral-sh/setup-uv action to v10 (#210)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4ab4d1b header",
+      "message": "chore(deps): update astral-sh/setup-uv action to v10 (#210)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "709934c message",
+      "message": "build: replace execa with node:child_process in release-validate (#209)\n\nexeca is not a direct dependency, only hoisted transitively from\nsemantic-release. Its major version tracks whatever the lockfile\nresolves, and v9+ dropped CJS/default-export interop, so a hoist bump\n(e.g. renovate's semantic-release major-deps PR) breaks the default\nimport with no warning until CI runs.\n\nCo-authored-by: Claude Sonnet 5 <noreply@anthropic.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "709934c header",
+      "message": "build: replace execa with node:child_process in release-validate (#209)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "6a0a464 message",
+      "message": "chore(deps): update node.js to v24.18.1 (#208)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "6a0a464 header",
+      "message": "chore(deps): update node.js to v24.18.1 (#208)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "ca33da4 message",
+      "message": "chore(deps): update dependency npm to v12.0.2 (#207)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "ca33da4 header",
+      "message": "chore(deps): update dependency npm to v12.0.2 (#207)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4a346b6 message",
+      "message": "chore: move local build/release output out of tracked dist/ (#205)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4a346b6 header",
+      "message": "chore: move local build/release output out of tracked dist/ (#205)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4c00e23 message",
+      "message": "chore: remove dependabot, fix renovate github actions matching (#206)\n\n* chore: remove dependabot in favor of renovate\n\nRenovate already covers this repo with auto-merge; dependabot's automated\nPRs are redundant. Also updates future-work.md references that assumed\ndependabot was the org-wide update mechanism.\n\n* chore: fix github actions datasource matching in renovate config\n\nGitHub Actions updates route through renovate's github-tags datasource,\nnot github-releases. The minor/patch auto-merge rule and the\ngithub-actions grouping rule both matched on github-releases, so every\naction bump (checkout, stale, setup-uv, etc.) landed as its own\nindividually-merged PR instead of being grouped and auto-merged.\n\n* chore: clarify renovate auto-merge rule description\n\nConfirmed matchUpdateTypes: [minor, patch] is correct as-is — digest\nis a separate Renovate update type covering unversioned/every-commit\nrefs, not something we want. Actions are already SHA-pinned on every\nminor/patch bump via config:best-practices' pinGitHubActionDigests\nhelper, independent of this rule; the old wording implied digest was\na matched update type here, which it wasn't.\n\n* chore: check for updates daily instead of weekly\n\nMend's hosted Community Cloud only sweeps active repos every ~4 hours\nregardless of schedule, so daily costs nothing extra there, and it\nspreads load better against the 1-concurrent-job-per-org limit than\nbursting everything into one weekly window. minimumReleaseAge still\ngates automerge independently.",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4c00e23 header",
+      "message": "chore: remove dependabot, fix renovate github actions matching (#206)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "83b931f message",
+      "message": "chore(release): 1.5.2 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "83b931f header",
+      "message": "chore(release): 1.5.2 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "b88e39a message",
+      "message": "fix(deps): update module github.com/santhosh-tekuri/jsonschema/v6 to v6.0.3 (#203)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "b88e39a header",
+      "message": "fix(deps): update module github.com/santhosh-tekuri/jsonschema/v6 to v6.0.3 (#203)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "65e82c8 message",
+      "message": "chore(release): 1.5.1 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "65e82c8 header",
+      "message": "chore(release): 1.5.1 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "776d4ac message",
+      "message": "fix(deps): update module github.com/go-git/go-git/v5 to v5.19.2 [security] (#202)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "776d4ac header",
+      "message": "fix(deps): update module github.com/go-git/go-git/v5 to v5.19.2 [security] (#202)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "9abe049 message",
+      "message": "chore(deps): lock file maintenance (#199)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "9abe049 header",
+      "message": "chore(deps): lock file maintenance (#199)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "f9dc6ed message",
+      "message": "chore(deps): update actions/stale action to v11 (#194)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "f9dc6ed header",
+      "message": "chore(deps): update actions/stale action to v11 (#194)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "0b91184 message",
+      "message": "chore(deps): lock file maintenance (#196)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "0b91184 header",
+      "message": "chore(deps): lock file maintenance (#196)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "0c31150 message",
+      "message": "chore(deps): update dependency semantic-release to v25.0.8 (#193)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "0c31150 header",
+      "message": "chore(deps): update dependency semantic-release to v25.0.8 (#193)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "e071f46 message",
+      "message": "chore(deps): update astral-sh/setup-uv action to v9 (#192)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "e071f46 header",
+      "message": "chore(deps): update astral-sh/setup-uv action to v9 (#192)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "baef7b2 message",
+      "message": "chore(deps): update actions/checkout action to v7.0.1 (#191)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "baef7b2 header",
+      "message": "chore(deps): update actions/checkout action to v7.0.1 (#191)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "6c39d81 message",
+      "message": "chore(release): 1.5.0 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "6c39d81 header",
+      "message": "chore(release): 1.5.0 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4706374 message",
+      "message": "chore(deps): update softprops/action-gh-release action to v3.0.2 (#183)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4706374 header",
+      "message": "chore(deps): update softprops/action-gh-release action to v3.0.2 (#183)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "8772d53 message",
+      "message": "feat: bump actions/setup-go from 6.5.0 to 7.0.0 (#185)\n\nBumps [actions/setup-go](https://github.com/actions/setup-go) from 6.5.0 to 7.0.0.\n- [Release notes](https://github.com/actions/setup-go/releases)\n- [Commits](https://github.com/actions/setup-go/compare/924ae3a1cded613372ab5595356fb5720e22ba16...b7ad1dad31e06c5925ef5d2fc7ad053ef454303e)\n\n---\nupdated-dependencies:\n- dependency-name: actions/setup-go\n  dependency-version: 7.0.0\n  dependency-type: direct:production\n  update-type: version-update:semver-major\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "8772d53 header",
+      "message": "feat: bump actions/setup-go from 6.5.0 to 7.0.0 (#185)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "30a728d message",
+      "message": "chore(deps): update dependency semantic-release to v25.0.7 (#182)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "30a728d header",
+      "message": "chore(deps): update dependency semantic-release to v25.0.7 (#182)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "435931e message",
+      "message": "chore: attempt to disable attempts to pin own WBT workflows (#181)\n\n* chore: attempt to disable attempts to pin own WBT workflows\n\n* chore: more cleanup\n\n* chore: python group\n\n---------\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "435931e header",
+      "message": "chore: attempt to disable attempts to pin own WBT workflows (#181)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "277d1e6 message",
+      "message": "chore: ignore own action updates (#179)\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "277d1e6 header",
+      "message": "chore: ignore own action updates (#179)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "45f0dc3 message",
+      "message": "chore: ignore pinning wbt actions (#178)\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "45f0dc3 header",
+      "message": "chore: ignore pinning wbt actions (#178)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "73608d1 message",
+      "message": "chore(deps): update dependency npm to v12 (#174)\n\n* chore(deps): update dependency npm to v12\n\n* chore: fix npm ci\n\n---------\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "73608d1 header",
+      "message": "chore(deps): update dependency npm to v12 (#174)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "352f108 message",
+      "message": "chore(deps): lock file maintenance (#177)\n\n* chore(deps): lock file maintenance\n\n* chore: fix execa import\n\n* chore: fix execa import attempt 2\n\n---------\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "352f108 header",
+      "message": "chore(deps): lock file maintenance (#177)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "32d4273 message",
+      "message": "chore(deps): update tj-actions/changed-files action to v47.0.6 (#176)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "32d4273 header",
+      "message": "chore(deps): update tj-actions/changed-files action to v47.0.6 (#176)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "373e38d message",
+      "message": "ci: optimize wbt pr checks (#175)\n\n* ci: optimize wbt pr checks\n\n* chore: clean up renovate.json\n\n---------\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "373e38d header",
+      "message": "ci: optimize wbt pr checks (#175)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "021f243 message",
+      "message": "chore(deps): update actions/stale action to v10.4.0 (#173)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "021f243 header",
+      "message": "chore(deps): update actions/stale action to v10.4.0 (#173)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "3e0f252 message",
+      "message": "chore(deps): update dependency semantic-release to v25.0.6 (#172)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "3e0f252 header",
+      "message": "chore(deps): update dependency semantic-release to v25.0.6 (#172)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "84ac30d message",
+      "message": "chore: another try for renovate (#170)\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "84ac30d header",
+      "message": "chore: another try for renovate (#170)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "2796dd2 message",
+      "message": "chore: cleanup code scan (#169)\n\n* chore: cleanup code scan\n\n* chore: fix renovate config\n\n---------\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "2796dd2 header",
+      "message": "chore: cleanup code scan (#169)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "8f4c412 message",
+      "message": "chore: try out renovate (#167)\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "8f4c412 header",
+      "message": "chore: try out renovate (#167)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "0f1d84f message",
+      "message": "chore: upgrade trunk (#166)\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "0f1d84f header",
+      "message": "chore: upgrade trunk (#166)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "7e26469 message",
+      "message": "chore(release): 1.4.1 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "7e26469 header",
+      "message": "chore(release): 1.4.1 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "7ef2840 message",
+      "message": "fix: release check label noise (#165)\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "7ef2840 header",
+      "message": "fix: release check label noise (#165)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "7b2baa7 message",
+      "message": "chore(release): 1.4.0 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "7b2baa7 header",
+      "message": "chore(release): 1.4.0 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "2c319ee message",
+      "message": "feat: toc updater improvements (#164)\n\n* fix: open PR from GitHub bot not me\n\n* feat: toc updater improvements\n\n* test: point to own action version\n\n* test: bump dist to include the toc updates\n\n* fix: no banner for toc update action, remove by_flavor\n\n* feat: add proper by flavor breakdown\n\n* fix: multiline JSON output\n\n* Revert \"fix: open PR from GitHub bot not me\"\n\nThis reverts commit b139db9cc94a6c137e25314076e5b78dfdf312b9.\n\n* fix: calculations, drop by flavor\n\n* test: completed, getting ready for merge\n\n---------\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "2c319ee header",
+      "message": "feat: toc updater improvements (#164)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "3f49eed message",
+      "message": "chore(release): 1.3.2 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "3f49eed header",
+      "message": "chore(release): 1.3.2 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "77234b5 message",
+      "message": "fix: release checks ran from .wbt dir instead of repo dir (#163)\n\n* fix: release checks ran from .wbt dir instead of repo dir\n\n* fix: need to pass in repo root\n\n* test: add debug logs\n\n* test: show debug prints, hopefully\n\n* test: more debug prints\n\n* test: more debugging\n\n* fix: use .releaserc.json from .wbt\n\nit isn't copied to the repo in this workflow\n\n* fix: remove bad import changes\n\n* test: remove debugging\n\n* fix: rebase validation\n\n* Remove some debugs\n\n* feat: only print debug prints in debug mode\n\n---------\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "77234b5 header",
+      "message": "fix: release checks ran from .wbt dir instead of repo dir (#163)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "b1095ab message",
+      "message": "chore(release): 1.3.1 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "b1095ab header",
+      "message": "chore(release): 1.3.1 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "741075a message",
+      "message": "fix: make a file change to actually trigger a release (#162)\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "741075a header",
+      "message": "fix: make a file change to actually trigger a release (#162)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "87d1425 message",
+      "message": "fix: release checks shared workflow (#161)\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "87d1425 header",
+      "message": "fix: release checks shared workflow (#161)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "8429409 message",
+      "message": "ci: use commitlint for validation, fix merge queue title parsing (#160)\n\n* ci: use commitlint for validation, fix merge queue title parsing\n\n* don't lint agents instructions\n\n* remove labels and error on invalid\n\n* fix workflow\n\n---------\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "8429409 header",
+      "message": "ci: use commitlint for validation, fix merge queue title parsing (#160)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4e42ff3 message",
+      "message": "ci: fix merge queue release-checks (#159)\n\n* ci: fix merge queue release-checks\n\n* add errors into valid json output for validation script\n\n* allow for non-zero exit codes from script\n\n* adjust valdiation rules\n\n---------\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4e42ff3 header",
+      "message": "ci: fix merge queue release-checks (#159)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "3f1f9e3 message",
+      "message": "chore(release): 1.3.0 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "3f1f9e3 header",
+      "message": "chore(release): 1.3.0 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "579ddc4 message",
+      "message": "feat: commitlint improvements and pr bump type labels (#158)\n\n* feat: commitlint improvements and pr bump type labeling\n\n* cleanup\n\n* get info to gh outputs\n\n* fix pathing\n\n* fix: remove existing labels\n\n* clean up PR checks\n\n---------\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "579ddc4 header",
+      "message": "feat: commitlint improvements and pr bump type labels (#158)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "68cb6c1 message",
+      "message": "refactor: migrate to angular preset + add release notes test (#157)\n\n- Switch commit-analyzer & release-notes-generator to angular preset\n- Replace commitlint config-conventional with config-angular\n- Add unit test validating release notes sections/format\n- Wire test into PR workflow (test-release-notes job)\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "68cb6c1 header",
+      "message": "refactor: migrate to angular preset + add release notes test (#157)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4a4289d message",
+      "message": "chore(release): 1.2.2 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "4a4289d header",
+      "message": "chore(release): 1.2.2 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "f341310 message",
+      "message": "fix: revert dependency bump (#156)\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "f341310 header",
+      "message": "fix: revert dependency bump (#156)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "18e55ff message",
+      "message": "chore(release): 1.2.1 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "18e55ff header",
+      "message": "chore(release): 1.2.1 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "449b0ca message",
+      "message": "fix: bump npm version (#155)\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "449b0ca header",
+      "message": "fix: bump npm version (#155)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "e9cf33f message",
+      "message": "chore(release): 1.2.0 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "e9cf33f header",
+      "message": "chore(release): 1.2.0 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "c0504c0 message",
+      "message": "feat: bump conventional-changelog-conventionalcommits from 9.3.1 to 10.2.1 (#151)\n\n* chore(deps-dev): bump conventional-changelog-conventionalcommits\n\nBumps [conventional-changelog-conventionalcommits](https://github.com/conventional-changelog/conventional-changelog/tree/HEAD/packages/conventional-changelog-conventionalcommits) from 9.3.1 to 10.2.1.\n- [Release notes](https://github.com/conventional-changelog/conventional-changelog/releases)\n- [Changelog](https://github.com/conventional-changelog/conventional-changelog/blob/master/packages/conventional-changelog-conventionalcommits/CHANGELOG.md)\n- [Commits](https://github.com/conventional-changelog/conventional-changelog/commits/conventional-changelog-conventionalcommits-v10.2.1/packages/conventional-changelog-conventionalcommits)\n\n---\nupdated-dependencies:\n- dependency-name: conventional-changelog-conventionalcommits\n  dependency-version: 10.2.1\n  dependency-type: direct:development\n  update-type: version-update:semver-major\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\n\n* feat: remove old hidden property from releaserc config\n\n---------\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "c0504c0 header",
+      "message": "feat: bump conventional-changelog-conventionalcommits from 9.3.1 to 10.2.1 (#151)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "b4f0da8 message",
+      "message": "chore(deps): bump golang.org/x/net from 0.56.0 to 0.57.0 (#154)\n\nBumps [golang.org/x/net](https://github.com/golang/net) from 0.56.0 to 0.57.0.\n- [Commits](https://github.com/golang/net/compare/v0.56.0...v0.57.0)\n\n---\nupdated-dependencies:\n- dependency-name: golang.org/x/net\n  dependency-version: 0.57.0\n  dependency-type: direct:production\n  update-type: version-update:semver-minor\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "b4f0da8 header",
+      "message": "chore(deps): bump golang.org/x/net from 0.56.0 to 0.57.0 (#154)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "839db62 message",
+      "message": "chore(deps): bump astral-sh/setup-uv from 8.2.0 to 8.3.2 (#153)\n\nBumps [astral-sh/setup-uv](https://github.com/astral-sh/setup-uv) from 8.2.0 to 8.3.2.\n- [Release notes](https://github.com/astral-sh/setup-uv/releases)\n- [Commits](https://github.com/astral-sh/setup-uv/compare/fac544c07dec837d0ccb6301d7b5580bf5edae39...11f9893b081a58869d3b5fccaea48c9e9e46f990)\n\n---\nupdated-dependencies:\n- dependency-name: astral-sh/setup-uv\n  dependency-version: 8.3.2\n  dependency-type: direct:production\n  update-type: version-update:semver-minor\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "839db62 header",
+      "message": "chore(deps): bump astral-sh/setup-uv from 8.2.0 to 8.3.2 (#153)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "cb173ab message",
+      "message": "chore(deps-dev): bump @commitlint/cli from 21.2.0 to 21.2.1 (#152)\n\nBumps [@commitlint/cli](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/cli) from 21.2.0 to 21.2.1.\n- [Release notes](https://github.com/conventional-changelog/commitlint/releases)\n- [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/cli/CHANGELOG.md)\n- [Commits](https://github.com/conventional-changelog/commitlint/commits/v21.2.1/@commitlint/cli)\n\n---\nupdated-dependencies:\n- dependency-name: \"@commitlint/cli\"\n  dependency-version: 21.2.1\n  dependency-type: direct:development\n  update-type: version-update:semver-patch\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "cb173ab header",
+      "message": "chore(deps-dev): bump @commitlint/cli from 21.2.0 to 21.2.1 (#152)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "b1a0384 message",
+      "message": "chore(deps-dev): bump @commitlint/cli from 21.1.0 to 21.2.0 (#149)\n\nBumps [@commitlint/cli](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/cli) from 21.1.0 to 21.2.0.\n- [Release notes](https://github.com/conventional-changelog/commitlint/releases)\n- [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/cli/CHANGELOG.md)\n- [Commits](https://github.com/conventional-changelog/commitlint/commits/v21.2.0/@commitlint/cli)\n\n---\nupdated-dependencies:\n- dependency-name: \"@commitlint/cli\"\n  dependency-version: 21.2.0\n  dependency-type: direct:development\n  update-type: version-update:semver-minor\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "b1a0384 header",
+      "message": "chore(deps-dev): bump @commitlint/cli from 21.1.0 to 21.2.0 (#149)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "de64343 message",
+      "message": "chore(deps-dev): bump @semantic-release/github from 12.0.8 to 12.0.9 (#150)\n\nBumps [@semantic-release/github](https://github.com/semantic-release/github) from 12.0.8 to 12.0.9.\n- [Release notes](https://github.com/semantic-release/github/releases)\n- [Commits](https://github.com/semantic-release/github/compare/v12.0.8...v12.0.9)\n\n---\nupdated-dependencies:\n- dependency-name: \"@semantic-release/github\"\n  dependency-version: 12.0.9\n  dependency-type: direct:development\n  update-type: version-update:semver-patch\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "de64343 header",
+      "message": "chore(deps-dev): bump @semantic-release/github from 12.0.8 to 12.0.9 (#150)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "91bc8e2 message",
+      "message": "chore(deps-dev): bump @commitlint/config-conventional (#146)\n\nBumps [@commitlint/config-conventional](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/config-conventional) from 21.1.0 to 21.2.0.\n- [Release notes](https://github.com/conventional-changelog/commitlint/releases)\n- [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/config-conventional/CHANGELOG.md)\n- [Commits](https://github.com/conventional-changelog/commitlint/commits/v21.2.0/@commitlint/config-conventional)\n\n---\nupdated-dependencies:\n- dependency-name: \"@commitlint/config-conventional\"\n  dependency-version: 21.2.0\n  dependency-type: direct:development\n  update-type: version-update:semver-minor\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "91bc8e2 header",
+      "message": "chore(deps-dev): bump @commitlint/config-conventional (#146)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "cb25533 message",
+      "message": "chore(deps): bump awalsh128/cache-apt-pkgs-action from 1.6.1 to 1.6.3 (#147)\n\nBumps [awalsh128/cache-apt-pkgs-action](https://github.com/awalsh128/cache-apt-pkgs-action) from 1.6.1 to 1.6.3.\n- [Release notes](https://github.com/awalsh128/cache-apt-pkgs-action/releases)\n- [Commits](https://github.com/awalsh128/cache-apt-pkgs-action/compare/681749ae568c81c2037cb9185e38b709b261bd2f...553a35bb8ebd9fcabcb1c9451aa4c98e1b4ca8a9)\n\n---\nupdated-dependencies:\n- dependency-name: awalsh128/cache-apt-pkgs-action\n  dependency-version: 1.6.3\n  dependency-type: direct:production\n  update-type: version-update:semver-patch\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "cb25533 header",
+      "message": "chore(deps): bump awalsh128/cache-apt-pkgs-action from 1.6.1 to 1.6.3 (#147)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "3ee7d62 message",
+      "message": "chore(deps): bump actions/cache from 6.0.0 to 6.1.0 (#144)\n\nBumps [actions/cache](https://github.com/actions/cache) from 6.0.0 to 6.1.0.\n- [Release notes](https://github.com/actions/cache/releases)\n- [Changelog](https://github.com/actions/cache/blob/main/RELEASES.md)\n- [Commits](https://github.com/actions/cache/compare/2c8a9bd7457de244a408f35966fab2fb45fda9c8...55cc8345863c7cc4c66a329aec7e433d2d1c52a9)\n\n---\nupdated-dependencies:\n- dependency-name: actions/cache\n  dependency-version: 6.1.0\n  dependency-type: direct:production\n  update-type: version-update:semver-minor\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "3ee7d62 header",
+      "message": "chore(deps): bump actions/cache from 6.0.0 to 6.1.0 (#144)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "36f9604 message",
+      "message": "chore(deps): bump actions/cache/restore from 6.0.0 to 6.1.0 (#145)\n\nBumps [actions/cache/restore](https://github.com/actions/cache) from 6.0.0 to 6.1.0.\n- [Release notes](https://github.com/actions/cache/releases)\n- [Changelog](https://github.com/actions/cache/blob/main/RELEASES.md)\n- [Commits](https://github.com/actions/cache/compare/2c8a9bd7457de244a408f35966fab2fb45fda9c8...55cc8345863c7cc4c66a329aec7e433d2d1c52a9)\n\n---\nupdated-dependencies:\n- dependency-name: actions/cache/restore\n  dependency-version: 6.1.0\n  dependency-type: direct:production\n  update-type: version-update:semver-minor\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "36f9604 header",
+      "message": "chore(deps): bump actions/cache/restore from 6.0.0 to 6.1.0 (#145)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "e725320 message",
+      "message": "chore(deps-dev): bump @commitlint/cli from 21.0.2 to 21.1.0 (#143)\n\nBumps [@commitlint/cli](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/cli) from 21.0.2 to 21.1.0.\n- [Release notes](https://github.com/conventional-changelog/commitlint/releases)\n- [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/cli/CHANGELOG.md)\n- [Commits](https://github.com/conventional-changelog/commitlint/commits/v21.1.0/@commitlint/cli)\n\n---\nupdated-dependencies:\n- dependency-name: \"@commitlint/cli\"\n  dependency-version: 21.1.0\n  dependency-type: direct:development\n  update-type: version-update:semver-minor\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "e725320 header",
+      "message": "chore(deps-dev): bump @commitlint/cli from 21.0.2 to 21.1.0 (#143)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "7003b1d message",
+      "message": "chore(deps): bump github.com/santhosh-tekuri/jsonschema/v6 (#140)\n\nBumps [github.com/santhosh-tekuri/jsonschema/v6](https://github.com/santhosh-tekuri/jsonschema) from 6.0.1 to 6.0.2.\n- [Release notes](https://github.com/santhosh-tekuri/jsonschema/releases)\n- [Commits](https://github.com/santhosh-tekuri/jsonschema/compare/v6.0.1...v6.0.2)\n\n---\nupdated-dependencies:\n- dependency-name: github.com/santhosh-tekuri/jsonschema/v6\n  dependency-version: 6.0.2\n  dependency-type: direct:production\n  update-type: version-update:semver-patch\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "7003b1d header",
+      "message": "chore(deps): bump github.com/santhosh-tekuri/jsonschema/v6 (#140)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "ef5ac4d message",
+      "message": "chore(deps): bump actions/checkout from 6.0.3 to 7.0.0 (#138)\n\nBumps [actions/checkout](https://github.com/actions/checkout) from 6.0.3 to 7.0.0.\n- [Release notes](https://github.com/actions/checkout/releases)\n- [Changelog](https://github.com/actions/checkout/blob/main/CHANGELOG.md)\n- [Commits](https://github.com/actions/checkout/compare/v6.0.3...9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0)\n\n---\nupdated-dependencies:\n- dependency-name: actions/checkout\n  dependency-version: 7.0.0\n  dependency-type: direct:production\n  update-type: version-update:semver-major\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "ef5ac4d header",
+      "message": "chore(deps): bump actions/checkout from 6.0.3 to 7.0.0 (#138)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "df23af6 message",
+      "message": "chore(deps): bump McTalian-WoW-Addons/gh-actions-lua from 1.0.0 to 1.0.2 (#142)\n\nBumps [McTalian-WoW-Addons/gh-actions-lua](https://github.com/mctalian-wow-addons/gh-actions-lua) from 1.0.0 to 1.0.2.\n- [Release notes](https://github.com/mctalian-wow-addons/gh-actions-lua/releases)\n- [Commits](https://github.com/mctalian-wow-addons/gh-actions-lua/compare/1f72809a86125ad840634b2252eff8e2d759302d...ff6eeef8bc502bfe3dbdd3d87dc0a4766f8c9fb0)\n\n---\nupdated-dependencies:\n- dependency-name: McTalian-WoW-Addons/gh-actions-lua\n  dependency-version: 1.0.2\n  dependency-type: direct:production\n  update-type: version-update:semver-patch\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "df23af6 header",
+      "message": "chore(deps): bump McTalian-WoW-Addons/gh-actions-lua from 1.0.0 to 1.0.2 (#142)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "9fe4ce6 message",
+      "message": "chore(deps-dev): bump @commitlint/config-conventional (#141)\n\nBumps [@commitlint/config-conventional](https://github.com/conventional-changelog/commitlint/tree/HEAD/@commitlint/config-conventional) from 21.0.2 to 21.1.0.\n- [Release notes](https://github.com/conventional-changelog/commitlint/releases)\n- [Changelog](https://github.com/conventional-changelog/commitlint/blob/master/@commitlint/config-conventional/CHANGELOG.md)\n- [Commits](https://github.com/conventional-changelog/commitlint/commits/v21.1.0/@commitlint/config-conventional)\n\n---\nupdated-dependencies:\n- dependency-name: \"@commitlint/config-conventional\"\n  dependency-version: 21.1.0\n  dependency-type: direct:development\n  update-type: version-update:semver-minor\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "9fe4ce6 header",
+      "message": "chore(deps-dev): bump @commitlint/config-conventional (#141)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "e31567b message",
+      "message": "chore(deps): bump actions/setup-go from 6.4.0 to 6.5.0 (#139)\n\nBumps [actions/setup-go](https://github.com/actions/setup-go) from 6.4.0 to 6.5.0.\n- [Release notes](https://github.com/actions/setup-go/releases)\n- [Commits](https://github.com/actions/setup-go/compare/4a3601121dd01d1626a1e23e37211e3254c1c06c...924ae3a1cded613372ab5595356fb5720e22ba16)\n\n---\nupdated-dependencies:\n- dependency-name: actions/setup-go\n  dependency-version: 6.5.0\n  dependency-type: direct:production\n  update-type: version-update:semver-minor\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "e31567b header",
+      "message": "chore(deps): bump actions/setup-go from 6.4.0 to 6.5.0 (#139)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "40ff034 message",
+      "message": "chore(deps): bump actions/cache from 5.0.5 to 6.0.0 (#137)\n\nBumps [actions/cache](https://github.com/actions/cache) from 5.0.5 to 6.0.0.\n- [Release notes](https://github.com/actions/cache/releases)\n- [Changelog](https://github.com/actions/cache/blob/main/RELEASES.md)\n- [Commits](https://github.com/actions/cache/compare/27d5ce7f107fe9357f9df03efb73ab90386fccae...2c8a9bd7457de244a408f35966fab2fb45fda9c8)\n\n---\nupdated-dependencies:\n- dependency-name: actions/cache\n  dependency-version: 6.0.0\n  dependency-type: direct:production\n  update-type: version-update:semver-major\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "40ff034 header",
+      "message": "chore(deps): bump actions/cache from 5.0.5 to 6.0.0 (#137)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "b369d17 message",
+      "message": "chore(release): 1.1.1 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "b369d17 header",
+      "message": "chore(release): 1.1.1 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "456b83c message",
+      "message": "fix: relax commitlint header-max-length to 150 chars (#136)\n\nDependabot PR titles for reusable workflow updates can exceed the\ndefault 100-char limit. Bump to 150 to accommodate long action paths\nlike McTalian-WoW-Addons/wow-build-tools/.github/workflows/*.yml.\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "456b83c header",
+      "message": "fix: relax commitlint header-max-length to 150 chars (#136)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "bd19065 message",
+      "message": "chore(release): 1.1.0 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "bd19065 header",
+      "message": "chore(release): 1.1.0 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "125c5a3 message",
+      "message": "feat: add release.json validation (#135)\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "125c5a3 header",
+      "message": "feat: add release.json validation (#135)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "9afbed7 message",
+      "message": "chore(deps): bump actions/checkout from 6.0.3 to 7.0.0 (#131)\n\nBumps [actions/checkout](https://github.com/actions/checkout) from 6.0.3 to 7.0.0.\n- [Release notes](https://github.com/actions/checkout/releases)\n- [Changelog](https://github.com/actions/checkout/blob/main/CHANGELOG.md)\n- [Commits](https://github.com/actions/checkout/compare/df4cb1c069e1874edd31b4311f1884172cec0e10...9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0)\n\n---\nupdated-dependencies:\n- dependency-name: actions/checkout\n  dependency-version: 7.0.0\n  dependency-type: direct:production\n  update-type: version-update:semver-major\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "9afbed7 header",
+      "message": "chore(deps): bump actions/checkout from 6.0.3 to 7.0.0 (#131)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "152d4b0 message",
+      "message": "ci: fix trunk ignore for pinact (#134)\n\nCo-authored-by: Rob Anderson <Mctalian@users.noreply.github.com>",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "152d4b0 header",
+      "message": "ci: fix trunk ignore for pinact (#134)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "9a70dcb message",
+      "message": "chore(deps): bump volta-cli/action from 4.2.1 to 5.0.0 (#133)\n\nBumps [volta-cli/action](https://github.com/volta-cli/action) from 4.2.1 to 5.0.0.\n- [Release notes](https://github.com/volta-cli/action/releases)\n- [Changelog](https://github.com/volta-cli/action/blob/master/CHANGELOG.md)\n- [Commits](https://github.com/volta-cli/action/compare/5c175f92dea6f48441c436471e6479dbc192e194...615a78f6c83e116339c53b94f3f82b4d6c0b7d18)\n\n---\nupdated-dependencies:\n- dependency-name: volta-cli/action\n  dependency-version: 5.0.0\n  dependency-type: direct:production\n  update-type: version-update:semver-major\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "9a70dcb header",
+      "message": "chore(deps): bump volta-cli/action from 4.2.1 to 5.0.0 (#133)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "14b9d9d message",
+      "message": "chore(deps): bump astral-sh/setup-uv from 7.6.0 to 8.2.0 (#132)\n\nBumps [astral-sh/setup-uv](https://github.com/astral-sh/setup-uv) from 7.6.0 to 8.2.0.\n- [Release notes](https://github.com/astral-sh/setup-uv/releases)\n- [Commits](https://github.com/astral-sh/setup-uv/compare/37802adc94f370d6bfd71619e3f0bf239e1f3b78...fac544c07dec837d0ccb6301d7b5580bf5edae39)\n\n---\nupdated-dependencies:\n- dependency-name: astral-sh/setup-uv\n  dependency-version: 8.2.0\n  dependency-type: direct:production\n  update-type: version-update:semver-major\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "14b9d9d header",
+      "message": "chore(deps): bump astral-sh/setup-uv from 7.6.0 to 8.2.0 (#132)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "09c6f2c message",
+      "message": "chore(release): 1.0.0 [skip ci]\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "09c6f2c header",
+      "message": "chore(release): 1.0.0 [skip ci]",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "e46d223 message",
+      "message": "chore(deps): bump trunk-io/trunk-action from 1.2.4 to 1.3.1 (#130)\n\nBumps [trunk-io/trunk-action](https://github.com/trunk-io/trunk-action) from 1.2.4 to 1.3.1.\n- [Release notes](https://github.com/trunk-io/trunk-action/releases)\n- [Commits](https://github.com/trunk-io/trunk-action/compare/75699af9e26881e564e9d832ef7dc3af25ec031b...04ba50e7658c81db7356da96657e6e77f220bfa3)\n\n---\nupdated-dependencies:\n- dependency-name: trunk-io/trunk-action\n  dependency-version: 1.3.1\n  dependency-type: direct:production\n  update-type: version-update:semver-minor\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      "errors": [],
+      "warnings": ["footer-leading-blank"]
+    },
+    {
+      "name": "e46d223 header",
+      "message": "chore(deps): bump trunk-io/trunk-action from 1.2.4 to 1.3.1 (#130)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "720aded message",
+      "message": "feat: v1 release (#129)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "720aded header",
+      "message": "feat: v1 release (#129)",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "ebc19f6 message",
+      "message": "chore: fix issue templates\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "ebc19f6 header",
+      "message": "chore: fix issue templates",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "06bc9d7 message",
+      "message": "chore: add staple files to main\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "06bc9d7 header",
+      "message": "chore: add staple files to main",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "a74da35 message",
+      "message": "Create FUNDING.yml",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "a74da35 header",
+      "message": "Create FUNDING.yml",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "e423d74 message",
+      "message": "ci: fix cmd varibale expansion\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "e423d74 header",
+      "message": "ci: fix cmd varibale expansion",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "6190932 message",
+      "message": "ci: resolve path to file with version constant\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "6190932 header",
+      "message": "ci: resolve path to file with version constant",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "9b9aa2e message",
+      "message": "Commit workflow and .gitignore to test it\n",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "9b9aa2e header",
+      "message": "Commit workflow and .gitignore to test it",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "4c3406a message",
+      "message": "Initial commit\n",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    },
+    {
+      "name": "4c3406a header",
+      "message": "Initial commit",
+      "errors": ["subject-empty", "type-empty"],
+      "warnings": []
+    }
+  ]
+}

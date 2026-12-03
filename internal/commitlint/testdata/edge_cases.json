@@ -1,0 +1,1106 @@
+[
+  {
+    "name": "type build",
+    "message": "build: do a thing"
+  },
+  {
+    "name": "type chore",
+    "message": "chore: do a thing"
+  },
+  {
+    "name": "type ci",
+    "message": "ci: do a thing"
+  },
+  {
+    "name": "type docs",
+    "message": "docs: do a thing"
+  },
+  {
+    "name": "type feat",
+    "message": "feat: do a thing"
+  },
+  {
+    "name": "type fix",
+    "message": "fix: do a thing"
+  },
+  {
+    "name": "type perf",
+    "message": "perf: do a thing"
+  },
+  {
+    "name": "type refactor",
+    "message": "refactor: do a thing"
+  },
+  {
+    "name": "type revert",
+    "message": "revert: do a thing"
+  },
+  {
+    "name": "type style",
+    "message": "style: do a thing"
+  },
+  {
+    "name": "type test",
+    "message": "test: do a thing"
+  },
+  {
+    "name": "type locale",
+    "message": "locale: do a thing"
+  },
+  {
+    "name": "type toc",
+    "message": "toc: do a thing"
+  },
+  {
+    "name": "empty",
+    "message": ""
+  },
+  {
+    "name": "blank",
+    "message": " "
+  },
+  {
+    "name": "newlines only",
+    "message": "\n\n"
+  },
+  {
+    "name": "no type",
+    "message": "add a thing"
+  },
+  {
+    "name": "colon no space",
+    "message": "feat:add a thing"
+  },
+  {
+    "name": "empty subject",
+    "message": "feat: "
+  },
+  {
+    "name": "space subject",
+    "message": "feat:  "
+  },
+  {
+    "name": "no subject no space",
+    "message": "feat:"
+  },
+  {
+    "name": "empty type",
+    "message": ": add a thing"
+  },
+  {
+    "name": "empty scope",
+    "message": "feat(): add a thing"
+  },
+  {
+    "name": "scope",
+    "message": "feat(toc): add a thing"
+  },
+  {
+    "name": "scope space before colon",
+    "message": "feat (toc): add a thing"
+  },
+  {
+    "name": "unknown type",
+    "message": "wip: add a thing"
+  },
+  {
+    "name": "upper type",
+    "message": "Feat: add a thing"
+  },
+  {
+    "name": "all caps type",
+    "message": "FIX: add a thing"
+  },
+  {
+    "name": "hyphen type",
+    "message": "re-factor: add a thing"
+  },
+  {
+    "name": "digit type",
+    "message": "123: add a thing"
+  },
+  {
+    "name": "underscore type",
+    "message": "_x: add a thing"
+  },
+  {
+    "name": "upper scope",
+    "message": "feat(TOC): add a thing"
+  },
+  {
+    "name": "camel scope",
+    "message": "feat(tocFile): add a thing"
+  },
+  {
+    "name": "kebab scope",
+    "message": "feat(toc-file): add a thing"
+  },
+  {
+    "name": "slash scope",
+    "message": "feat(a/b): add a thing"
+  },
+  {
+    "name": "slash scope upper",
+    "message": "feat(a/B): add a thing"
+  },
+  {
+    "name": "backslash scope",
+    "message": "feat(a\\b): add a thing"
+  },
+  {
+    "name": "comma scope",
+    "message": "feat(a, b): add a thing"
+  },
+  {
+    "name": "comma scope upper",
+    "message": "feat(a,B): add a thing"
+  },
+  {
+    "name": "quoted scope",
+    "message": "feat(\"API\"): add a thing"
+  },
+  {
+    "name": "non-ascii scope",
+    "message": "feat(éÉ): add a thing"
+  },
+  {
+    "name": "digit scope",
+    "message": "feat(1A): add a thing"
+  },
+  {
+    "name": "nested scope",
+    "message": "feat(a(b)): add a thing"
+  },
+  {
+    "name": "two scopes",
+    "message": "feat(a): b (c): d"
+  },
+  {
+    "name": "deps scope",
+    "message": "chore(deps): update dependency x to v2"
+  },
+  {
+    "name": "leading space",
+    "message": " feat: add a thing"
+  },
+  {
+    "name": "leading newline",
+    "message": "\nfeat: add a thing"
+  },
+  {
+    "name": "trailing newline",
+    "message": "feat: add a thing\n"
+  },
+  {
+    "name": "crlf",
+    "message": "feat: add a thing\r\n\r\nbody\r\n"
+  },
+  {
+    "name": "lone cr",
+    "message": "feat: add\ra thing"
+  },
+  {
+    "name": "gpg lines",
+    "message": "gpg: Signature made\nfeat: add a thing"
+  },
+  {
+    "name": "only gpg",
+    "message": "gpg: Signature made"
+  },
+  {
+    "name": "gpg then blank",
+    "message": "gpg: x\n\nfeat: add a thing"
+  },
+  {
+    "name": "header 150",
+    "message": "feat: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+    "name": "header 151",
+    "message": "feat: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+    "name": "header 150 accented",
+    "message": "feat: éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+  },
+  {
+    "name": "header astral 150",
+    "message": "feat: 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+  },
+  {
+    "name": "header astral 152",
+    "message": "feat: 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+  },
+  {
+    "name": "long body",
+    "message": "feat: x\n\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  {
+    "name": "subject 0 add a thing",
+    "message": "feat: add a thing"
+  },
+  {
+    "name": "subject 1 Add a thing",
+    "message": "feat: Add a thing"
+  },
+  {
+    "name": "subject 2 Add A Thing",
+    "message": "feat: Add A Thing"
+  },
+  {
+    "name": "subject 3 add A Thing",
+    "message": "feat: add A Thing"
+  },
+  {
+    "name": "subject 4 AddAThing",
+    "message": "feat: AddAThing"
+  },
+  {
+    "name": "subject 5 addAThing",
+    "message": "feat: addAThing"
+  },
+  {
+    "name": "subject 6 Addathing",
+    "message": "feat: Addathing"
+  },
+  {
+    "name": "subject 7 ADD A THING",
+    "message": "feat: ADD A THING"
+  },
+  {
+    "name": "subject 8 ADD",
+    "message": "feat: ADD"
+  },
+  {
+    "name": "subject 9 API",
+    "message": "feat: API"
+  },
+  {
+    "name": "subject 10 aPI",
+    "message": "feat: aPI"
+  },
+  {
+    "name": "subject 11 API changes",
+    "message": "feat: API changes"
+  },
+  {
+    "name": "subject 12 Add API",
+    "message": "feat: Add API"
+  },
+  {
+    "name": "subject 13 Add APIs",
+    "message": "feat: Add APIs"
+  },
+  {
+    "name": "subject 14 README",
+    "message": "feat: README"
+  },
+  {
+    "name": "subject 15 Readme",
+    "message": "feat: Readme"
+  },
+  {
+    "name": "subject 16 readme",
+    "message": "feat: readme"
+  },
+  {
+    "name": "subject 17 ReadMe",
+    "message": "feat: ReadMe"
+  },
+  {
+    "name": "subject 18 iOS support",
+    "message": "feat: iOS support"
+  },
+  {
+    "name": "subject 19 IOS Support",
+    "message": "feat: IOS Support"
+  },
+  {
+    "name": "subject 20 Fix Bug 123",
+    "message": "feat: Fix Bug 123"
+  },
+  {
+    "name": "subject 21 Fix bug #123",
+    "message": "feat: Fix bug #123"
+  },
+  {
+    "name": "subject 22 123 things",
+    "message": "feat: 123 things"
+  },
+  {
+    "name": "subject 23 V2 release",
+    "message": "feat: V2 release"
+  },
+  {
+    "name": "subject 24 V2",
+    "message": "feat: V2"
+  },
+  {
+    "name": "subject 25 v2",
+    "message": "feat: v2"
+  },
+  {
+    "name": "subject 26 Add-Thing",
+    "message": "feat: Add-Thing"
+  },
+  {
+    "name": "subject 27 add-thing",
+    "message": "feat: add-thing"
+  },
+  {
+    "name": "subject 28 Add_Thing",
+    "message": "feat: Add_Thing"
+  },
+  {
+    "name": "subject 29 Add  Thing",
+    "message": "feat: Add  Thing"
+  },
+  {
+    "name": "subject 30 Add Thing ",
+    "message": "feat: Add Thing "
+  },
+  {
+    "name": "subject 31 Add, Thing",
+    "message": "feat: Add, Thing"
+  },
+  {
+    "name": "subject 32 Add Thing!",
+    "message": "feat: Add Thing!"
+  },
+  {
+    "name": "subject 33 Add Thing?",
+    "message": "feat: Add Thing?"
+  },
+  {
+    "name": "subject 34 Add Thing (#12)",
+    "message": "feat: Add Thing (#12)"
+  },
+  {
+    "name": "subject 35 add thing (#12)",
+    "message": "feat: add thing (#12)"
+  },
+  {
+    "name": "subject 36 `Foo` is renamed",
+    "message": "feat: `Foo` is renamed"
+  },
+  {
+    "name": "subject 37 Rename `foo`",
+    "message": "feat: Rename `foo`"
+  },
+  {
+    "name": "subject 38 Rename `Foo` To",
+    "message": "feat: Rename `Foo` To"
+  },
+  {
+    "name": "subject 39 `foo` Bar",
+    "message": "feat: `foo` Bar"
+  },
+  {
+    "name": "subject 40 a `Foo` b",
+    "message": "feat: a `Foo` b"
+  },
+  {
+    "name": "subject 41 \"Foo\" bar",
+    "message": "feat: \"Foo\" bar"
+  },
+  {
+    "name": "subject 42 Foo \"bar\"",
+    "message": "feat: Foo \"bar\""
+  },
+  {
+    "name": "subject 43 Foo 'bar' Baz",
+    "message": "feat: Foo 'bar' Baz"
+  },
+  {
+    "name": "subject 44 Don't Stop",
+    "message": "feat: Don't Stop"
+  },
+  {
+    "name": "subject 45 Don’t Stop",
+    "message": "feat: Don’t Stop"
+  },
+  {
+    "name": "subject 46 don't stop",
+    "message": "feat: don't stop"
+  },
+  {
+    "name": "subject 47 It's",
+    "message": "feat: It's"
+  },
+  {
+    "name": "subject 48 Éclair",
+    "message": "feat: Éclair"
+  },
+  {
+    "name": "subject 49 éclair",
+    "message": "feat: éclair"
+  },
+  {
+    "name": "subject 50 Éclair Au Café",
+    "message": "feat: Éclair Au Café"
+  },
+  {
+    "name": "subject 51 ÉCLAIR",
+    "message": "feat: ÉCLAIR"
+  },
+  {
+    "name": "subject 52 Crème Brûlée",
+    "message": "feat: Crème Brûlée"
+  },
+  {
+    "name": "subject 53 Æsir",
+    "message": "feat: Æsir"
+  },
+  {
+    "name": "subject 54 ß-test",
+    "message": "feat: ß-test"
+  },
+  {
+    "name": "subject 55 SSß",
+    "message": "feat: SSß"
+  },
+  {
+    "name": "subject 56 ﬁx it",
+    "message": "feat: ﬁx it"
+  },
+  {
+    "name": "subject 57 ǅ title",
+    "message": "feat: ǅ title"
+  },
+  {
+    "name": "subject 58 ǈ",
+    "message": "feat: ǈ"
+  },
+  {
+    "name": "subject 59 İstanbul",
+    "message": "feat: İstanbul"
+  },
+  {
+    "name": "subject 60 ıi",
+    "message": "feat: ıi"
+  },
+  {
+    "name": "subject 61 Σίγμα",
+    "message": "feat: Σίγμα"
+  },
+  {
+    "name": "subject 62 ΣΊΓΜΑΣ",
+    "message": "feat: ΣΊΓΜΑΣ"
+  },
+  {
+    "name": "subject 63 Привет мир",
+    "message": "feat: Привет мир"
+  },
+  {
+    "name": "subject 64 привет",
+    "message": "feat: привет"
+  },
+  {
+    "name": "subject 65 ПРИВЕТ",
+    "message": "feat: ПРИВЕТ"
+  },
+  {
+    "name": "subject 66 日本語の説明",
+    "message": "feat: 日本語の説明"
+  },
+  {
+    "name": "subject 67 中文",
+    "message": "feat: 中文"
+  },
+  {
+    "name": "subject 68 한글",
+    "message": "feat: 한글"
+  },
+  {
+    "name": "subject 69 カタカナが",
+    "message": "feat: カタカナが"
+  },
+  {
+    "name": "subject 70 A 中文",
+    "message": "feat: A 中文"
+  },
+  {
+    "name": "subject 71 Ａｄｄ",
+    "message": "feat: Ａｄｄ"
+  },
+  {
+    "name": "subject 72 𝐀𝐝𝐝",
+    "message": "feat: 𝐀𝐝𝐝"
+  },
+  {
+    "name": "subject 73 𝐚𝐝𝐝",
+    "message": "feat: 𝐚𝐝𝐝"
+  },
+  {
+    "name": "subject 74 𐐀𐐨",
+    "message": "feat: 𐐀𐐨"
+  },
+  {
+    "name": "subject 75 𐐨",
+    "message": "feat: 𐐨"
+  },
+  {
+    "name": "subject 76 ª first",
+    "message": "feat: ª first"
+  },
+  {
+    "name": "subject 77 ĸ k",
+    "message": "feat: ĸ k"
+  },
+  {
+    "name": "subject 78 ⓐ circled",
+    "message": "feat: ⓐ circled"
+  },
+  {
+    "name": "subject 79 Ⓐ",
+    "message": "feat: Ⓐ"
+  },
+  {
+    "name": "subject 80 ⅷ roman",
+    "message": "feat: ⅷ roman"
+  },
+  {
+    "name": "subject 81 Add 🚀",
+    "message": "feat: Add 🚀"
+  },
+  {
+    "name": "subject 82 Add 🚀 Rocket",
+    "message": "feat: Add 🚀 Rocket"
+  },
+  {
+    "name": "subject 83 ADD 🚀",
+    "message": "feat: ADD 🚀"
+  },
+  {
+    "name": "subject 84 add 🚀",
+    "message": "feat: add 🚀"
+  },
+  {
+    "name": "subject 85 Add ✅",
+    "message": "feat: Add ✅"
+  },
+  {
+    "name": "subject 86 Add ©",
+    "message": "feat: Add ©"
+  },
+  {
+    "name": "subject 87 Add ™ Mark",
+    "message": "feat: Add ™ Mark"
+  },
+  {
+    "name": "subject 88 Add ❤️",
+    "message": "feat: Add ❤️"
+  },
+  {
+    "name": "subject 89 Add 1️⃣",
+    "message": "feat: Add 1️⃣"
+  },
+  {
+    "name": "subject 90 Add 🇺🇸 Flag",
+    "message": "feat: Add 🇺🇸 Flag"
+  },
+  {
+    "name": "subject 91 Add → Arrow",
+    "message": "feat: Add → Arrow"
+  },
+  {
+    "name": "subject 92 Add + Plus",
+    "message": "feat: Add + Plus"
+  },
+  {
+    "name": "subject 93 A",
+    "message": "feat: A"
+  },
+  {
+    "name": "subject 94 a",
+    "message": "feat: a"
+  },
+  {
+    "name": "subject 95 Ab",
+    "message": "feat: Ab"
+  },
+  {
+    "name": "subject 96 AB",
+    "message": "feat: AB"
+  },
+  {
+    "name": "subject 97 aB",
+    "message": "feat: aB"
+  },
+  {
+    "name": "subject 98 A1",
+    "message": "feat: A1"
+  },
+  {
+    "name": "subject 99 A1b",
+    "message": "feat: A1b"
+  },
+  {
+    "name": "subject 100 AB1cd",
+    "message": "feat: AB1cd"
+  },
+  {
+    "name": "subject 101 ABc",
+    "message": "feat: ABc"
+  },
+  {
+    "name": "subject 102 ABC Def",
+    "message": "feat: ABC Def"
+  },
+  {
+    "name": "subject 103 Abc DEF",
+    "message": "feat: Abc DEF"
+  },
+  {
+    "name": "subject 104 X.Y",
+    "message": "feat: X.Y"
+  },
+  {
+    "name": "subject 105 Foo.bar",
+    "message": "feat: Foo.bar"
+  },
+  {
+    "name": "subject 106 HTTPRequest",
+    "message": "feat: HTTPRequest"
+  },
+  {
+    "name": "subject 107 HttpRequest",
+    "message": "feat: HttpRequest"
+  },
+  {
+    "name": "subject 108 Version 1.2.3",
+    "message": "feat: Version 1.2.3"
+  },
+  {
+    "name": "subject 109 Bump To v2.0.0",
+    "message": "feat: Bump To v2.0.0"
+  },
+  {
+    "name": "subject 110 ... later",
+    "message": "feat: ... later"
+  },
+  {
+    "name": "subject 111 (parens) Here",
+    "message": "feat: (parens) Here"
+  },
+  {
+    "name": "subject 112 [skip] Thing",
+    "message": "feat: [skip] Thing"
+  },
+  {
+    "name": "subject 113 Über Cool",
+    "message": "feat: Über Cool"
+  },
+  {
+    "name": "subject 114 Naïve",
+    "message": "feat: Naïve"
+  },
+  {
+    "name": "subject 115 NAÏVE",
+    "message": "feat: NAÏVE"
+  },
+  {
+    "name": "subject 116 O'Brien",
+    "message": "feat: O'Brien"
+  },
+  {
+    "name": "subject 117 Ångström",
+    "message": "feat: Ångström"
+  },
+  {
+    "name": "subject 118 ǰ caron",
+    "message": "feat: ǰ caron"
+  },
+  {
+    "name": "subject 119 ŉ apostrophe",
+    "message": "feat: ŉ apostrophe"
+  },
+  {
+    "name": "subject 120 Ŋ eng",
+    "message": "feat: Ŋ eng"
+  },
+  {
+    "name": "subject 121 Œuvre",
+    "message": "feat: Œuvre"
+  },
+  {
+    "name": "subject 122 ſ long",
+    "message": "feat: ſ long"
+  },
+  {
+    "name": "full stop",
+    "message": "feat: add a thing."
+  },
+  {
+    "name": "ellipsis",
+    "message": "feat: add a thing..."
+  },
+  {
+    "name": "two dots",
+    "message": "feat: add a thing.."
+  },
+  {
+    "name": "stop then space",
+    "message": "feat: add a thing. "
+  },
+  {
+    "name": "stop no type",
+    "message": "add a thing."
+  },
+  {
+    "name": "colon end",
+    "message": "feat:"
+  },
+  {
+    "name": "only dot",
+    "message": "."
+  },
+  {
+    "name": "dot subject",
+    "message": "feat: ."
+  },
+  {
+    "name": "ideographic stop",
+    "message": "feat: add。"
+  },
+  {
+    "name": "excl in subject",
+    "message": "feat: add a thing!"
+  },
+  {
+    "name": "excl mid",
+    "message": "feat: add! a thing"
+  },
+  {
+    "name": "bang",
+    "message": "feat!: drop a thing"
+  },
+  {
+    "name": "bang scope",
+    "message": "feat(api)!: drop a thing"
+  },
+  {
+    "name": "bang fix",
+    "message": "fix!: drop a thing"
+  },
+  {
+    "name": "bang locale",
+    "message": "locale!: drop a thing"
+  },
+  {
+    "name": "bang unknown type",
+    "message": "wip!: drop a thing"
+  },
+  {
+    "name": "bang upper type",
+    "message": "Feat!: drop a thing"
+  },
+  {
+    "name": "bang upper scope",
+    "message": "feat(API)!: drop a thing"
+  },
+  {
+    "name": "bang title subject",
+    "message": "feat!: Drop A Thing"
+  },
+  {
+    "name": "bang full stop",
+    "message": "feat!: drop a thing."
+  },
+  {
+    "name": "bang empty subject",
+    "message": "feat!: "
+  },
+  {
+    "name": "bang no type",
+    "message": "!: drop a thing"
+  },
+  {
+    "name": "bang no space",
+    "message": "feat!:drop"
+  },
+  {
+    "name": "bang before scope",
+    "message": "feat!(api): drop a thing"
+  },
+  {
+    "name": "double bang",
+    "message": "feat!!: drop a thing"
+  },
+  {
+    "name": "bang space",
+    "message": "feat !: drop a thing"
+  },
+  {
+    "name": "bang inside scope",
+    "message": "feat(a!): drop a thing"
+  },
+  {
+    "name": "bang later paren",
+    "message": "fix(x): handle (y)!: z"
+  },
+  {
+    "name": "bang no scope later paren",
+    "message": "fix: handle (y)!: z"
+  },
+  {
+    "name": "bang nested scope",
+    "message": "feat(a(b))!: drop a thing"
+  },
+  {
+    "name": "bang then paren",
+    "message": "feat(a)!: b): c"
+  },
+  {
+    "name": "bang with footer",
+    "message": "feat!: drop a thing\n\nBREAKING CHANGE: gone"
+  },
+  {
+    "name": "bang revert",
+    "message": "revert!: drop a thing"
+  },
+  {
+    "name": "bang semver",
+    "message": "chore!: 1.2.3"
+  },
+  {
+    "name": "body",
+    "message": "fix: x\n\nbody text"
+  },
+  {
+    "name": "body no blank",
+    "message": "fix: x\nbody text"
+  },
+  {
+    "name": "body space line",
+    "message": "fix: x\n \nbody text"
+  },
+  {
+    "name": "two blanks",
+    "message": "fix: x\n\n\nbody text"
+  },
+  {
+    "name": "footer",
+    "message": "fix: x\n\nCloses: #1"
+  },
+  {
+    "name": "footer no blank",
+    "message": "fix: x\nCloses: #1"
+  },
+  {
+    "name": "footer hash",
+    "message": "fix: x\n\nCloses #1"
+  },
+  {
+    "name": "footer hash no blank",
+    "message": "fix: x\nCloses #1"
+  },
+  {
+    "name": "body footer",
+    "message": "fix: x\n\nbody\n\nCloses: #1"
+  },
+  {
+    "name": "body footer no blank",
+    "message": "fix: x\n\nbody\nCloses: #1"
+  },
+  {
+    "name": "both missing",
+    "message": "fix: x\nbody\nCloses: #1"
+  },
+  {
+    "name": "breaking",
+    "message": "feat: x\n\nBREAKING CHANGE: gone"
+  },
+  {
+    "name": "breaking hyphen",
+    "message": "feat: x\n\nBREAKING-CHANGE: gone"
+  },
+  {
+    "name": "breaking lower",
+    "message": "feat: x\n\nbreaking change: gone"
+  },
+  {
+    "name": "breaking no colon",
+    "message": "feat: x\n\nBREAKING CHANGE gone"
+  },
+  {
+    "name": "breaking bullet",
+    "message": "feat: x\n\n* BREAKING CHANGE: gone"
+  },
+  {
+    "name": "breaking empty",
+    "message": "feat: x\n\nBREAKING CHANGE:"
+  },
+  {
+    "name": "breaking no blank",
+    "message": "feat: x\nBREAKING CHANGE: gone"
+  },
+  {
+    "name": "breaking multiline",
+    "message": "feat: x\n\nBREAKING CHANGE: gone\nmore\n\neven more"
+  },
+  {
+    "name": "breaking hyphen no space",
+    "message": "feat: x\nBREAKING-CHANGE:gone"
+  },
+  {
+    "name": "prose colon",
+    "message": "fix: x\n\nbody\nNote: this is prose\nmore prose"
+  },
+  {
+    "name": "url",
+    "message": "fix: x\n\nhttps://example.com/a"
+  },
+  {
+    "name": "issue ref",
+    "message": "fix: x\n\nfixes #12 and more"
+  },
+  {
+    "name": "duplicate footer line",
+    "message": "fix: x\n\nRefs: #1\nbody\n\nRefs: #1"
+  },
+  {
+    "name": "footer equals header",
+    "message": "fix: x\nbody\n\nfix: x"
+  },
+  {
+    "name": "footer equals header last blank",
+    "message": "fix: x\n\nfix: x\n\n"
+  },
+  {
+    "name": "footer after blanks",
+    "message": "fix: x\n\n\n\nRefs: #1\n\n"
+  },
+  {
+    "name": "indented footer",
+    "message": "fix: x\n\n  Refs: #1"
+  },
+  {
+    "name": "tab footer",
+    "message": "fix: x\n\nRefs:\t#1"
+  },
+  {
+    "name": "trailers",
+    "message": "fix: x\n\nCo-authored-by: A <a@example.com>\nSigned-off-by: B <b@example.com>"
+  },
+  {
+    "name": "merge pr",
+    "message": "Merge pull request #1 from a/b"
+  },
+  {
+    "name": "merge branch",
+    "message": "Merge branch 'main' into x"
+  },
+  {
+    "name": "merge branch only",
+    "message": "Merge branch 'main'"
+  },
+  {
+    "name": "merge into",
+    "message": "Merge main into x"
+  },
+  {
+    "name": "merge tag",
+    "message": "Merge tag 'v1'"
+  },
+  {
+    "name": "merge remote",
+    "message": "Merge remote-tracking branch 'origin/main'"
+  },
+  {
+    "name": "merge other",
+    "message": "Merge things"
+  },
+  {
+    "name": "merge in body",
+    "message": "wip\n\nMerge pull request #1"
+  },
+  {
+    "name": "merged",
+    "message": "Merged a into b"
+  },
+  {
+    "name": "merged pr",
+    "message": "Merged PR 12: thing"
+  },
+  {
+    "name": "automatic",
+    "message": "Automatic merge from x"
+  },
+  {
+    "name": "auto merged",
+    "message": "Auto-merged a into b"
+  },
+  {
+    "name": "revert quote",
+    "message": "Revert \"feat: x\"\n\nThis reverts commit abc1234."
+  },
+  {
+    "name": "revert lower",
+    "message": "revert x"
+  },
+  {
+    "name": "revert type",
+    "message": "revert: x"
+  },
+  {
+    "name": "reapply",
+    "message": "Reapply \"feat: x\""
+  },
+  {
+    "name": "fixup",
+    "message": "fixup! feat: x"
+  },
+  {
+    "name": "squash",
+    "message": "squash! feat: x"
+  },
+  {
+    "name": "amend",
+    "message": "amend! feat: x"
+  },
+  {
+    "name": "semver",
+    "message": "1.2.3"
+  },
+  {
+    "name": "v semver",
+    "message": "v1.2.3-beta.1+build"
+  },
+  {
+    "name": "chore semver",
+    "message": "chore: 1.2.3"
+  },
+  {
+    "name": "chore release",
+    "message": "chore(release): 1.2.3 [skip ci]\n\n## notes"
+  },
+  {
+    "name": "semver skip parens",
+    "message": "1.2.3 (ci skip)"
+  },
+  {
+    "name": "semver leading zero",
+    "message": "01.2.3"
+  },
+  {
+    "name": "semver huge",
+    "message": "99999999999999999999.0.0"
+  },
+  {
+    "name": "semver two part",
+    "message": "1.2"
+  },
+  {
+    "name": "feat semver",
+    "message": "feat: 1.2.3"
+  },
+  {
+    "name": "gpg around blank",
+    "message": "gpg: x\n\ngpg: y"
+  },
+  {
+    "name": "gpg around two blanks",
+    "message": "gpg: x\n\n\ngpg: y"
+  }
+]
