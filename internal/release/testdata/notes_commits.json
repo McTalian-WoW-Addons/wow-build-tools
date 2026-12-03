@@ -1,0 +1,100 @@
+[
+  {
+    "hash": "1111111111111111111111111111111111111111",
+    "message": "feat(zeta): <b> & uses @bob and `@x` see #3\n\nbody mentions #4 here\n\nCloses #5, closes other/repo#6\nFixes: #7",
+    "type": "feat",
+    "scope": "zeta",
+    "description": "<b> & uses @bob and `@x` see #3"
+  },
+  {
+    "hash": "2222222222222222222222222222222222222222",
+    "message": "feat!: drop old thing\n\nRefs #9",
+    "type": "feat",
+    "scope": "",
+    "description": "drop old thing"
+  },
+  {
+    "hash": "3333333333333333333333333333333333333333",
+    "message": "fix(api): Beta\n\nBREAKING CHANGE: first line\ncontinues here\n\nand here\ncloses #11\nBREAKING CHANGE: not read as a note\nsee #12",
+    "type": "fix",
+    "scope": "api",
+    "description": "Beta"
+  },
+  {
+    "hash": "4444444444444444444444444444444444444444",
+    "message": "chore!: remove node",
+    "type": "chore",
+    "scope": "",
+    "description": "remove node"
+  },
+  {
+    "hash": "5555555555555555555555555555555555555555",
+    "message": "not conventional\n\n* breaking change loosely",
+    "type": "",
+    "scope": "",
+    "description": "not conventional"
+  },
+  {
+    "hash": "6666666666666666666666666666666666666666",
+    "message": "feat: apple",
+    "type": "feat",
+    "scope": "",
+    "description": "apple"
+  },
+  {
+    "hash": "7777777777777777777777777777777777777777",
+    "message": "feat: Banana",
+    "type": "feat",
+    "scope": "",
+    "description": "Banana"
+  },
+  {
+    "hash": "8888888888888888888888888888888888888888",
+    "message": "fix: link http://x.com/#1\n\nsee https://e.com and closes #20\ncloses #21 #21\nalso closes #21",
+    "type": "fix",
+    "scope": "",
+    "description": "link http://x.com/#1"
+  },
+  {
+    "hash": "9999999999999999999999999999999999999999",
+    "message": "docs: nothing #30",
+    "type": "docs",
+    "scope": "",
+    "description": "nothing #30"
+  },
+  {
+    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "message": "locale: add ruRU (#31)\n\nResolves #32 and fixes #33.\nrepo#34",
+    "type": "locale",
+    "scope": "",
+    "description": "add ruRU (#31)"
+  },
+  {
+    "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "message": "toc: bump\n\nBREAKING-CHANGE no colon\n* BREAKING CHANGE: second note",
+    "type": "toc",
+    "scope": "",
+    "description": "bump"
+  },
+  {
+    "hash": "cccccccccccccccccccccccccccccccccccccccc",
+    "message": "perf(*): faster for @org/team and #abc",
+    "type": "perf",
+    "scope": "*",
+    "description": "faster for @org/team and #abc"
+  },
+  {
+    "hash": "dddddddddddddddddddddddddddddddddddddddd",
+    "message": "fix(b): z",
+    "type": "fix",
+    "scope": "b",
+    "description": "z"
+  },
+  {
+    "hash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "message": "fix(a): y\n\nfixed gh-5; resolved (#40)",
+    "type": "fix",
+    "scope": "a",
+    "description": "y"
+  }
+]

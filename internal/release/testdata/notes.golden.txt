@@ -1,0 +1,45 @@
+## [2.0.0](https://github.com/o/r/compare/v1.0.0...v2.0.0) (2026-01-02)
+
+### ⚠ BREAKING CHANGES
+
+* drop old thing
+* **api:** first line
+continues here
+
+and here
+* remove node
+* loosely
+* no colon
+* second note
+
+### chore
+
+* remove node ([4444444](https://github.com/o/r/commit/4444444444444444444444444444444444444444))
+
+* not conventional ([5555555](https://github.com/o/r/commit/5555555555555555555555555555555555555555))
+
+### ✨ Features
+
+* apple ([6666666](https://github.com/o/r/commit/6666666666666666666666666666666666666666))
+* Banana ([7777777](https://github.com/o/r/commit/7777777777777777777777777777777777777777))
+* drop old thing ([2222222](https://github.com/o/r/commit/2222222222222222222222222222222222222222)), closes [#9](https://github.com/o/r/issues/9)
+* **zeta:** <b> & uses [@bob](https://github.com/bob) and `@x` see [#3](https://github.com/o/r/issues/3) ([1111111](https://github.com/o/r/commit/1111111111111111111111111111111111111111)), closes [#4](https://github.com/o/r/issues/4) [#5](https://github.com/o/r/issues/5) [other/repo#6](https://github.com/other/repo/issues/6) [#7](https://github.com/o/r/issues/7)
+
+### 🪲 Bug Fixes
+
+* **api:** Beta ([3333333](https://github.com/o/r/commit/3333333333333333333333333333333333333333)), closes [#11](https://github.com/o/r/issues/11) [#12](https://github.com/o/r/issues/12)
+* **a:** y ([eeeeeee](https://github.com/o/r/commit/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee)), closes [#40](https://github.com/o/r/issues/40)
+* **b:** z ([ddddddd](https://github.com/o/r/commit/dddddddddddddddddddddddddddddddddddddddd))
+* link http://x.com/[#1](https://github.com/o/r/issues/1) ([8888888](https://github.com/o/r/commit/8888888888888888888888888888888888888888)), closes [#20](https://github.com/o/r/issues/20) [#21](https://github.com/o/r/issues/21) [#21](https://github.com/o/r/issues/21)
+
+### ⚡ Performance
+
+* faster for @org/team and [#abc](https://github.com/o/r/issues/abc) ([ccccccc](https://github.com/o/r/commit/cccccccccccccccccccccccccccccccccccccccc))
+
+### 🌏 i18n Translations
+
+* add ruRU ([#31](https://github.com/o/r/issues/31)) ([aaaaaaa](https://github.com/o/r/commit/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)), closes [#32](https://github.com/o/r/issues/32) [repo#34](https://github.com/o/repo/issues/34)
+
+### 📋 TOC Version Changes
+
+* bump ([bbbbbbb](https://github.com/o/r/commit/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb))

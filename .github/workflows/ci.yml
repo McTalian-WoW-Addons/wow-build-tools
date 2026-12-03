@@ -19,6 +19,9 @@
 #   locale-xml:          XML file listing locale scripts (default: index.xml)
 #   boot-sim-enabled:    Whether to run the boot-order smoke test (see boot-sim.yml)
 #   boot-sim-mocks:      Optional path to a Lua mocks file for boot-sim
+#   release-shadow:      Whether to run "wow-build-tools release next/notes" after
+#                        semantic-release and post the differences to the job
+#                        summary. Report-only: it never fails the job.
 #   externals-cache-ttl: How long a cached svn/git external checkout is considered
 #                        fresh (Go duration, e.g. 168h), passed to boot-sim.
 #                        Defaults to 168h rather than wow-build-tools' own 24h
@@ -93,6 +96,11 @@ on:
         required: false
         type: string
         default: ""
+      release-shadow:
+        description: Whether to compare "wow-build-tools release" with semantic-release in the job summary (report-only, never fails the job)
+        required: false
+        type: boolean
+        default: false
       externals-cache-ttl:
         description: How long a cached svn/git external checkout is considered fresh before an update is attempted (Go duration, e.g. 24h, 168h), passed through to boot-sim. Defaults to 168h since this workflow never uploads a package.
         required: false
@@ -250,9 +258,35 @@ jobs:
       - name: Install dependencies
         run: npm ci --prefix .wbt
 
+      - name: Record the release shadow range
+        id: shadow-base
+        if: ${{ inputs.release-shadow }}
+        continue-on-error: true
+        run: |
+          if [ -f .wbt/scripts/release-shadow.sh ]; then
+            bash .wbt/scripts/release-shadow.sh base
+          fi
+
       - name: Run semantic-release
+        id: semantic-release
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           cp .wbt/.releaserc.json .releaserc.json
           npx --prefix .wbt semantic-release
+
+      - name: Release shadow run
+        if: ${{ !cancelled() && inputs.release-shadow }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          SHADOW_FROM: ${{ steps.shadow-base.outputs.from }}
+          SHADOW_TO: ${{ steps.shadow-base.outputs.to }}
+          SEMANTIC_RELEASE_OUTCOME: ${{ steps.semantic-release.outcome }}
+        run: |
+          if [ ! -f .wbt/scripts/release-shadow.sh ]; then
+            echo "::notice::release shadow run skipped: this wow-build-tools ref has no scripts/release-shadow.sh"
+            exit 0
+          fi
+          bash .wbt/scripts/release-shadow.sh compare "$SHADOW_FROM" "$SHADOW_TO"
