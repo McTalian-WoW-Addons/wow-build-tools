@@ -229,6 +229,47 @@ wow-build-tools toc check -a .release/MyAddon --skip-interface-check
 
 The reusable `boot-sim.yml` workflow does both before simulating a login.
 
+## Boot Sim Command
+
+`wow-build-tools boot-sim` loads an addon through a real Lua interpreter (`lua5.1`, `lua5.4` or `lua` on `PATH`) and fires the login events, to catch Lua errors before a player does. Point it at a built package so externals are resolved.
+
+```bash
+wow-build-tools boot-sim -t .release/MyAddon
+```
+
+Addons that depend on each other (a core addon plus module addons) are simulated together. Either point at the release directory holding the addon folders:
+
+```bash
+wow-build-tools boot-sim -t .release
+```
+
+Or repeat `-t`, once per addon directory, in any order:
+
+```bash
+wow-build-tools boot-sim -t .release/MyAddon -t .release/MyAddon_Currency
+```
+
+One `-t` that directly contains `.toc` files simulates that addon alone and does not check its dependencies. Otherwise:
+
+| Behavior    | Detail                                                                                                                                         |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Values      | Each `-t` is an addon directory (has `.toc` files) or a release directory (subfolders without a matching TOC are ignored).                     |
+| Addon name  | The folder name; its TOCs are `<Folder>.toc` and `<Folder>_<Flavor>.toc` (or `-<Flavor>`).                                                     |
+| Load order  | `## Dependencies` / `## RequiredDeps` load first, otherwise alphabetical. `## OptionalDeps` only affects order.                                |
+| Errors      | A dependency cycle or a required dependency that was not passed in fails the run. `Blizzard_*` dependencies are assumed present.               |
+| Environment | One shared `_G`; each addon gets its own name and private table as `...`. `ADDON_LOADED` fires per addon, `PLAYER_ENTERING_WORLD` once at end. |
+| Flavors     | One session per TOC flavor suffix, plus `base`. An addon without a flavor TOC falls back to `<Folder>.toc`.                                    |
+| Flavor gaps | If a dependency has no TOC for a session, a dependent with that flavor's TOC fails; one using its base TOC is skipped.                         |
+| Reporting   | Pass or errors per addon. An event handler error counts against the addon that created the frame.                                              |
+
+In GitHub Actions, give the boot-sim action the release directory:
+
+```yaml
+- uses: ./.wbt/boot-sim-action
+  with:
+    topDir: ./.release
+```
+
 ## Locale Command
 
 New locale keys live in a `--#region <version>` block for the release that ships them. That version is only known late (latest tag plus the bump from the PR's `release:*` label), so authors write new keys in the placeholder region `--#region next` (closed by `--#endregion`, at the top of the locale files) and resolve it afterwards:

@@ -157,6 +157,12 @@ jobs:
             go install "$tool"
           done
 
+      # The boot-sim tests skip without a Lua interpreter; 5.1 matches the client.
+      - name: Install Lua
+        uses: McTalian-WoW-Addons/gh-actions-lua@ff6eeef8bc502bfe3dbdd3d87dc0a4766f8c9fb0 # v1.0.2
+        with:
+          luaVersion: 5.1.5
+
       - name: Run tests
         run: CC_THRESHOLD=10 ./scripts/test.sh
 

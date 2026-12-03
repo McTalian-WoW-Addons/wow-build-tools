@@ -1,0 +1,3 @@
+local _, ns = ...
+ns.broken = true
+error("boom at load")
