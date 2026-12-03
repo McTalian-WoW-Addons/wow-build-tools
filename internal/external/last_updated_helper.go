@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/McTalian/wow-build-tools/internal/logger"
@@ -30,10 +31,13 @@ func NewLastUpdatedHelper(cacheDir string, prefix string, forceExternals bool, l
 
 // FilePath returns the full path to the lastUpdated marker file.
 // If tag is non-empty, it is appended to the filename.
+// Path separators in tag (e.g. branch names like feat/foo) are replaced so the
+// marker stays a single file under CacheDir.
 func (l *LastUpdatedHelper) FilePath(tag string) string {
 	filename := l.FilePrefix
 	if tag != "" {
-		filename += "_" + tag
+		safeTag := strings.ReplaceAll(tag, "/", "_")
+		filename += "_" + safeTag
 	}
 	return filepath.Join(l.CacheDir, filename)
 }

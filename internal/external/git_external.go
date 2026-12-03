@@ -121,10 +121,15 @@ func (gE *GitExternal) Checkout() error {
 	switch e.CheckoutType {
 	case "branch":
 		e.LogGroup.Verbose("GIT: Checking out branch %s", e.Tag)
+		// PlainClone only creates refs/heads/<name> for the default branch.
+		// Other branches exist as refs/remotes/origin/<name> after clone/fetch.
+		branchHash, resolveErr := resolveBranchTip(repo, e.Tag)
+		if resolveErr != nil {
+			return fmt.Errorf("git checkout branch failed: %w", resolveErr)
+		}
 		err = worktree.Checkout(&git.CheckoutOptions{
-			Branch: plumbing.ReferenceName(fmt.Sprintf("refs/heads/%s", e.Tag)),
-			Create: false,
-			Force:  true,
+			Hash:  branchHash,
+			Force: true,
 		})
 		if err != nil {
 			return fmt.Errorf("git checkout branch failed: %w", err)
@@ -224,6 +229,23 @@ func (gE *GitExternal) Checkout() error {
 		return err
 	}
 	return nil
+}
+
+// resolveBranchTip returns the tip hash for a branch name.
+// It prefers refs/remotes/origin/<branch>, which repo.Fetch keeps current on a
+// cached repo, and falls back to a local refs/heads/<branch> only when the
+// remote-tracking ref is missing. The local default branch that PlainClone
+// creates is never advanced by later fetches, so preferring it would return
+// the first-clone tip.
+func resolveBranchTip(repo *git.Repository, branch string) (plumbing.Hash, error) {
+	ref, err := repo.Reference(plumbing.NewRemoteReferenceName("origin", branch), true)
+	if err != nil {
+		ref, err = repo.Reference(plumbing.NewBranchReferenceName(branch), true)
+		if err != nil {
+			return plumbing.ZeroHash, err
+		}
+	}
+	return ref.Hash(), nil
 }
 
 // getRepoCachePath returns the cache path for a specific repository.
