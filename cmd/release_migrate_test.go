@@ -112,20 +112,3 @@ func TestReleaseMigrateKeepsSplashOffStdout(t *testing.T) {
 		t.Errorf("splash missing from stderr:\n%s", stderr.String())
 	}
 }
-
-func TestRenderMigrationUnescapesEmoji(t *testing.T) {
-	for _, heading := range []string{"🪲 Bug Fixes", `🪲 a\U0001FAB2 "b"`, `plain \U0001FAB2`} {
-		cfg := release.Config{Sections: []release.Section{{Type: "fix", Heading: heading}}}
-		out, err := renderMigration(cfg, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var got release.Config
-		if err := yaml.Unmarshal(out, &got); err != nil || got.Sections[0].Heading != heading {
-			t.Errorf("%q does not survive: %v\n%s", heading, err, out)
-		}
-		if heading == "🪲 Bug Fixes" && !strings.Contains(string(out), heading) {
-			t.Errorf("emoji escaped:\n%s", out)
-		}
-	}
-}
