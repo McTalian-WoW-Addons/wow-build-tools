@@ -16,4 +16,6 @@ go:
   - go.mod
   - go.sum
   - "**/*.go"
+  - internal/bootsim/*.lua
+  - cmd/testdata/**
   - .github/workflows/wbt-pr.yml

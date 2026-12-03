@@ -23,6 +23,9 @@ package cmd
 
 import (
 	"fmt"
+	"maps"
+	"slices"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -31,7 +34,7 @@ import (
 	"github.com/McTalian/wow-build-tools/internal/toc"
 )
 
-var bootSimTopDir string
+var bootSimTopDirs []string
 var bootSimMockPath string
 
 var bootSimCmd = &cobra.Command{
@@ -55,50 +58,134 @@ as-is. It runs against every .toc file found (one per game flavor).
 
 Requires lua5.1, lua5.4, or lua on PATH (checked in that order) — the
 simulator script is embedded in this binary, but it needs a real
-interpreter to run on. lua5.1 matches the WoW client exactly.`,
+interpreter to run on. lua5.1 matches the WoW client exactly.
+
+Several addons (for example a core addon and its module addons) are
+simulated together by repeating --topDir, one per addon package directory,
+or by pointing it at a release directory that holds the addon folders. Each
+folder name is the addon name. They are ordered by ## Dependencies and
+## RequiredDeps (## OptionalDeps only affects order), share one global
+environment, each get their own private addon table, and errors are
+reported per addon. A cycle or a required dependency that was not passed in
+is an error; Blizzard_* dependencies are assumed present. There is one
+session per TOC flavor suffix found.
+
+A single --topDir that contains .toc files simulates just that addon and
+does not check its dependencies.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		l := logger.GetSubLog("BOOT_SIM")
-
-		tocFiles, err := toc.FindTocFiles(bootSimTopDir)
-		if err != nil {
-			return err
-		}
-
-		addonName := toc.DetermineProjectName(tocFiles)
-
-		anyFailed := false
-		for _, tocFile := range tocFiles {
-			ok, steps, err := bootsim.Run(tocFile, addonName, bootSimMockPath)
-			if err != nil {
-				anyFailed = true
-				l.Error("%s: %v", tocFile, err)
-				continue
+		if len(bootSimTopDirs) == 1 {
+			if tocFiles, err := toc.FindTocFiles(bootSimTopDirs[0]); err == nil {
+				return bootSimSingle(tocFiles, bootSimMockPath)
 			}
-
-			if !ok {
-				anyFailed = true
-				for _, step := range steps {
-					if !step.OK {
-						l.Error("%s [%s] %s: %s", tocFile, step.Phase, step.Label, step.Err)
-					}
-				}
-				continue
-			}
-
-			l.Info("%s: PASS (%d steps)", tocFile, len(steps))
 		}
 
-		if anyFailed {
-			return fmt.Errorf("boot simulation failed")
-		}
-
-		return nil
+		return bootSimAddons(bootSimTopDirs, bootSimMockPath)
 	},
+}
+
+// bootSimSingle simulates one addon directory, one session per .toc file.
+func bootSimSingle(tocFiles []string, mockPath string) error {
+	l := logger.GetSubLog("BOOT_SIM")
+	addonName := toc.DetermineProjectName(tocFiles)
+
+	anyFailed := false
+	for _, tocFile := range tocFiles {
+		ok, steps, err := bootsim.Run(tocFile, addonName, mockPath)
+		if err != nil {
+			anyFailed = true
+			l.Error("%s: %v", tocFile, err)
+			continue
+		}
+
+		if !ok {
+			anyFailed = true
+			logFailedSteps(l, tocFile, steps)
+			continue
+		}
+
+		l.Info("%s: PASS (%d steps)", tocFile, len(steps))
+	}
+
+	if anyFailed {
+		return fmt.Errorf("boot simulation failed")
+	}
+
+	return nil
+}
+
+// bootSimAddons simulates several addons together, in dependency order.
+func bootSimAddons(topDirs []string, mockPath string) error {
+	l := logger.GetSubLog("BOOT_SIM")
+	addons, err := bootsim.DiscoverAddons(topDirs)
+	if err != nil {
+		return err
+	}
+	sessions, err := bootsim.PlanSessions(addons)
+	if err != nil {
+		return err
+	}
+
+	failed := map[string]bool{}
+	for _, session := range sessions {
+		for _, name := range bootSimSession(l, session, mockPath) {
+			failed[name] = true
+		}
+	}
+
+	if len(failed) > 0 {
+		return fmt.Errorf("boot simulation failed for: %s", strings.Join(slices.Sorted(maps.Keys(failed)), ", "))
+	}
+
+	return nil
+}
+
+// bootSimSession runs one session, logs a result per addon, and returns the
+// names of the addons that failed.
+func bootSimSession(l *logger.Logger, session bootsim.Session, mockPath string) (failed []string) {
+	for _, skip := range session.Skipped {
+		l.Info("[%s] %s: skipped, %s", session.Variant, skip.Addon, skip.Reason)
+	}
+
+	_, steps, err := bootsim.RunAddons(session.Targets, mockPath)
+	if err != nil {
+		l.Error("[%s] %v", session.Variant, err)
+		for _, target := range session.Targets {
+			failed = append(failed, target.Name)
+		}
+		return failed
+	}
+
+	byAddon := map[string][]bootsim.Step{}
+	for _, step := range steps {
+		byAddon[step.Addon] = append(byAddon[step.Addon], step)
+	}
+
+	for _, target := range session.Targets {
+		label := fmt.Sprintf("[%s] %s (%s)", session.Variant, target.Name, target.TocPath)
+		own := byAddon[target.Name]
+		if slices.ContainsFunc(own, func(s bootsim.Step) bool { return !s.OK }) {
+			failed = append(failed, target.Name)
+			logFailedSteps(l, label, own)
+			continue
+		}
+		l.Info("%s: PASS (%d steps)", label, len(own))
+	}
+
+	return failed
+}
+
+func logFailedSteps(l *logger.Logger, label string, steps []bootsim.Step) {
+	for _, step := range steps {
+		if !step.OK {
+			l.Error("%s [%s] %s: %s", label, step.Phase, step.Label, step.Err)
+		}
+	}
 }
 
 func init() {
 	rootCmd.AddCommand(bootSimCmd)
 
-	bootSimCmd.Flags().StringVarP(&bootSimTopDir, "topDir", "t", ".", "The top level directory of the addon")
+	bootSimCmd.Flags().StringArrayVarP(&bootSimTopDirs, "topDir", "t", []string{"."},
+		"The top level directory of the addon; repeat for several addons, or give a release directory holding them")
 	bootSimCmd.Flags().StringVarP(&bootSimMockPath, "mocks", "m", "", "Path to a Lua file that seeds real WoW API globals before simulation")
 }

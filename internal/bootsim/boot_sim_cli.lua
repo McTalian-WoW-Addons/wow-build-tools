@@ -3,8 +3,11 @@
 --- (not gopher-lua — see the package doc comment on bootsim.Run for why).
 ---
 ---   lua boot_sim_cli.lua <path/to/Addon.toc> <AddonName> [mockPath]
+---   lua boot_sim_cli.lua --addons <mockPath|""> <AddonName> <path/to/Addon.toc> [<AddonName> <toc> ...]
 ---
---- Prints one line of JSON to stdout: {"ok":bool,"steps":[{"phase","label","ok","err"},...]}
+--- The --addons form loads several addons, in the order given, into one session.
+---
+--- Prints one line of JSON to stdout: {"ok":bool,"steps":[{"phase","label","addon","ok","err"},...]}
 --- Exits 0 if every step passed, 1 if the simulation ran but something
 --- failed, 2 on a setup error (bad args, unreadable mocks file, crash before
 --- results exist) — diagnostics for setup errors go to stderr, not stdout.
@@ -23,12 +26,22 @@ _G.print = function(...)
 	io.stderr:write(table.concat(parts, "\t") .. "\n")
 end
 
-local tocPath = arg[1]
-local addonName = arg[2]
-local mockPath = arg[3]
+local multi = arg[1] == "--addons"
+local tocPath, addonName, mockPath
+local addons = {}
 
-if not tocPath or not addonName then
+if multi then
+	mockPath = arg[2]
+	for i = 3, #arg - 1, 2 do
+		table.insert(addons, { name = arg[i], tocPath = arg[i + 1] })
+	end
+else
+	tocPath, addonName, mockPath = arg[1], arg[2], arg[3]
+end
+
+if (multi and #addons == 0) or (not multi and (not tocPath or not addonName)) then
 	io.stderr:write("usage: lua boot_sim_cli.lua <path/to/Addon.toc> <AddonName> [mockPath]\n")
+	io.stderr:write("       lua boot_sim_cli.lua --addons <mockPath> <AddonName> <path/to/Addon.toc> ...\n")
 	os.exit(2, true)
 end
 
@@ -47,7 +60,12 @@ end
 
 local boot_sim = require("boot_sim")
 
-local callOk, simOk, results = pcall(boot_sim.simulateBoot, tocPath, addonName)
+local callOk, simOk, results
+if multi then
+	callOk, simOk, results = pcall(boot_sim.simulateAddons, addons)
+else
+	callOk, simOk, results = pcall(boot_sim.simulateBoot, tocPath, addonName)
+end
 if not callOk then
 	io.stderr:write("boot simulation crashed before producing results: " .. tostring(simOk) .. "\n")
 	os.exit(2, true)
@@ -78,13 +96,17 @@ end
 local parts = {}
 for _, step in ipairs(results) do
 	local label = step.phase == "load" and step.file or step.event
+	if multi and step.arg then
+		label = label .. "(" .. step.arg .. ")"
+	end
 	local errField = step.err ~= nil and jsonString(step.err) or "null"
 	table.insert(
 		parts,
 		string.format(
-			'{"phase":%s,"label":%s,"ok":%s,"err":%s}',
+			'{"phase":%s,"label":%s,"addon":%s,"ok":%s,"err":%s}',
 			jsonString(step.phase),
 			jsonString(label),
+			jsonString(step.addon or ""),
 			tostring(step.ok),
 			errField
 		)

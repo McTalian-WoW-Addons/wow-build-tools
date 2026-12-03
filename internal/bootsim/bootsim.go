@@ -74,6 +74,7 @@ func findLuaInterpreter() (string, error) {
 type Step struct {
 	Phase string // "load" or "event"
 	Label string // file path for "load", event name for "event"
+	Addon string // addon that was loading, or that created the frame handling the event
 	OK    bool
 	Err   string
 }
@@ -81,6 +82,7 @@ type Step struct {
 type simResultStep struct {
 	Phase string  `json:"phase"`
 	Label string  `json:"label"`
+	Addon string  `json:"addon"`
 	OK    bool    `json:"ok"`
 	Err   *string `json:"err"`
 }
@@ -104,6 +106,27 @@ type simResult struct {
 // doesn't cover is a genuine Lua error, same as in the real client, not a
 // silently swallowed stub.
 func Run(tocPath, addonName, mockPath string) (ok bool, steps []Step, err error) {
+	return runCli(tocPath, addonName, mockPath)
+}
+
+// Target is one addon to load in a shared session.
+type Target struct {
+	Name    string // folder name, passed to the addon as the first `...` value
+	TocPath string
+}
+
+// RunAddons is Run for several addons sharing one simulated client session.
+// They load in the order given; use PlanSessions to order them.
+func RunAddons(targets []Target, mockPath string) (ok bool, steps []Step, err error) {
+	args := []string{"--addons", mockPath}
+	for _, t := range targets {
+		args = append(args, t.Name, t.TocPath)
+	}
+	return runCli(args...)
+}
+
+// runCli runs boot_sim_cli.lua with the given arguments and parses its result.
+func runCli(args ...string) (ok bool, steps []Step, err error) {
 	luaBin, err := findLuaInterpreter()
 	if err != nil {
 		return false, nil, err
@@ -126,7 +149,7 @@ func Run(tocPath, addonName, mockPath string) (ok bool, steps []Step, err error)
 		return false, nil, fmt.Errorf("failed to write boot_sim_cli.lua: %w", writeErr)
 	}
 
-	cmd := exec.Command(luaBin, cliPath, tocPath, addonName, mockPath)
+	cmd := exec.Command(luaBin, append([]string{cliPath}, args...)...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
@@ -157,7 +180,7 @@ func Run(tocPath, addonName, mockPath string) (ok bool, steps []Step, err error)
 	}
 
 	for _, s := range result.Steps {
-		step := Step{Phase: s.Phase, Label: s.Label, OK: s.OK}
+		step := Step{Phase: s.Phase, Label: s.Label, Addon: s.Addon, OK: s.OK}
 		if s.Err != nil {
 			step.Err = *s.Err
 		}

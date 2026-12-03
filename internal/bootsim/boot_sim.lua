@@ -260,8 +260,10 @@ end
 --- Build a frame mock that actually records RegisterEvent/SetScript calls, so
 --- M.simulateBoot can fire ADDON_LOADED/PLAYER_ENTERING_WORLD against it afterward.
 --- Any method beyond these three is a silent no-op, matching the rest of the mock.
-local function newFrameMock(registry)
-	local frame = { events = {} }
+--- owner is the addon that was running when the frame was created, so a failing
+--- event handler can be reported against it.
+local function newFrameMock(registry, owner)
+	local frame = { events = {}, owner = owner }
 	local mt = {
 		__index = function(_, key)
 			if key == "RegisterEvent" then
@@ -308,16 +310,17 @@ end
 --- that the same way an unmocked LibStub broke `LibStub.minor < N`. These
 --- get a real, typed implementation instead of a KNOWN_WOW_APIS stub.
 --- frames is threaded through so CreateFrame's mock can register into the
---- same registry M.simulateBoot fires login events against.
+--- same registry the login events fire against; context.addon names whichever
+--- addon is currently running.
 ---
 --- installAutoMock (below) only applies these where nothing already set the
 --- global first — i.e. an addon's own --mocks file wins for all of these
 --- except CreateFrame, which always stays this one (see installAutoMock).
-local function realImplementations(frames)
+local function realImplementations(frames, context)
 	return {
 		CopyTable = deepCopyTable,
 		CreateFrame = function()
-			return newFrameMock(frames)
+			return newFrameMock(frames, context.addon)
 		end,
 		GetRealmName = function()
 			return "TestRealm"
@@ -416,8 +419,9 @@ end
 --- untouched. Returns a restore() function that must be called afterward.
 local function installAutoMock()
 	local frames = {}
+	local context = {}
 	local previousMt = getmetatable(_G)
-	local impls = realImplementations(frames)
+	local impls = realImplementations(frames, context)
 	local previousValues = {}
 
 	for key, impl in pairs(impls) do
@@ -451,12 +455,81 @@ local function installAutoMock()
 		end
 	end
 
-	return frames, restore
+	return frames, restore, context
 end
 
 -- ==========================================================================
 -- Boot simulation
 -- ==========================================================================
+
+--- Fire one event at every frame registered for it, recording a result per
+--- handler. addonArg is the loaded addon's name for ADDON_LOADED, nil otherwise.
+local function fireEvent(sim, event, addonArg)
+	for _, frame in ipairs(sim.frames) do
+		if frame.onEvent and frame.events[event] then
+			sim.context.addon = frame.owner
+			local ok, err
+			if event == "ADDON_LOADED" then
+				ok, err = pcall(frame.onEvent, frame, event, addonArg)
+			else
+				-- isLogin, isReload — simulate a fresh login
+				ok, err = pcall(frame.onEvent, frame, event, true, false)
+			end
+			if not ok then
+				sim.ok = false
+			end
+			table.insert(
+				sim.results,
+				{ phase = "event", event = event, addon = frame.owner, arg = addonArg, ok = ok, err = err }
+			)
+		end
+	end
+end
+
+local function recordLoad(sim, addonName, file, ok, err)
+	if not ok then
+		sim.ok = false
+	end
+	table.insert(sim.results, { phase = "load", file = file, addon = addonName, ok = ok, err = err })
+end
+
+--- Load one addon's files with its own `local addonName, ns = ...` vararg.
+local function loadAddon(sim, addonName, luaFiles)
+	sim.context.addon = addonName
+	local ns = {}
+	for _, luaPath in ipairs(luaFiles) do
+		local fn, loadErr = loadfile(luaPath)
+		if not fn then
+			recordLoad(sim, addonName, luaPath, false, loadErr)
+		else
+			recordLoad(sim, addonName, luaPath, pcall(fn, addonName, ns))
+		end
+	end
+end
+
+--- Run one client session: every addon shares _G and the frame registry. As in
+--- the client, each addon's files load and then its ADDON_LOADED fires (seen by
+--- every frame registered so far) before the next addon loads;
+--- PLAYER_ENTERING_WORLD fires once, after all of them.
+--- @param addons table Ordered list of {name, tocPath, files|resolveErr}
+local function runSession(addons)
+	local frames, restore, context = installAutoMock()
+	local sim = { ok = true, results = {}, frames = frames, context = context }
+
+	for _, addon in ipairs(addons) do
+		if addon.resolveErr then
+			recordLoad(sim, addon.name, addon.tocPath, false, addon.resolveErr)
+		else
+			loadAddon(sim, addon.name, addon.files)
+			fireEvent(sim, "ADDON_LOADED", addon.name)
+		end
+	end
+	fireEvent(sim, "PLAYER_ENTERING_WORLD")
+
+	restore()
+
+	return sim.ok, sim.results
+end
 
 --- Load every file in the addon's real load order and fire the two events
 --- that drive addon initialization during a real client login.
@@ -464,50 +537,28 @@ end
 --- @param addonName string Addon name, as passed in the `local addonName, ns = ...` vararg
 --- @param opts table|nil opts.exclude passed through to M.parseToc/resolveLoadOrder
 --- @return boolean ok True if every file loaded and every event handler ran without error
---- @return table results Ordered list of {phase, file|event, ok, err}
+--- @return table results Ordered list of {phase, file|event, addon, ok, err}
 function M.simulateBoot(tocPath, addonName, opts)
-	local luaFiles = M.resolveLoadOrder(tocPath, opts)
-	local frames, restore = installAutoMock()
+	return runSession({ { name = addonName, tocPath = tocPath, files = M.resolveLoadOrder(tocPath, opts) } })
+end
 
-	local results = {}
-	local overallOk = true
-	local ns = {}
-
-	for _, luaPath in ipairs(luaFiles) do
-		local fn, loadErr = loadfile(luaPath)
-		if not fn then
-			overallOk = false
-			table.insert(results, { phase = "load", file = luaPath, ok = false, err = loadErr })
-		else
-			local ok, err = pcall(fn, addonName, ns)
-			if not ok then
-				overallOk = false
-			end
-			table.insert(results, { phase = "load", file = luaPath, ok = ok, err = err })
-		end
+--- Like M.simulateBoot for several addons in one session. The caller supplies
+--- them already in dependency order. An addon whose load order can't be
+--- resolved is reported as a failed load step and the others still run.
+--- @param addons table Ordered list of {name, tocPath}
+--- @param opts table|nil see M.simulateBoot
+function M.simulateAddons(addons, opts)
+	local resolved = {}
+	for _, addon in ipairs(addons) do
+		local ok, filesOrErr = pcall(M.resolveLoadOrder, addon.tocPath, opts)
+		table.insert(resolved, {
+			name = addon.name,
+			tocPath = addon.tocPath,
+			files = ok and filesOrErr or nil,
+			resolveErr = not ok and filesOrErr or nil,
+		})
 	end
-
-	for _, event in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD" }) do
-		for _, frame in ipairs(frames) do
-			if frame.onEvent and frame.events[event] then
-				local ok, err
-				if event == "ADDON_LOADED" then
-					ok, err = pcall(frame.onEvent, frame, event, addonName)
-				else
-					-- isLogin, isReload — simulate a fresh login
-					ok, err = pcall(frame.onEvent, frame, event, true, false)
-				end
-				if not ok then
-					overallOk = false
-				end
-				table.insert(results, { phase = "event", event = event, ok = ok, err = err })
-			end
-		end
-	end
-
-	restore()
-
-	return overallOk, results
+	return runSession(resolved)
 end
 
 M.basename = basename

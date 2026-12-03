@@ -1,0 +1,3 @@
+testdata/bootsim/golden/Single/Single.toc: PASS (3 steps)
+testdata/bootsim/golden/Single/Single_Vanilla.toc [load] testdata/bootsim/golden/Single/Broken.lua: testdata/bootsim/golden/Single/Broken.lua:3: boom at load
+testdata/bootsim/golden/Single/Single_Vanilla.toc [event] PLAYER_ENTERING_WORLD: testdata/bootsim/golden/Single/Core.lua:9: boom on login
