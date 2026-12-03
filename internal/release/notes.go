@@ -5,9 +5,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-
-	"golang.org/x/text/collate"
-	"golang.org/x/text/language"
 )
 
 var (
@@ -158,16 +155,16 @@ func buildDocument(cfg Config, entries []Entry, repo Repo) document {
 }
 
 // sort orders groups as the sections are configured, with unconfigured ones
-// first, and the lines of each by scope and then subject.
+// first, and the lines of each by scope and then subject, ignoring case.
 func (d *document) sort(cfg Config) {
 	rank := func(heading string) int {
 		return slices.IndexFunc(cfg.Sections, func(s Section) bool { return s.Heading == heading })
 	}
 	slices.SortStableFunc(d.groups, func(a, b *group) int { return rank(a.heading) - rank(b.heading) })
-	c := collate.New(language.English)
+	key := func(l commitLine) string { return strings.ToLower(l.scope + l.subject) }
 	for _, g := range d.groups {
 		slices.SortStableFunc(g.lines, func(a, b commitLine) int {
-			return c.CompareString(a.scope+a.subject, b.scope+b.subject)
+			return strings.Compare(key(a), key(b))
 		})
 	}
 }

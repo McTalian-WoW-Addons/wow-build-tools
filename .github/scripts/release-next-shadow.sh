@@ -2,8 +2,8 @@
 # Shadow run of "wow-build-tools release" next to semantic-release (see ci.yml).
 # It only reports, in the job summary, and always exits 0.
 #
-#   release-shadow.sh base             before semantic-release: record the range
-#   release-shadow.sh compare FROM TO  after it: compare versions and notes
+#   release-next-shadow.sh base             before semantic-release: record the range
+#   release-next-shadow.sh compare FROM TO  after it: compare versions and notes
 #
 # SEMANTIC_RELEASE_OUTCOME is the outcome of the semantic-release step, and
 # WBT_BIN overrides the binary to run.

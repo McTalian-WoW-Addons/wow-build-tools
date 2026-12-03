@@ -263,8 +263,8 @@ jobs:
         if: ${{ inputs.release-shadow }}
         continue-on-error: true
         run: |
-          if [ -f .wbt/scripts/release-shadow.sh ]; then
-            bash .wbt/scripts/release-shadow.sh base
+          if [ -f .wbt/.github/scripts/release-next-shadow.sh ]; then
+            bash .wbt/.github/scripts/release-next-shadow.sh base
           fi
 
       - name: Run semantic-release
@@ -285,8 +285,8 @@ jobs:
           SHADOW_TO: ${{ steps.shadow-base.outputs.to }}
           SEMANTIC_RELEASE_OUTCOME: ${{ steps.semantic-release.outcome }}
         run: |
-          if [ ! -f .wbt/scripts/release-shadow.sh ]; then
-            echo "::notice::release shadow run skipped: this wow-build-tools ref has no scripts/release-shadow.sh"
+          if [ ! -f .wbt/.github/scripts/release-next-shadow.sh ]; then
+            echo "::notice::release shadow run skipped: this wow-build-tools ref has no .github/scripts/release-next-shadow.sh"
             exit 0
           fi
-          bash .wbt/scripts/release-shadow.sh compare "$SHADOW_FROM" "$SHADOW_TO"
+          bash .wbt/.github/scripts/release-next-shadow.sh compare "$SHADOW_FROM" "$SHADOW_TO"
