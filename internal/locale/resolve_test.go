@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/McTalian/wow-build-tools/internal/release"
 )
 
 const enNext = "header\n\n--#region next\nL[\"A\"] = \"A\"\n--#endregion\n\n--#region 1.40.0\nL[\"B\"] = \"B\"\n--#endregion\n"
@@ -18,6 +20,15 @@ func write(t *testing.T, dir, name, content string) {
 	}
 }
 
+func gitIn(t *testing.T, dir string, args ...string) {
+	t.Helper()
+	c := exec.Command("git", append([]string{"-C", dir}, args...)...)
+	c.Env = append(os.Environ(), "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t")
+	if out, err := c.CombinedOutput(); err != nil {
+		t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+}
+
 func read(t *testing.T, dir, name string) string {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join(dir, name))
@@ -27,28 +38,12 @@ func read(t *testing.T, dir, name string) string {
 	return string(b)
 }
 
-func TestBump(t *testing.T) {
-	v, _ := ParseVersion("v1.40.2")
-	for bump, want := range map[string]string{"major": "2.0.0", "minor": "1.41.0", "patch": "1.40.3"} {
-		got, err := v.Bump(bump)
-		if err != nil || got.String() != want {
-			t.Errorf("%s: got %v, %v want %s", bump, got, err, want)
-		}
-	}
-	if _, err := v.Bump("huge"); err == nil {
-		t.Error("expected error for invalid bump")
-	}
-	if _, err := ParseVersion("1.2"); err == nil {
-		t.Error("expected parse error")
-	}
-}
-
 func TestResolveRewritesAllFilesAndIsIdempotent(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, "enUS.lua", enNext)
 	write(t, dir, "deDE.lua", deNext)
 	write(t, dir, "frFR.lua", "no regions here\n")
-	v := Version{1, 41, 0}
+	v := release.Version{Major: 1, Minor: 41, Patch: 0}
 
 	res, err := Resolve(dir, v, Options{})
 	if err != nil {
@@ -94,7 +89,7 @@ func TestResolveRefusesOnConflictAndWritesNothing(t *testing.T) {
 	conflict := "--#region next\nL[\"A\"] = \"A\"\n--#endregion\n\n--#region 1.41.0\nL[\"Z\"] = \"Z\"\n--#endregion\n"
 	write(t, dir, "enUS.lua", conflict)
 
-	_, err := Resolve(dir, Version{1, 41, 0}, Options{})
+	_, err := Resolve(dir, release.Version{Major: 1, Minor: 41, Patch: 0}, Options{})
 	if err == nil || !strings.Contains(err.Error(), "enUS.lua") {
 		t.Fatalf("expected refusal naming enUS.lua, got %v", err)
 	}
@@ -106,7 +101,7 @@ func TestResolveRefusesOnConflictAndWritesNothing(t *testing.T) {
 func TestResolveMergesIdenticalExistingRegion(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, "enUS.lua", "--#region next\nL[\"A\"] = \"A\"\n--#endregion\n\n--#region 1.41.0\nL[\"A\"] = \"A\"\n--#endregion\n")
-	if _, err := Resolve(dir, Version{1, 41, 0}, Options{}); err != nil {
+	if _, err := Resolve(dir, release.Version{Major: 1, Minor: 41, Patch: 0}, Options{}); err != nil {
 		t.Fatal(err)
 	}
 	want := "--#region 1.41.0\nL[\"A\"] = \"A\"\n--#endregion\n"
@@ -118,36 +113,8 @@ func TestResolveMergesIdenticalExistingRegion(t *testing.T) {
 func TestResolveUnterminatedNext(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, "enUS.lua", "--#region next\nL[\"A\"] = \"A\"\n")
-	if _, err := Resolve(dir, Version{1, 41, 0}, Options{}); err == nil {
+	if _, err := Resolve(dir, release.Version{Major: 1, Minor: 41, Patch: 0}, Options{}); err == nil {
 		t.Error("expected error")
-	}
-}
-
-func TestPendingVersionFromGitTags(t *testing.T) {
-	dir := t.TempDir()
-	run := func(args ...string) {
-		t.Helper()
-		c := exec.Command("git", append([]string{"-C", dir}, args...)...)
-		c.Env = append(os.Environ(), "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t")
-		if out, err := c.CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %v\n%s", args, err, out)
-		}
-	}
-	run("init", "-q")
-	run("commit", "-q", "--allow-empty", "-m", "init")
-	for _, tag := range []string{"1.9.0", "v1.40.1", "1.40.0", "nightly"} {
-		run("tag", tag)
-	}
-	v, err := PendingVersion(dir, "minor", "")
-	if err != nil || v.String() != "1.41.0" {
-		t.Errorf("got %v, %v", v, err)
-	}
-	v, err = PendingVersion(dir, "patch", "2.0.0")
-	if err != nil || v.String() != "2.0.1" {
-		t.Errorf("override: got %v, %v", v, err)
-	}
-	if _, err := PendingVersion(t.TempDir(), "minor", ""); err == nil {
-		t.Error("expected error outside a repo")
 	}
 }
 
@@ -168,7 +135,7 @@ func TestRewriteUnreleasedRenamesDriftedRegion(t *testing.T) {
 	write(t, dir, "enUS.lua", enDrift)
 	write(t, dir, "deDE.lua", strings.ReplaceAll(enDrift, "L[", "-- L["))
 	opts := Options{RewriteUnreleased: true, BaseRegions: baseWith("1.40.0")}
-	if _, err := Resolve(dir, Version{1, 42, 0}, opts); err != nil {
+	if _, err := Resolve(dir, release.Version{Major: 1, Minor: 42, Patch: 0}, opts); err != nil {
 		t.Fatal(err)
 	}
 	for _, f := range []string{"enUS.lua", "deDE.lua"} {
@@ -178,7 +145,7 @@ func TestRewriteUnreleasedRenamesDriftedRegion(t *testing.T) {
 		}
 	}
 	// Idempotent, and a no-op without the flag.
-	res, err := Resolve(dir, Version{1, 42, 0}, opts)
+	res, err := Resolve(dir, release.Version{Major: 1, Minor: 42, Patch: 0}, opts)
 	if err != nil || res[0].Changed || res[1].Changed {
 		t.Errorf("second run: %v %v", res, err)
 	}
@@ -187,7 +154,7 @@ func TestRewriteUnreleasedRenamesDriftedRegion(t *testing.T) {
 func TestRewriteUnreleasedOffByDefault(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, "enUS.lua", enDrift)
-	if _, err := Resolve(dir, Version{1, 42, 0}, Options{BaseRegions: baseWith("1.40.0")}); err != nil {
+	if _, err := Resolve(dir, release.Version{Major: 1, Minor: 42, Patch: 0}, Options{BaseRegions: baseWith("1.40.0")}); err != nil {
 		t.Fatal(err)
 	}
 	if read(t, dir, "enUS.lua") != enDrift {
@@ -200,7 +167,7 @@ func TestRewriteUnreleasedRefusals(t *testing.T) {
 		dir := t.TempDir()
 		write(t, dir, "enUS.lua", enDrift)
 		opts := Options{RewriteUnreleased: true, BaseRegions: baseWith("1.41.0", "1.40.0")}
-		if _, err := Resolve(dir, Version{1, 42, 0}, opts); err == nil {
+		if _, err := Resolve(dir, release.Version{Major: 1, Minor: 42, Patch: 0}, opts); err == nil {
 			t.Error("expected refusal")
 		}
 		if read(t, dir, "enUS.lua") != enDrift {
@@ -211,7 +178,7 @@ func TestRewriteUnreleasedRefusals(t *testing.T) {
 		dir := t.TempDir()
 		write(t, dir, "enUS.lua", enDrift)
 		opts := Options{RewriteUnreleased: true, BaseRegions: baseWith("1.40.0")}
-		if _, err := Resolve(dir, Version{1, 40, 0}, opts); err == nil {
+		if _, err := Resolve(dir, release.Version{Major: 1, Minor: 40, Patch: 0}, opts); err == nil {
 			t.Error("expected refusal")
 		}
 	})
@@ -219,7 +186,7 @@ func TestRewriteUnreleasedRefusals(t *testing.T) {
 		dir := t.TempDir()
 		write(t, dir, "enUS.lua", "--#region next\nL[\"N\"] = \"N\"\n--#endregion\n\n"+enDrift)
 		opts := Options{RewriteUnreleased: true, BaseRegions: baseWith("1.40.0")}
-		if _, err := Resolve(dir, Version{1, 42, 0}, opts); err == nil {
+		if _, err := Resolve(dir, release.Version{Major: 1, Minor: 42, Patch: 0}, opts); err == nil {
 			t.Error("expected refusal")
 		}
 	})
@@ -227,7 +194,7 @@ func TestRewriteUnreleasedRefusals(t *testing.T) {
 		dir := t.TempDir()
 		write(t, dir, "enUS.lua", enNext)
 		opts := Options{RewriteUnreleased: true, BaseRegions: baseWith("1.40.0")}
-		if _, err := Resolve(dir, Version{1, 41, 0}, opts); err != nil {
+		if _, err := Resolve(dir, release.Version{Major: 1, Minor: 41, Patch: 0}, opts); err != nil {
 			t.Fatal(err)
 		}
 	})
@@ -237,19 +204,19 @@ func TestCheck(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, "enUS.lua", enDrift)
 	base := Options{BaseRegions: baseWith("1.40.0")}
-	if p, err := Check(dir, Version{1, 41, 0}, base); err != nil || len(p) != 0 {
+	if p, err := Check(dir, release.Version{Major: 1, Minor: 41, Patch: 0}, base); err != nil || len(p) != 0 {
 		t.Errorf("matching version: %v %v", p, err)
 	}
-	if p, _ := Check(dir, Version{1, 42, 0}, base); len(p) != 1 {
+	if p, _ := Check(dir, release.Version{Major: 1, Minor: 42, Patch: 0}, base); len(p) != 1 {
 		t.Errorf("drifted: %v", p)
 	}
 	write(t, dir, "enUS.lua", enNext)
-	if p, _ := Check(dir, Version{1, 41, 0}, base); len(p) != 1 {
+	if p, _ := Check(dir, release.Version{Major: 1, Minor: 41, Patch: 0}, base); len(p) != 1 {
 		t.Errorf("leftover next: %v", p)
 	}
 	// A branch that adds no regions passes whatever the version.
 	write(t, dir, "enUS.lua", strings.SplitN(enDrift, "--#region 1.41.0", 2)[0]+"--#region 1.40.0\nL[\"B\"] = \"B\"\n--#endregion\n")
-	if p, _ := Check(dir, Version{1, 42, 0}, base); len(p) != 0 {
+	if p, _ := Check(dir, release.Version{Major: 1, Minor: 42, Patch: 0}, base); len(p) != 0 {
 		t.Errorf("no new regions: %v", p)
 	}
 }
