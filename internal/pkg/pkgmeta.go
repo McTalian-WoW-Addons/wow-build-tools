@@ -24,7 +24,7 @@ type PkgMetaManualChangelog struct {
 type PkgMeta struct {
 	PackageAs            string                             `yaml:"package-as"`
 	Externals            map[string]*external.ExternalEntry `yaml:"externals"`
-	MoveFolders          map[string]string                  `yaml:"move-folders"`
+	MoveFolders          MoveFolders                        `yaml:"move-folders"`
 	Ignore               []string                           `yaml:"ignore"`
 	IgnoreUnless         map[string][]string                `yaml:"ignore-unless"`
 	RequiredDependencies []string                           `yaml:"required-dependencies"`
@@ -70,8 +70,8 @@ func (p *PkgMeta) String() string {
 	str += fmt.Sprintf("Enable No Lib Creation: %t\n", p.EnableNoLibCreation)
 	str += fmt.Sprintf("Required Dependencies: %v\n", p.RequiredDependenciesString(4))
 	str += "Move Folders:\n"
-	for src, dest := range p.MoveFolders {
-		str += fmt.Sprintf("%s- %s -> %s\n", strings.Repeat(" ", 4), src, dest)
+	for _, move := range p.MoveFolders {
+		str += fmt.Sprintf("%s- %s -> %s\n", strings.Repeat(" ", 4), move.Source, move.Target)
 	}
 	str += fmt.Sprintf("Ignore: %s\n", p.IgnoreString(4))
 	str += "Externals:\n"

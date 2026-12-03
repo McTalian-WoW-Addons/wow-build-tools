@@ -111,6 +111,7 @@ In addition to feature parity with `BigWigsMods/packager`, I have a few ideas fo
 - [x] Use GitHub Release contents as a source for the changelog
 - [ ] Guided tour of the tool
 - [x] Build-type-scoped ignores (`ignore-unless`, see below)
+- [x] Several addon folders in one zip (`move-folders`, see below)
 
 ### `ignore-unless` in `.pkgmeta`
 
@@ -135,6 +136,66 @@ ignore-unless:
 - [ ] Option to create a Lua version of the changelog
 - [ ] New Addon Scaffolding
 - [ ] A badge to proudly display that your addon is built with `wow-build-tools`!
+
+### `move-folders` in `.pkgmeta`
+
+Packages several addon folders into one release zip, following the BigWigs packager's [`move-folders`](https://github.com/BigWigsMods/packager/wiki/Preparing-the-PackageMeta-File). Each entry is `<package-as>/<folder>: <target folder>`.
+
+A repository with a core addon and a module, each in its own folder and with no TOC file at the root, uses one `.pkgmeta` at the repository root:
+
+```text
+.pkgmeta
+Makefile
+docs/
+RPGLootFeed/RPGLootFeed.toc
+RPGLootFeed_Currency/RPGLootFeed_Currency.toc   # ## Dependencies: RPGLootFeed
+RPGLootFeed_spec/
+```
+
+```yaml
+package-as: RPGLootFeed
+
+externals:
+  RPGLootFeed/Libs/LibStub: https://repos.wowace.com/wow/ace3/trunk/LibStub
+
+move-folders:
+  RPGLootFeed/RPGLootFeed: RPGLootFeed
+  RPGLootFeed/RPGLootFeed_Currency: RPGLootFeed_Currency
+
+ignore:
+  - Makefile
+  - docs
+  - RPGLootFeed_spec
+```
+
+```bash
+wow-build-tools build
+```
+
+The zip holds `RPGLootFeed/` and `RPGLootFeed_Currency/` at the top level.
+
+- The first path segment of every source is the `package-as` name (the TOC name if `package-as` is unset), not a folder in your repository.
+- `externals`, `ignore` and `ignore-unless` paths are the paths from before the move. `ignore-unless` can drop a whole module from a build; its entry is then skipped.
+- Whatever you do not ignore or move stays in the package folder.
+- A root without TOC files needs `package-as` and an entry whose target is that name. The package's TOC files, including project IDs, are read from that entry's source.
+- A moved addon's TOC files are named after the target folder (`<Target>.toc` or `<Target>_<Flavor>.toc`). Their `## Interface` versions count towards the upload's game versions. Project IDs in them are not read. A nested target (`Name/Sub`) is moved and zipped, but its TOC files are not read.
+- Keywords are substituted in every folder. The `license-output` file is copied into each moved folder that lacks one. The generated changelog stays in the package folder.
+- Moved folders need no `.pkgmeta` of their own, and one inside them is not read. Building a single folder with `wow-build-tools build -t <folder>` still uses that folder's `.pkgmeta`.
+
+Intentional differences from the BigWigs packager:
+
+| Situation                                                                            | BigWigs packager                         | wow-build-tools                            |
+| ------------------------------------------------------------------------------------ | ---------------------------------------- | ------------------------------------------ |
+| A source folder does not exist                                                       | Skips the entry silently                 | Fails the build, naming the entry and path |
+| Two entries use the same target                                                      | The second replaces what the first moved | Fails the build                            |
+| One entry would move or delete another's source or result                            | Applied as written                       | Fails the build                            |
+| A source does not start with `<package-as>/`                                         | Applied relative to the release folder   | Fails the build                            |
+| A target is absolute, `.`, contains `..`, or is the source or inside it              | Applied as written                       | Fails the build                            |
+| A target would contain the top directory, or the release folder is the top directory | Applied as written                       | Fails the build                            |
+| The source is missing but the target exists                                          | Deletes the target                       | Changes nothing (the build fails)          |
+| `@no-lib-strip@` blocks in moved folders, in the nolib zip                           | Not stripped                             | Stripped                                   |
+
+All entries are validated before anything is moved.
 
 ## Link Command
 

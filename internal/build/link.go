@@ -199,7 +199,7 @@ func getCompatibleInstallFlavors(topDir, releaseDir string, addonDirs []string) 
 }
 
 func getCompatibleInstallFlavorsFromDir(dir string) ([]Flavor, error) {
-	_, tocFiles, err := getTocFiles(dir)
+	_, tocFiles, err := getProjectTocFiles(dir, "")
 	if err != nil {
 		return nil, err
 	}

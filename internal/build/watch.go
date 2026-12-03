@@ -14,6 +14,7 @@ import (
 	"github.com/McTalian/wow-build-tools/internal/flavor"
 	"github.com/McTalian/wow-build-tools/internal/logger"
 	"github.com/McTalian/wow-build-tools/internal/osutil"
+	"github.com/McTalian/wow-build-tools/internal/pkg"
 	"github.com/McTalian/wow-build-tools/internal/toc"
 	"github.com/fsnotify/fsnotify"
 	"github.com/spf13/viper"
@@ -240,7 +241,7 @@ func determineDirsToWatch(topdir string) (dirsToWatch []string, err error) {
 	}()
 
 	var tree []string
-	tree, err = toc.GetTocFileTree(topdir)
+	tree, err = projectTocFileTree(topdir)
 	if err != nil {
 		return
 	}
@@ -279,6 +280,56 @@ func determineDirsToWatch(topdir string) (dirsToWatch []string, err error) {
 	}
 
 	return
+}
+
+// projectTocFileTree lists the files referenced by the project's TOC files,
+// including those of folders that `move-folders` packages.
+func projectTocFileTree(topdir string) ([]string, error) {
+	addonDirs, err := movedAddonDirs(topdir)
+	if err != nil {
+		return nil, err
+	}
+	if len(addonDirs) == 0 {
+		return toc.GetTocFileTree(topdir)
+	}
+	var tree []string
+	for _, dir := range addonDirs {
+		files, err := toc.GetTocFileTree(dir)
+		if err != nil {
+			return nil, err
+		}
+		tree = append(tree, files...)
+	}
+	return tree, nil
+}
+
+// movedAddonDirs returns every folder with TOC files that a `move-folders`
+// project is made of: the top directory and the move sources. It returns
+// nothing for a project without `move-folders`.
+func movedAddonDirs(topdir string) ([]string, error) {
+	pkgMeta, err := pkg.Parse(&pkg.ParseArgs{PkgDir: topdir})
+	if err != nil || len(pkgMeta.MoveFolders) == 0 {
+		return nil, nil
+	}
+	projectName, _, err := getProjectTocFiles(topdir, "")
+	if err != nil {
+		return nil, err
+	}
+	plan, err := pkgMeta.MoveFolders.Plan(projectName)
+	if err != nil {
+		return nil, err
+	}
+	candidates := []string{topdir}
+	for _, move := range plan.Moves {
+		candidates = append(candidates, filepath.Join(topdir, filepath.FromSlash(move.Source)))
+	}
+	var dirs []string
+	for _, dir := range candidates {
+		if matches, err := filepath.Glob(filepath.Join(dir, "*.toc")); err == nil && len(matches) > 0 {
+			dirs = append(dirs, dir)
+		}
+	}
+	return dirs, nil
 }
 
 func onDebounceExpired(releaseDir string) error {
@@ -416,7 +467,7 @@ func isLinkedFromConfiguredAddOns(topDir, _ string, wowPaths map[string]string) 
 }
 
 func determineProjectNameForWatch(topDir string) (string, error) {
-	projectName, _, err := getTocFiles(topDir)
+	projectName, _, err := getProjectTocFiles(topDir, "")
 	if err == nil {
 		return projectName, nil
 	}
