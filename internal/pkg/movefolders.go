@@ -260,6 +260,18 @@ func (p *MovePlan) CheckReleaseDir(topDir, releaseDir string) error {
 	return nil
 }
 
+// KeptMoves returns the entries whose source `ignore-unless` leaves in the
+// package for the given active build types.
+func (p *MovePlan) KeptMoves(rules map[string][]string, active map[string]bool) []PlannedMove {
+	var kept []PlannedMove
+	for _, move := range p.Moves {
+		if !ignoredUnless(move.Source, rules, active) {
+			kept = append(kept, move)
+		}
+	}
+	return kept
+}
+
 // sourcesToMove checks that every source is a folder in the staged package,
 // and separates out the ones `ignore-unless` removed.
 func (p *MovePlan) sourcesToMove(packageDir string, args ApplyMovesArgs) (moves, skipped []PlannedMove, err error) {

@@ -216,6 +216,46 @@ ignore-unless:
 	assert.NoDirExists(t, filepath.Join(dir, ".release", "Core", "Modules"))
 }
 
+func TestMoveFoldersIgnoreUnlessGameVersions(t *testing.T) {
+	files := map[string]string{
+		".pkgmeta": `package-as: Core
+move-folders:
+  Core/Mod: Mod
+  Core/TestMod: TestMod
+ignore-unless:
+  alpha:
+    - TestMod
+`,
+		"Core.toc":            "## Interface: 110207\n",
+		"Mod/Mod.toc":         "## Interface: 110207, 50503\n",
+		"TestMod/TestMod.toc": "## Interface: 110207, 38007\n",
+	}
+	tests := []struct {
+		name      string
+		configure func(*BuildArgs)
+		included  bool
+	}{
+		{"release", func(a *BuildArgs) { a.ForceRelease = true }, false},
+		{"alpha", func(a *BuildArgs) { a.ForceAlpha = true }, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			toc.ResetGameVersions()
+			dir := gitProject(t, files)
+			require.NoError(t, buildProject(t, dir, func(a *BuildArgs) { a.SkipZip = true; tt.configure(a) }))
+
+			assert.Contains(t, toc.GetGameVersions(), "5.5.3", "a module in every build counts")
+			if tt.included {
+				assert.Contains(t, toc.GetGameVersions(), "3.80.7")
+				assert.DirExists(t, filepath.Join(dir, ".release", "TestMod"))
+			} else {
+				assert.NotContains(t, toc.GetGameVersions(), "3.80.7")
+				assert.NoDirExists(t, filepath.Join(dir, ".release", "TestMod"))
+			}
+		})
+	}
+}
+
 func TestMoveFoldersErrors(t *testing.T) {
 	tests := []struct {
 		name    string

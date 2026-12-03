@@ -149,6 +149,9 @@ func Build(args *BuildArgs) (err error) {
 	populateTokensArgs.vR = vR
 	populateTokensArgs.packageDir = packageDir
 	populateTokensArgs.unixLineEndings = args.UnixLineEndings
+	populateTokensArgs.beforeFlavors = func(bTTM tokens.BuildTypeTokenMap) error {
+		return registerMovedAddons(movePlan, topDir, pkgMeta.IgnoreUnless, bTTM)
+	}
 	tokensResult, err := populateTokens(populateTokensArgs)
 	if err != nil {
 		return

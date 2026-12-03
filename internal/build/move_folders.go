@@ -9,9 +9,8 @@ import (
 	"github.com/McTalian/wow-build-tools/internal/tokens"
 )
 
-// planMoveFolders validates `move-folders` before anything is written, and
-// registers the interface versions of the moved addons' TOC files. It returns
-// nil when the pkgmeta has no `move-folders`.
+// planMoveFolders validates `move-folders` before anything is written. It
+// returns nil when the pkgmeta has no `move-folders`.
 func planMoveFolders(projectName, topDir, releaseDir string, pkgMeta *pkg.PkgMeta) (plan *pkg.MovePlan, err error) {
 	if len(pkgMeta.MoveFolders) == 0 {
 		return nil, nil
@@ -26,13 +25,27 @@ func planMoveFolders(projectName, topDir, releaseDir string, pkgMeta *pkg.PkgMet
 	if err != nil {
 		return
 	}
-	if err = plan.CheckReleaseDir(topDir, releaseDir); err != nil {
-		return
+	err = plan.CheckReleaseDir(topDir, releaseDir)
+	return
+}
+
+// registerMovedAddons adds the interface versions of the moved addons' TOC
+// files to the build's game versions. Addons that `ignore-unless` drops from
+// this build do not count.
+func registerMovedAddons(plan *pkg.MovePlan, topDir string, ignoreUnless map[string][]string, bTTM tokens.BuildTypeTokenMap) (err error) {
+	if plan == nil {
+		return nil
 	}
-	for _, move := range plan.Moves {
+	defer func() {
+		if err != nil {
+			l.Error("Error reading moved TOC files: %v", err)
+		}
+	}()
+
+	for _, move := range plan.KeptMoves(ignoreUnless, activeBuildTypes(bTTM)) {
 		// As in the BigWigs packager, a nested target is not an addon folder, and
 		// the package's own TOC files have been read already.
-		if filepath.Base(move.Target) != move.Target || move.Target == projectName {
+		if filepath.Base(move.Target) != move.Target || move.Target == plan.PackageName {
 			continue
 		}
 		if err = registerMovedTocs(filepath.Join(topDir, filepath.FromSlash(move.Source)), move.Target); err != nil {

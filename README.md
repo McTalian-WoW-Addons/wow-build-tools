@@ -175,7 +175,7 @@ wow-build-tools build
 The zip holds `RPGLootFeed/` and `RPGLootFeed_Currency/` at the top level.
 
 - The first path segment of every source is the `package-as` name (the TOC name if `package-as` is unset), not a folder in your repository.
-- `externals`, `ignore` and `ignore-unless` paths are the paths from before the move. `ignore-unless` can drop a whole module from a build; its entry is then skipped.
+- `externals`, `ignore` and `ignore-unless` paths are the paths from before the move. `ignore-unless` can drop a whole module from a build; its entry is then skipped, and its `## Interface` versions do not count towards that build's game versions.
 - Whatever you do not ignore or move stays in the package folder.
 - A root without TOC files needs `package-as` and an entry whose target is that name. The package's TOC files, including project IDs, are read from that entry's source.
 - A moved addon's TOC files are named after the target folder (`<Target>.toc` or `<Target>_<Flavor>.toc`). Their `## Interface` versions count towards the upload's game versions. Project IDs in them are not read. A nested target (`Name/Sub`) is moved and zipped, but its TOC files are not read.
