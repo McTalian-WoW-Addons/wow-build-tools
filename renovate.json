@@ -7,6 +7,8 @@
   ],
   "schedule": ["* 0-6 * * *"],
   "timezone": "America/Denver",
+  "npmrc": "allow-remote=all",
+  "npmrcMerge": true,
   "lockFileMaintenance": {
     "enabled": true,
     "automerge": true
