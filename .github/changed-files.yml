@@ -1,9 +1,15 @@
 relNotes:
+  - package.json
   - package-lock.json
+  - .releaserc.json
   - tests/test-release-notes.mjs
+  - .github/changed-files.yml
   - .github/workflows/wbt-pr.yml
 relValidate:
+  - package.json
+  - package-lock.json
   - .github/scripts/release-validate.mjs
+  - .github/changed-files.yml
   - .github/workflows/release-checks.yml
   - .github/workflows/wbt-pr.yml
 go:
