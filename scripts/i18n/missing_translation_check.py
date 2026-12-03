@@ -209,6 +209,8 @@ def main():
     os.makedirs(output_dir, exist_ok=True)
     for filename in os.listdir(output_dir):
         file_path = os.path.join(output_dir, filename)
+        if os.path.isdir(file_path):  # another addon's reports
+            continue
         try:
             os.unlink(file_path)
         except Exception as e:

@@ -6,11 +6,17 @@
 #
 # Inputs:
 #   addon-name:          Addon directory name (e.g., Endeavoring, RPGLootFeed)
+#   addon-names:         Extra addon folders (space/newline separated). With this
+#                        or discover-addons, addon-name is the primary (core)
+#                        addon and translation checks, test package and boot sim
+#                        cover every folder
+#   discover-addons:     Also cover every top-level <Name>/ with <Name>/<Name>.toc
 #   rockspec-name:       Rockspec filename (e.g., endeavoring-1-1.rockspec)
 #   lua-version:         Lua version for tests (default 5.4.4)
 #   i18n-enabled:        Whether to run i18n translation checks
 #   trunk-enabled:       Whether to run trunk code quality checks
-#   locale-dir:          Locale directory path (default: {addon-name}/locale)
+#   locale-dir:          Locale directory path (default: {addon-name}/locale);
+#                        applies to the primary addon only
 #   locale-changes-ref:  wow-addon-trunk-configs ref (tag or SHA) providing
 #                        check_locale_changes.py. Required to enable the
 #                        locale-changes check (needs i18n-enabled); empty skips it
@@ -39,6 +45,16 @@ on:
         description: Addon directory name (e.g., Endeavoring, RPGLootFeed)
         required: true
         type: string
+      addon-names:
+        description: Extra addon folders in the same repo, space- or newline-separated. addon-name stays the primary (core) addon
+        required: false
+        type: string
+        default: ""
+      discover-addons:
+        description: Also cover every top-level <Name>/ folder holding <Name>/<Name>.toc
+        required: false
+        type: boolean
+        default: false
       rockspec-name:
         description: Rockspec filename (e.g., endeavoring-1-1.rockspec)
         required: true
@@ -143,6 +159,7 @@ jobs:
           fi
 
       - name: Run translation check script
+        if: inputs.addon-names == '' && !inputs.discover-addons
         run: |
           LOCALE_DIR="${{ inputs.locale-dir || format('{0}/locale', inputs.addon-name) }}"
           uv run --project .wbt/scripts/i18n \
@@ -153,6 +170,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
 
       - name: Check locale files are organized
+        if: inputs.addon-names == '' && !inputs.discover-addons
         run: |
           LOCALE_DIR="${{ inputs.locale-dir || format('{0}/locale', inputs.addon-name) }}"
           uv run --project .wbt/scripts/i18n \
@@ -162,6 +180,7 @@ jobs:
             --check
 
       - name: Check for hard-coded strings
+        if: inputs.addon-names == '' && !inputs.discover-addons
         run: |
           EXTRA_DIRS="${{ inputs.i18n-ignore-dirs }}"
           EXTRA_FILES="${{ inputs.i18n-ignore-files }}"
@@ -179,6 +198,7 @@ jobs:
             $DIR_ARGS $FILE_ARGS
 
       - name: Run missing locale keys check
+        if: inputs.addon-names == '' && !inputs.discover-addons
         run: |
           LOCALE_DIR="${{ inputs.locale-dir || format('{0}/locale', inputs.addon-name) }}"
           uv run --project .wbt/scripts/i18n \
@@ -186,6 +206,55 @@ jobs:
             --addon-dir "${{ inputs.addon-name }}" \
             --locale-dir "$LOCALE_DIR" \
             --locale-table "${{ inputs.locale-table }}"
+
+      - name: Run translation check script (all addon folders)
+        if: inputs.addon-names != '' || inputs.discover-addons
+        env:
+          ADDON_NAME: ${{ inputs.addon-name }}
+          ADDON_NAMES: ${{ inputs.addon-names }}
+          DISCOVER_ADDONS: ${{ inputs.discover-addons }}
+          LOCALE_DIR: ${{ inputs.locale-dir }}
+          LOCALE_XML: ${{ inputs.locale-xml }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          uv run --project .wbt/scripts/i18n .wbt/scripts/addons/multi_addon.py \
+            translations --locale-xml "$LOCALE_XML"
+
+      - name: Check locale files are organized (all addon folders)
+        if: inputs.addon-names != '' || inputs.discover-addons
+        env:
+          ADDON_NAME: ${{ inputs.addon-name }}
+          ADDON_NAMES: ${{ inputs.addon-names }}
+          DISCOVER_ADDONS: ${{ inputs.discover-addons }}
+          LOCALE_DIR: ${{ inputs.locale-dir }}
+          LOCALE_XML: ${{ inputs.locale-xml }}
+        run: |
+          uv run --project .wbt/scripts/i18n .wbt/scripts/addons/multi_addon.py \
+            organize --locale-xml "$LOCALE_XML"
+
+      - name: Check for hard-coded strings (all addon folders)
+        if: inputs.addon-names != '' || inputs.discover-addons
+        env:
+          ADDON_NAME: ${{ inputs.addon-name }}
+          ADDON_NAMES: ${{ inputs.addon-names }}
+          DISCOVER_ADDONS: ${{ inputs.discover-addons }}
+          IGNORE_DIRS: ${{ inputs.i18n-ignore-dirs }}
+          IGNORE_FILES: ${{ inputs.i18n-ignore-files }}
+        run: |
+          uv run --project .wbt/scripts/i18n .wbt/scripts/addons/multi_addon.py \
+            hardcode --ignore-dirs="$IGNORE_DIRS" --ignore-files="$IGNORE_FILES"
+
+      - name: Run missing locale keys check (all addon folders)
+        if: inputs.addon-names != '' || inputs.discover-addons
+        env:
+          ADDON_NAME: ${{ inputs.addon-name }}
+          ADDON_NAMES: ${{ inputs.addon-names }}
+          DISCOVER_ADDONS: ${{ inputs.discover-addons }}
+          LOCALE_DIR: ${{ inputs.locale-dir }}
+          LOCALE_TABLE: ${{ inputs.locale-table }}
+        run: |
+          uv run --project .wbt/scripts/i18n .wbt/scripts/addons/multi_addon.py \
+            missing-keys --locale-table "$LOCALE_TABLE"
 
   check_locale_changes:
     # Enforces the locale rules on the PR diff (no leftover `--#region next`,
@@ -212,6 +281,7 @@ jobs:
           path: .trunk-configs
 
       - name: Check locale changes
+        if: inputs.addon-names == '' && !inputs.discover-addons
         env:
           BASE_REF: origin/${{ github.base_ref }}
           LOCALE_DIR: ${{ inputs.locale-dir || format('{0}/locale', inputs.addon-name) }}
@@ -231,16 +301,44 @@ jobs:
           repository: McTalian-WoW-Addons/wow-build-tools
           ref: ${{ inputs.wbt-ref }}
           path: .wbt
-          sparse-checkout: dist
+          sparse-checkout: |
+            dist
+            scripts/addons
           persist-credentials: false
 
       - name: Check locale region matches the pending version
+        if: inputs.addon-names == '' && !inputs.discover-addons
         env:
           BASE_REF: origin/${{ github.base_ref }}
           LOCALE_DIR: ${{ inputs.locale-dir || format('{0}/locale', inputs.addon-name) }}
         run: |
           .wbt/dist/wow-build-tools locale resolve \
             --dir "$LOCALE_DIR" --bump auto --base "$BASE_REF" --check
+
+      - name: Check locale changes (all addon folders)
+        if: inputs.addon-names != '' || inputs.discover-addons
+        env:
+          ADDON_NAME: ${{ inputs.addon-name }}
+          ADDON_NAMES: ${{ inputs.addon-names }}
+          DISCOVER_ADDONS: ${{ inputs.discover-addons }}
+          LOCALE_DIR: ${{ inputs.locale-dir }}
+          BASE_REF: origin/${{ github.base_ref }}
+        run: |
+          python3 .wbt/scripts/addons/multi_addon.py locale-changes \
+            --script .trunk-configs/scripts/check_locale_changes/check_locale_changes.py \
+            --base-ref "$BASE_REF"
+
+      - name: Check locale region matches the pending version (all addon folders)
+        if: inputs.addon-names != '' || inputs.discover-addons
+        env:
+          ADDON_NAME: ${{ inputs.addon-name }}
+          ADDON_NAMES: ${{ inputs.addon-names }}
+          DISCOVER_ADDONS: ${{ inputs.discover-addons }}
+          LOCALE_DIR: ${{ inputs.locale-dir }}
+          BASE_REF: origin/${{ github.base_ref }}
+        run: |
+          python3 .wbt/scripts/addons/multi_addon.py locale-resolve \
+            --binary .wbt/dist/wow-build-tools --base-ref "$BASE_REF"
 
   run_tests:
     runs-on: ubuntu-latest
@@ -363,8 +461,20 @@ jobs:
         with:
           repository: McTalian-WoW-Addons/wow-build-tools
           ref: ${{ inputs.wbt-ref }}
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            scripts/addons
           path: .wbt
+
+      # move-folders in the primary addon's .pkgmeta is what puts the other
+      # folders in the zip; fail here rather than release a partial package.
+      - name: Check the package contains every addon folder
+        if: inputs.addon-names != '' || inputs.discover-addons
+        env:
+          ADDON_NAME: ${{ inputs.addon-name }}
+          ADDON_NAMES: ${{ inputs.addon-names }}
+          DISCOVER_ADDONS: ${{ inputs.discover-addons }}
+        run: python3 .wbt/scripts/addons/multi_addon.py check-zip --release-dir .release
 
       # Informational only. The size table always goes to the job summary.
       # Fork PRs get a read-only GITHUB_TOKEN under `pull_request` (403 on
@@ -418,6 +528,8 @@ jobs:
     uses: ./.github/workflows/boot-sim.yml
     with:
       addon-name: ${{ inputs.addon-name }}
+      addon-names: ${{ inputs.addon-names }}
+      discover-addons: ${{ inputs.discover-addons }}
       mocks: ${{ inputs.boot-sim-mocks }}
       wbt-ref: ${{ inputs.wbt-ref }}
       externals-cache-ttl: ${{ inputs.externals-cache-ttl }}

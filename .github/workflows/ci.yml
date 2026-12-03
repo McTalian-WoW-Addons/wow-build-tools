@@ -5,10 +5,17 @@
 #
 # Inputs:
 #   addon-name:          Addon directory name (e.g., Endeavoring, RPGLootFeed)
+#   addon-names:         Extra addon folders (space/newline separated). With this
+#                        or discover-addons, addon-name is the primary (core)
+#                        addon; translation checks, i18n issues and boot sim cover
+#                        every folder. Issues for the others are titled
+#                        "i18n: <addon> <locale> Translations"
+#   discover-addons:     Also cover every top-level <Name>/ with <Name>/<Name>.toc
 #   rockspec-name:       Rockspec filename (e.g., endeavoring-1-1.rockspec)
 #   lua-version:         Lua version for tests (default 5.4.4)
 #   i18n-enabled:        Whether to run i18n translation checks
-#   locale-dir:          Locale directory path (default: {addon-name}/locale)
+#   locale-dir:          Locale directory path (default: {addon-name}/locale);
+#                        applies to the primary addon only
 #   locale-xml:          XML file listing locale scripts (default: index.xml)
 #   boot-sim-enabled:    Whether to run the boot-order smoke test (see boot-sim.yml)
 #   boot-sim-mocks:      Optional path to a Lua mocks file for boot-sim
@@ -37,6 +44,16 @@ on:
         description: Addon directory name (e.g., Endeavoring, RPGLootFeed)
         required: true
         type: string
+      addon-names:
+        description: Extra addon folders in the same repo, space- or newline-separated. addon-name stays the primary (core) addon
+        required: false
+        type: string
+        default: ""
+      discover-addons:
+        description: Also cover every top-level <Name>/ folder holding <Name>/<Name>.toc
+        required: false
+        type: boolean
+        default: false
       rockspec-name:
         description: Rockspec filename (e.g., endeavoring-1-1.rockspec)
         required: true
@@ -118,6 +135,7 @@ jobs:
           fi
 
       - name: Run translation check script
+        if: inputs.addon-names == '' && !inputs.discover-addons
         run: |
           LOCALE_DIR="${{ inputs.locale-dir || format('{0}/locale', inputs.addon-name) }}"
           uv run --project .wbt/scripts/i18n \
@@ -126,6 +144,19 @@ jobs:
             --locale-xml "${{ inputs.locale-xml }}"
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
+
+      - name: Run translation check script (all addon folders)
+        if: inputs.addon-names != '' || inputs.discover-addons
+        env:
+          ADDON_NAME: ${{ inputs.addon-name }}
+          ADDON_NAMES: ${{ inputs.addon-names }}
+          DISCOVER_ADDONS: ${{ inputs.discover-addons }}
+          LOCALE_DIR: ${{ inputs.locale-dir }}
+          LOCALE_XML: ${{ inputs.locale-xml }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          uv run --project .wbt/scripts/i18n .wbt/scripts/addons/multi_addon.py \
+            translations --locale-xml "$LOCALE_XML"
 
       - name: Create or Update Issues
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -174,6 +205,8 @@ jobs:
     uses: ./.github/workflows/boot-sim.yml
     with:
       addon-name: ${{ inputs.addon-name }}
+      addon-names: ${{ inputs.addon-names }}
+      discover-addons: ${{ inputs.discover-addons }}
       mocks: ${{ inputs.boot-sim-mocks }}
       wbt-ref: ${{ inputs.wbt-ref }}
       externals-cache-ttl: ${{ inputs.externals-cache-ttl }}

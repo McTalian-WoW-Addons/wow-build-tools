@@ -92,6 +92,39 @@ jobs:
       locale-changes-ref: v0.3.0 # a tag that includes check_locale_changes.py
 ```
 
+### Reusable workflows: several addon folders
+
+A repo that ships a core addon plus module addons can cover every folder with
+the reusable workflows (`pr-checks.yml`, `ci.yml`, `boot-sim.yml`,
+`package-and-distribute.yml`, `toc-updater.yml`). `addon-name` stays the primary
+(core) addon; add one or both of:
+
+| Input             | Meaning                                                        |
+| ----------------- | -------------------------------------------------------------- |
+| `addon-names`     | Extra addon folders, space- or newline-separated               |
+| `discover-addons` | `true` adds every top-level `<Name>/` with `<Name>/<Name>.toc` |
+
+```yaml
+jobs:
+  pr-checks:
+    uses: McTalian-WoW-Addons/wow-build-tools/.github/workflows/pr-checks.yml@v1
+    with:
+      addon-name: MyAddon
+      discover-addons: true
+      rockspec-name: myaddon-1-1.rockspec
+      i18n-enabled: true
+```
+
+| Area               | Behavior with several folders                                                 |
+| ------------------ | ----------------------------------------------------------------------------- |
+| Translation checks | Every folder; locale checks only where `<Name>/locale/enUS.lua` exists        |
+| `locale-dir`       | Overrides the primary addon's locale directory only                           |
+| Translation issues | Primary: `i18n: deDE Translations`. Others: `i18n: <Name> deDE Translations`  |
+| Package            | One build of the primary; list the others in `move-folders` in its `.pkgmeta` |
+| Boot sim           | Loads every folder in the release directory                                   |
+| TOC updates        | Every folder, in one pull request                                             |
+| Tests              | `make test-ci` is unchanged and must cover every folder                       |
+
 ## Features
 
 I have many plans for this project, and I will communicate those plans at a later date.

@@ -114,21 +114,23 @@ class CleanupTests(unittest.TestCase):
 
     def test_closed_and_fully_translated_cleaned(self):
         hooks = {"*": "http://hook"}
-        closed = [("ruRU", self.issue(1, "closed", ["10"]))]
+        closed = [((None, "ruRU"), self.issue(1, "closed", ["10"]))]
         open_ = {
-            "itIT": self.issue(2, "open", ["20"]),
-            "deDE": self.issue(3, "open", ["30"]),
+            (None, "itIT"): self.issue(2, "open", ["20"]),
+            (None, "deDE"): self.issue(3, "open", ["30"]),
         }
         with mock.patch.object(d, "delete_old") as dele, mock.patch.object(
             self.c, "update_issue"
         ) as upd:
-            self.c.cleanup_stale_discord("o", "r", open_, closed, {"deDE"}, hooks)
+            self.c.cleanup_stale_discord(
+                "o", "r", open_, closed, {(None, "deDE")}, hooks
+            )
         self.assertEqual([c.args[1] for c in dele.call_args_list], [["10"], ["20"]])
         self.assertEqual([c.args[2] for c in upd.call_args_list], [1, 2])
         self.assertNotIn("wbt-discord", upd.call_args_list[0].args[3])
 
     def test_no_webhook_keeps_marker(self):
-        closed = [("ruRU", self.issue(1, "closed", ["10"]))]
+        closed = [((None, "ruRU"), self.issue(1, "closed", ["10"]))]
         with mock.patch.object(d, "delete_old") as dele, mock.patch.object(
             self.c, "update_issue"
         ) as upd:
@@ -137,7 +139,7 @@ class CleanupTests(unittest.TestCase):
         upd.assert_not_called()
 
     def test_no_marker_noop(self):
-        closed = [("ruRU", self.issue(1, "closed"))]
+        closed = [((None, "ruRU"), self.issue(1, "closed"))]
         with mock.patch.object(d, "delete_old") as dele:
             self.c.cleanup_stale_discord("o", "r", {}, closed, set(), {"*": "u"})
         dele.assert_not_called()

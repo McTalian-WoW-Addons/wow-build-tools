@@ -12,6 +12,10 @@
 #
 # Inputs:
 #   addon-name: The addon directory/name (e.g., "Endeavoring", "RPGLootFeed")
+#   addon-names / discover-addons: Accepted so callers can pass the same inputs
+#               to every workflow. The build and announcement always use
+#               addon-name; the other folders ship in its zip through
+#               `move-folders` in its .pkgmeta (verified by pr-checks.yml)
 #   avatar-url:  Discord embed avatar URL
 #
 # Requires secrets (via `secrets: inherit`):
@@ -27,6 +31,16 @@ on:
         description: Addon directory name (e.g., Endeavoring, RPGLootFeed)
         required: true
         type: string
+      addon-names:
+        description: Extra addon folders in the same repo, space- or newline-separated. addon-name stays the primary (core) addon
+        required: false
+        type: string
+        default: ""
+      discover-addons:
+        description: Also cover every top-level <Name>/ folder holding <Name>/<Name>.toc
+        required: false
+        type: boolean
+        default: false
       avatar-url:
         description: Discord embed avatar image URL
         required: true

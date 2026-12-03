@@ -17,6 +17,14 @@ This action updates your addon TOC files with the latest interface versions base
 
 ## Inputs
 
+### `addon-dir`
+
+**Optional** - Addon directory. List several, one per line, to update them all;
+`versions-added` and `versions-removed` are then totals, and `result-json` is
+`{"total_added", "total_removed", "addons": {<dir>: <result>}}`.
+
+**Default**: `"."`
+
 ### `args`
 
 **Optional** - Additional arguments to pass to `wow-build-tools toc update`.
