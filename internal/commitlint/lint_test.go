@@ -37,7 +37,7 @@ func TestProblemMessages(t *testing.T) {
 	assert.Equal(t, []string{
 		"header must not be longer than 150 characters, current length is 162 [header-max-length]",
 		"scope must be lower-case [scope-case]",
-		"subject must not be sentence-case, upper-case [subject-case]",
+		"subject must not start with an upper case letter [subject-case]",
 		"subject may not end with full stop [subject-full-stop]",
 		"type must be lower-case [type-case]",
 		"type must be one of [feat] [type-enum]",
@@ -54,8 +54,11 @@ func TestRulesCanBeRelaxed(t *testing.T) {
 	assert.True(t, Lint("Merge branch 'main'", DefaultRules()).Ignored)
 }
 
-func TestUnknownCaseMatchesNothing(t *testing.T) {
-	rules := DefaultRules()
-	rules.ForbiddenSubjectCases = []Case{"snake-case"}
-	assert.True(t, Lint("feat: Add a thing", rules).Valid())
+func TestLowerCase(t *testing.T) {
+	for _, message := range []string{"feat(1A): x", `feat("API"): x`, "feat(a/b, c): x", "feat: éclair", "feat: 123 Things"} {
+		assert.True(t, Lint(message, DefaultRules()).Valid(), message)
+	}
+	for _, message := range []string{"feat(a/B): x", "feat: Éclair", "feat: ǅ title"} {
+		assert.False(t, Lint(message, DefaultRules()).Valid(), message)
+	}
 }

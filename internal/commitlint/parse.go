@@ -39,28 +39,21 @@ func (m Message) Breaking() bool {
 	return m.Bang || m.breakingFooter
 }
 
-// Character classes with the meaning JavaScript gives "." and "\s".
-const (
-	dot   = `[^\r\n\x{2028}\x{2029}]`
-	space = `[\t\n\v\f\r \x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]`
-)
-
 var (
-	plainHeader = regexp.MustCompile(`^(\w*)(?:\((` + dot + `*)\))?: (` + dot + `*)$`)
+	plainHeader = regexp.MustCompile(`^(\w*)(?:\((.*)\))?: (.*)$`)
 	// bangHeader is tried before plainHeader. Excluding parentheses from the
 	// scope keeps a "(x)!: " later in the subject from reading as the marker.
-	bangHeader = regexp.MustCompile(`^(\w*)(?:\(([^()\r\n\x{2028}\x{2029}]*)\))?!: (` + dot + `*)$`)
+	bangHeader = regexp.MustCompile(`^(\w*)(?:\(([^()]*)\))?!: (.*)$`)
 	// nestedBangHeader is tried last, for scopes that contain parentheses.
-	nestedBangHeader = regexp.MustCompile(`^(\w*)(?:\((` + dot + `*)\))?!: (` + dot + `*)$`)
+	nestedBangHeader = regexp.MustCompile(`^(\w*)(?:\((.*)\))?!: (.*)$`)
 
-	noteLine = regexp.MustCompile(`^(?:[|*]|` + space + `)*(?i:BREAKING CHANGE)(?::|` + space + `)+` + dot + `*`)
+	noteLine = regexp.MustCompile(`^[\s|*]*(?i:BREAKING CHANGE)[:\s]`)
 	// trailerLine also matches body prose such as "Note: this", which then
-	// starts the footer section, as it does in the Node parser.
-	trailerLine = regexp.MustCompile(`^` + space + `*(?:(?i:BREAKING CHANGE)|[\w-]+)(?::` + space + `+|` + space + `+#)` + dot + `+`)
+	// starts the footer section, as it does in commitlint.
+	trailerLine = regexp.MustCompile(`^\s*(?:(?i:BREAKING CHANGE)|[\w-]+)(?::\s+|\s+#).+`)
 
 	footerStart    = regexp.MustCompile(`^(BREAKING[ -]CHANGE|[\w-]+)(?::(?:[ \t]+|$)| (#))(.*)$`)
 	breakingMarker = regexp.MustCompile(`^BREAKING[ -]CHANGE:`)
-	gpgLine        = regexp.MustCompile(`^` + space + `*gpg:`)
 	lineBreak      = regexp.MustCompile(`\r?\n`)
 )
 
@@ -96,13 +89,13 @@ func (m *Message) parseHeader() {
 	}
 }
 
-// messageLines drops surrounding blank lines and gpg signature output.
+// messageLines splits the message, dropping surrounding blank lines.
 func messageLines(message string) []string {
 	trimmed := strings.Trim(message, "\r\n")
 	if trimmed == "" {
 		return nil
 	}
-	return slices.DeleteFunc(lineBreak.Split(trimmed, -1), gpgLine.MatchString)
+	return lineBreak.Split(trimmed, -1)
 }
 
 // footerIndex returns where the footer section starts, or len(lines).

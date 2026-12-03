@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 // Rule names, matching commitlint's.
@@ -38,10 +40,11 @@ func DefaultTypes() []string {
 type Rules struct {
 	// Types lists the allowed commit types.
 	Types []string
-	// HeaderMaxLength is counted in UTF-16 code units; 0 means no limit.
+	// HeaderMaxLength is counted in characters; 0 means no limit.
 	HeaderMaxLength int
-	// ForbiddenSubjectCases lists the cases a subject must not be written in.
-	ForbiddenSubjectCases []Case
+	// LowerCaseSubjectStart rejects a subject starting with an upper case or
+	// title case letter.
+	LowerCaseSubjectStart bool
 	// SubjectFullStop is the character a header must not end with; "" allows
 	// any.
 	SubjectFullStop string
@@ -59,7 +62,7 @@ func DefaultRules(types ...string) Rules {
 	return Rules{
 		Types:                 slices.Clone(types),
 		HeaderMaxLength:       DefaultHeaderMaxLength,
-		ForbiddenSubjectCases: []Case{SentenceCase, StartCase, PascalCase, UpperCase},
+		LowerCaseSubjectStart: true,
 		SubjectFullStop:       ".",
 		IgnoreGenerated:       true,
 	}
@@ -115,24 +118,14 @@ var warningChecks = []check{
 // Lint parses message and applies rules to it.
 func Lint(message string, rules Rules) Result {
 	result := Result{Message: Parse(message)}
-	if skipped(message, rules) {
+	// An empty message is exempt, although one of only blank space is not.
+	if message == "" || (rules.IgnoreGenerated && isGenerated(message)) {
 		result.Ignored = true
 		return result
 	}
 	result.Errors = apply(errorChecks, rules, result.Message)
 	result.Warnings = apply(warningChecks, rules, result.Message)
 	return result
-}
-
-// skipped reports whether message is exempt from the rules. A message of only
-// blank space is not exempt, although an empty one is.
-func skipped(message string, rules Rules) bool {
-	if message == "" || (rules.IgnoreGenerated && isGenerated(message)) {
-		return true
-	}
-	// Nothing, or a single blank line, is left once gpg output is dropped.
-	lines := messageLines(message)
-	return strings.Trim(message, "\r\n") != "" && (len(lines) == 0 || slices.Equal(lines, []string{""}))
 }
 
 func apply(checks []check, rules Rules, m Message) []Problem {
@@ -146,7 +139,7 @@ func apply(checks []check, rules Rules, m Message) []Problem {
 }
 
 func headerMaxLength(r Rules, m Message) string {
-	length := utf16Len(m.Header)
+	length := utf8.RuneCountInString(m.Header)
 	if r.HeaderMaxLength <= 0 || (m.Header != "" && length <= r.HeaderMaxLength) {
 		return ""
 	}
@@ -158,7 +151,7 @@ func scopeCase(_ Rules, m Message) string {
 		return ""
 	}
 	for _, segment := range scopeDelimiter.Split(m.Scope, -1) {
-		if !inCase(segment, lowerCase) {
+		if !isLowerCase(segment) {
 			return "scope must be lower-case"
 		}
 	}
@@ -166,19 +159,12 @@ func scopeCase(_ Rules, m Message) string {
 }
 
 func subjectCase(r Rules, m Message) string {
-	if !startsWithCasedLetter(m.Subject) {
+	first, _ := utf8.DecodeRuneInString(m.Subject)
+	capitalized := unicode.IsUpper(first) || unicode.IsTitle(first)
+	if !r.LowerCaseSubjectStart || !capitalized {
 		return ""
 	}
-	var matched []string
-	for _, c := range r.ForbiddenSubjectCases {
-		if inCase(m.Subject, c) {
-			matched = append(matched, string(c))
-		}
-	}
-	if len(matched) == 0 {
-		return ""
-	}
-	return "subject must not be " + strings.Join(matched, ", ")
+	return "subject must not start with an upper case letter"
 }
 
 func subjectEmpty(_ Rules, m Message) string {
@@ -202,7 +188,7 @@ func subjectFullStop(r Rules, m Message) string {
 }
 
 func typeCase(_ Rules, m Message) string {
-	if m.Type == "" || inCase(m.Type, lowerCase) {
+	if isLowerCase(m.Type) {
 		return ""
 	}
 	return "type must be lower-case"
@@ -232,20 +218,16 @@ func bodyLeadingBlank(_ Rules, m Message) string {
 	return "body must have leading blank line"
 }
 
-// footerLeadingBlank checks the line before the first line of the raw message
-// that equals the footer's first line, as commitlint does.
+// footerLeadingBlank checks the line before the first line after the header
+// that equals the footer's first line.
 func footerLeadingBlank(_ Rules, m Message) string {
 	if m.Footer == "" {
 		return ""
 	}
 	lines := lineBreak.Split(m.Raw, -1)
 	first := lineBreak.Split(m.Footer, 2)[0]
-	before := slices.Index(lines, first) - 1
-	if before < 0 {
-		// A negative index counts from the end, as in JavaScript's slice.
-		before = max(len(lines)+before, 0)
-	}
-	if lines[before] == "" {
+	before := slices.Index(lines[1:], first)
+	if before < 0 || lines[before] == "" {
 		return ""
 	}
 	return "footer must have leading blank line"

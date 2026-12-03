@@ -15,8 +15,13 @@ type outcome struct {
 	warnings []string
 }
 
-// bangDifferences are the only cases where Lint is meant to differ from the
-// Node setup, all of them about the "!" breaking marker.
+// lists returns the outcome in the form the recorded results use.
+func (o outcome) lists() (errors, warnings []string) {
+	return append([]string{}, o.errors...), append([]string{}, o.warnings...)
+}
+
+// bangDifferences are the cases where Lint differs from the Node setup because
+// it accepts the "!" breaking marker.
 //
 // commitlint is run without config-angular's parser preset, so its parser does
 // not know "!": the header yields no type or subject. config-angular then adds
@@ -39,12 +44,35 @@ var bangDifferences = map[string]outcome{
 	"bang full stop":     {errors: []string{RuleSubjectFullStop}},
 	"bang empty subject": {errors: []string{RuleSubjectEmpty}},
 	"bang no type":       {errors: []string{RuleTypeEmpty}},
-	"bang nested scope":  {},
 
-	// Node parses these headers but its subject-exclamation-mark pattern
-	// matches across the scope and subject.
-	"bang then paren":  {},
-	"bang later paren": {},
+	// Parentheses around the marker. Node rejects all of these with
+	// subject-exclamation-mark, whose pattern can match across scope and subject.
+	"bang nested scope": {},
+	"bang then paren":   {},
+	"bang later paren":  {},
+}
+
+// simplifications are the cases where Lint differs because it does not copy
+// JavaScript behavior or parser quirks that real commit messages do not depend
+// on.
+var simplifications = map[string]struct {
+	reason string
+	want   outcome
+}{
+	"subject 57 ǅ title":    {"a title case digraph counts as capitalized", outcome{errors: []string{RuleSubjectCase}}},
+	"subject 58 ǈ":          {"a title case digraph counts as capitalized", outcome{errors: []string{RuleSubjectCase}}},
+	"subject 73 𝐚𝐝𝐝":        {"a lower case letter outside the BMP is not capitalized", outcome{}},
+	"subject 75 𐐨":          {"a lower case letter outside the BMP is not capitalized", outcome{}},
+	"subject 77 ĸ k":        {"a lower case letter with no upper case form is not capitalized", outcome{}},
+	"header astral 152":     {"header length counts characters, not UTF-16 code units", outcome{}},
+	"lone cr":               {"a lone carriage return does not break the header pattern", outcome{}},
+	"footer equals header":  {"the footer line is looked for after the header", outcome{warnings: []string{RuleBodyLeadingBlank}}},
+	"semver huge":           {"version numbers have no size limit", outcome{}},
+	"gpg lines":             {"gpg output is not filtered out", outcome{errors: []string{RuleSubjectCase, RuleTypeEnum}, warnings: []string{RuleFooterLeadingBlank}}},
+	"only gpg":              {"gpg output is not filtered out", outcome{errors: []string{RuleSubjectCase, RuleTypeEnum}}},
+	"gpg then blank":        {"gpg output is not filtered out", outcome{errors: []string{RuleTypeEnum}}},
+	"gpg around blank":      {"gpg output is not filtered out", outcome{errors: []string{RuleTypeEnum}}},
+	"gpg around two blanks": {"gpg output is not filtered out", outcome{errors: []string{RuleTypeEnum}}},
 }
 
 type nodeCase struct {
@@ -86,7 +114,12 @@ func assertParity(t *testing.T, c nodeCase) {
 	wantErrors, wantWarnings := c.Errors, c.Warnings
 	if diff, ok := bangDifferences[c.Name]; ok {
 		require.Contains(t, c.Errors, "subject-exclamation-mark", "not a \"!\" difference")
-		wantErrors, wantWarnings = append([]string{}, diff.errors...), append([]string{}, diff.warnings...)
+		wantErrors, wantWarnings = diff.lists()
+	}
+	if diff, ok := simplifications[c.Name]; ok {
+		wantErrors, wantWarnings = diff.want.lists()
+		require.False(t, slices.Equal(c.Errors, wantErrors) && slices.Equal(c.Warnings, wantWarnings),
+			"listed as a difference but matches Node")
 	}
 	assert.Equal(t, wantErrors, ruleNames(result.Errors), "errors for %q", c.Message)
 	assert.Equal(t, wantWarnings, ruleNames(result.Warnings), "warnings for %q", c.Message)
@@ -99,6 +132,9 @@ func TestParityWithNode(t *testing.T) {
 		t.Run(c.Name, func(t *testing.T) { assertParity(t, c) })
 	}
 	for name := range bangDifferences {
+		assert.True(t, seen[name], "difference %q has no recorded case", name)
+	}
+	for name := range simplifications {
 		assert.True(t, seen[name], "difference %q has no recorded case", name)
 	}
 }
