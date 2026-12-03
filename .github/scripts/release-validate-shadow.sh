@@ -2,7 +2,7 @@
 # Runs "wbt release validate-pr" next to the Node validator and reports any
 # difference in labels in the job summary. It never fails the job.
 #
-# Usage: release-shadow.sh <node-result.json> <validate-pr arguments...>
+# Usage: release-validate-shadow.sh <node-result.json> <validate-pr arguments...>
 set -uo pipefail
 
 node_result=$1

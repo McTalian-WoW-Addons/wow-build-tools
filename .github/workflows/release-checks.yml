@@ -169,8 +169,8 @@ jobs:
           cat validation-result.json
 
           # Shadow run before the checks below, so invalid PRs are compared too.
-          if [[ "$VALIDATOR" == "node" && -f .github/scripts/release-shadow.sh ]]; then
-            bash .github/scripts/release-shadow.sh validation-result.json "${wbt_args[@]}" || true
+          if [[ "$VALIDATOR" == "node" && -f .github/scripts/release-validate-shadow.sh ]]; then
+            bash .github/scripts/release-validate-shadow.sh validation-result.json "${wbt_args[@]}" || true
           fi
 
           # Check for script errors

@@ -12,7 +12,7 @@ relValidate:
   - commitlint.config.js
   - .github/scripts/release-validate.mjs
   - .github/scripts/release-validate-parity.sh
-  - .github/scripts/release-shadow.sh
+  - .github/scripts/release-validate-shadow.sh
   - go.mod
   - go.sum
   - main.go
