@@ -30,13 +30,19 @@ type Message struct {
 	// Bang reports a "!" before the header's colon.
 	Bang bool
 
-	breakingFooter bool
+	breakingNote bool
 }
 
 // Breaking reports whether the message marks a breaking change, with "!" in
-// the header or with a "BREAKING CHANGE:" or "BREAKING-CHANGE:" footer.
+// the header or with a breaking change note after it.
+//
+// Notes are found as semantic-release finds them: a line starting with
+// "BREAKING CHANGE" or "BREAKING-CHANGE" in any case, optionally after "*" or
+// "|", and followed by a colon or a space. Like semantic-release, nothing is
+// looked for after a "-...-" line, such as the "---------" of a squash merge.
+// Unlike it, a "(x)!: " later in the subject is not a marker.
 func (m Message) Breaking() bool {
-	return m.Bang || m.breakingFooter
+	return m.Bang || m.breakingNote
 }
 
 var (
@@ -48,13 +54,18 @@ var (
 	nestedBangHeader = regexp.MustCompile(`^(\w*)(?:\((.*)\))?!: (.*)$`)
 
 	noteLine = regexp.MustCompile(`^[\s|*]*(?i:BREAKING CHANGE)[:\s]`)
+	// breakingLine is a breaking change note as semantic-release finds one. It
+	// differs from noteLine, which follows how commitlint finds the footer.
+	breakingLine = regexp.MustCompile(`^[\s|*]*(?i:BREAKING[ -]CHANGE)[:\s]`)
+	// fieldLine starts a "-field-" block in semantic-release's parser, which
+	// takes up the rest of the message.
+	fieldLine = regexp.MustCompile(`^-.+-$`)
 	// trailerLine also matches body prose such as "Note: this", which then
 	// starts the footer section, as it does in commitlint.
 	trailerLine = regexp.MustCompile(`^\s*(?:(?i:BREAKING CHANGE)|[\w-]+)(?::\s+|\s+#).+`)
 
-	footerStart    = regexp.MustCompile(`^(BREAKING[ -]CHANGE|[\w-]+)(?::(?:[ \t]+|$)| (#))(.*)$`)
-	breakingMarker = regexp.MustCompile(`^BREAKING[ -]CHANGE:`)
-	lineBreak      = regexp.MustCompile(`\r?\n`)
+	footerStart = regexp.MustCompile(`^(BREAKING[ -]CHANGE|[\w-]+)(?::(?:[ \t]+|$)| (#))(.*)$`)
+	lineBreak   = regexp.MustCompile(`\r?\n`)
 )
 
 // Parse splits a commit message into its parts. It never fails: a header that
@@ -73,7 +84,7 @@ func Parse(message string) Message {
 	m.Body = joinSection(rest[:start])
 	m.Footer = joinSection(rest[start:])
 	m.Footers = parseFooters(rest[start:])
-	m.breakingFooter = slices.ContainsFunc(rest, breakingMarker.MatchString)
+	m.breakingNote = hasBreakingNote(rest)
 	return m
 }
 
@@ -96,6 +107,15 @@ func messageLines(message string) []string {
 		return nil
 	}
 	return lineBreak.Split(trimmed, -1)
+}
+
+// hasBreakingNote looks for a breaking change note in the lines after the
+// header.
+func hasBreakingNote(lines []string) bool {
+	if end := slices.IndexFunc(lines, fieldLine.MatchString); end >= 0 {
+		lines = lines[:end]
+	}
+	return slices.ContainsFunc(lines, breakingLine.MatchString)
 }
 
 // footerIndex returns where the footer section starts, or len(lines).

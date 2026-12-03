@@ -4,32 +4,24 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
-	"regexp"
 	"strings"
+
+	"github.com/McTalian/wow-build-tools/internal/commitlint"
 )
 
-var (
-	commitHeaderRe  = regexp.MustCompile(`^(\w+)(?:\(([^)]*)\))?(!)?:\s`)
-	breakingFooter  = regexp.MustCompile(`(?m)^BREAKING[ -]CHANGE:`)
-	bumpPrecedences = map[string]int{"patch": 1, "minor": 2, "major": 3}
-)
+var bumpPrecedences = map[string]int{"patch": 1, "minor": 2, "major": 3}
 
-// parseMessage turns a full commit message into an Entry. It reports false for
-// a message that has neither a conventional header nor a breaking footer.
+// parseMessage turns a full commit message into an Entry, reading it as the
+// commit linter does. It reports false for a message that has neither a
+// conventional header nor a breaking change marker.
 func parseMessage(msg string) (Entry, bool) {
-	e := Entry{Message: msg, Breaking: breakingFooter.MatchString(msg)}
-	trimmed := strings.TrimSpace(msg)
-	m := commitHeaderRe.FindStringSubmatch(trimmed)
-	if m == nil {
-		e.Description, _, _ = strings.Cut(trimmed, "\n")
+	m := commitlint.Parse(msg)
+	e := Entry{Message: msg, Breaking: m.Breaking()}
+	if m.Type == "" {
+		e.Description = strings.TrimSpace(m.Header)
 		return e, e.Breaking
 	}
-	e.Type, e.Scope = m[1], m[2]
-	e.Breaking = e.Breaking || m[3] == "!"
-	// The match ends with the whitespace after the colon; keep it so that an
-	// empty header description does not pick up the next line.
-	rest, _, _ := strings.Cut(trimmed[len(m[0])-1:], "\n")
-	e.Description = strings.TrimSpace(rest)
+	e.Type, e.Scope, e.Description = m.Type, m.Scope, strings.TrimSpace(m.Subject)
 	return e, true
 }
 
