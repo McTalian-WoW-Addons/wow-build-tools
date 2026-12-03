@@ -19,6 +19,12 @@
 #                        never uploads a package itself — the actual
 #                        release/publish pipeline is package-and-distribute.yml.
 #
+# Optional secrets (via `secrets: inherit`):
+#   - DISCORD_I18N_WEBHOOKS: JSON object mapping locale -> Discord webhook URL
+#     (e.g. {"ruRU": "https://discord.com/api/webhooks/..."}; "*" is a fallback).
+#     When set, missing keys are posted as an attached .lua file and the
+#     previous messages are deleted/reposted whenever the missing keys change.
+#
 # Requires secrets (via `secrets: inherit`):
 #   - TOC_APP_CLIENT_ID / TOC_APP_PRIVATE_KEY (org-level GitHub App) for semantic-release
 
@@ -129,6 +135,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          # Optional: JSON map of locale -> Discord webhook URL ("*" = fallback).
+          # Unset disables Discord posting.
+          DISCORD_WEBHOOK_URLS: ${{ secrets.DISCORD_I18N_WEBHOOKS }}
 
   run_tests:
     runs-on: ubuntu-latest
