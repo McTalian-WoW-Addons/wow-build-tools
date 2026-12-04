@@ -1,6 +1,7 @@
 package release
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -15,6 +16,16 @@ type ReleaseHost interface {
 	// github.ErrReleaseNotFound.
 	FindRelease(tag string) (*github.GitHubRelease, error)
 	CreateRelease(payload github.GitHubReleasePayload) (*github.GitHubRelease, error)
+
+	// The rest comments on and labels what a release includes.
+	CommitPulls(sha string) ([]github.PullRequest, error)
+	// FindIssue returns an issue or pull request, or github.ErrIssueNotFound.
+	FindIssue(number int) (*github.Issue, error)
+	Comments(number int) ([]github.Comment, error)
+	CreateComment(number int, body string) error
+	AddLabels(number int, labels []string) error
+	LabelExists(name string) (bool, error)
+	CreateLabel(name string) error
 }
 
 // PublishOptions describes one run of Publish.
@@ -63,7 +74,8 @@ type job struct {
 
 // Publish releases the commits on the checked-out release branch that follow
 // the latest version tag: it records them in a release commit when the config
-// asks for one, tags it, and creates the GitHub release. Work an earlier run
+// asks for one, tags it, creates the GitHub release, and comments on and labels
+// the pull requests and issues in it. Work an earlier run
 // left unfinished is completed instead, and nothing is ever made twice. When
 // the branch has moved past HEAD, a newer run's commits, nothing is released
 // and that is not an error.
@@ -82,6 +94,9 @@ func Publish(cfg Config, opts PublishOptions) error {
 	}
 	if j != nil {
 		p.describe(*j)
+	}
+	if opts.DryRun && j != nil && j.createRelease {
+		p.announce(*j, p.releaseURL(j.tag))
 	}
 	// A dry run proves the credentials even when there is nothing to release.
 	if opts.DryRun {
@@ -449,12 +464,17 @@ func (p *publisher) execute(j job) error {
 			return p.afterRejectedPush(j, err)
 		}
 	}
+	url := ""
 	if j.createRelease {
-		if err := p.createRelease(j); err != nil {
+		var err error
+		if url, err = p.createRelease(j); err != nil {
 			return fmt.Errorf("tag %s is on origin but its GitHub release is not made; run this again to finish: %w", j.tag, err)
 		}
 	}
 	p.say("release %s is complete", j.tag)
+	if j.createRelease {
+		p.announce(j, url)
+	}
 	return nil
 }
 
@@ -482,7 +502,13 @@ func (p *publisher) push(j *job) error {
 	return nil
 }
 
-func (p *publisher) createRelease(j job) error {
+// releaseURL is the web page of the release of tag.
+func (p *publisher) releaseURL(tag string) string {
+	return p.opts.Repo.url(p.opts.Repo.Owner, p.opts.Repo.Name, "releases", "tag", tag)
+}
+
+// createRelease creates the GitHub release and returns its web page.
+func (p *publisher) createRelease(j job) (string, error) {
 	created, err := p.opts.Host.CreateRelease(github.GitHubReleasePayload{
 		TagName: j.tag, TargetCommitish: p.branch, Name: j.tag, Body: j.notes,
 	})
@@ -491,10 +517,10 @@ func (p *publisher) createRelease(j job) error {
 		// run made it first.
 		found, findErr := p.opts.Host.FindRelease(j.tag)
 		if findErr != nil || found.Draft {
-			return err
+			return "", err
 		}
 		created = found
 	}
 	p.say("published GitHub release %s %s", j.tag, created.HtmlUrl)
-	return nil
+	return cmp.Or(created.HtmlUrl, p.releaseURL(j.tag)), nil
 }

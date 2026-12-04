@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os/exec"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -33,6 +34,10 @@ func TestReleasePublishDryRun(t *testing.T) {
 			_, _ = w.Write([]byte(`{"tag_name":"v1.0.0"}`))
 			return
 		}
+		if strings.HasSuffix(r.URL.Path, "/pulls") {
+			_, _ = w.Write([]byte("[]"))
+			return
+		}
 		w.WriteHeader(http.StatusNotFound)
 	}))
 	t.Cleanup(server.Close)
@@ -44,7 +49,11 @@ func TestReleasePublishDryRun(t *testing.T) {
 
 	assert.Contains(t, stdout, "releasing 1.1.0")
 	assert.Contains(t, stdout, "would create the GitHub release")
+	head, err := exec.Command("git", "-C", dir, "rev-parse", "HEAD").Output()
+	require.NoError(t, err)
 	assert.Equal(t, []string{
 		"GET /repos/o/r/releases/tags/v1.0.0", "GET /repos/o/r/releases/tags/v1.1.0", "GET /repos/o/r/releases",
+		"GET /repos/o/r/commits/" + strings.TrimSpace(string(head)) + "/pulls",
 	}, asked)
+	assert.Contains(t, stdout, "no released pull requests or issues to update")
 }

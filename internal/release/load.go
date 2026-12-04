@@ -130,5 +130,8 @@ func (c Config) validate() error {
 			return fmt.Errorf("rules.%s: type is not in types", typ)
 		}
 	}
+	if c.GitHub != nil {
+		return c.GitHub.validate()
+	}
 	return nil
 }

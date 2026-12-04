@@ -89,11 +89,17 @@ func previousRelease(dir, from, to string) (string, Version, error) {
 // rangeCommits returns the non-merge commits in from..to, newest first. An
 // empty from means everything reachable from to.
 func rangeCommits(dir, from, to string) ([]commit, error) {
+	return logCommits(dir, from, to, "--no-merges")
+}
+
+// logCommits is rangeCommits with merges, unless filters leave them out.
+func logCommits(dir, from, to string, filters ...string) ([]commit, error) {
 	revs := to
 	if from != "" {
 		revs = from + ".." + to
 	}
-	out, err := gitOutput(dir, "log", "--no-merges", "--format=%H%x00%B%x00", "--end-of-options", revs, "--")
+	args := append([]string{"log", "--format=%H%x00%B%x00"}, filters...)
+	out, err := gitOutput(dir, append(args, "--end-of-options", revs, "--")...)
 	if err != nil {
 		return nil, err
 	}
