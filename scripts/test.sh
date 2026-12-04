@@ -17,6 +17,9 @@ if [[ ${#MISSING_TOOLS[@]} -gt 0 ]]; then
 	exit 1
 fi
 
+echo "Running git hook tests..."
+./.trunk/scripts/prevent-dist-binary-commit_test.sh || exit 1
+
 echo "Creating coverage directory..."
 mkdir -p ./.coverage
 
