@@ -29,6 +29,7 @@ type fakeGitHub struct {
 	// onLookup runs once, when the release of this tag is first asked for.
 	lookupTag string
 	onLookup  func()
+	fakeIssues
 }
 
 func (f *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -36,6 +37,10 @@ func (f *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer f.mu.Unlock()
 	if r.Header.Get("Authorization") != "token secret" {
 		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	if !strings.HasPrefix(r.URL.Path, "/repos/o/r/releases") {
+		f.serveIssues(w, r)
 		return
 	}
 	switch path := strings.TrimPrefix(r.URL.Path, "/repos/o/r/releases"); {

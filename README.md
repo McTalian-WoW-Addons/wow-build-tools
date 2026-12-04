@@ -419,9 +419,11 @@ wbt release publish
 - It refuses any branch but the configured release branch, a `HEAD` the branch on `origin` does not contain, and changes to tracked files other than `git.assets`. Fetch tags first.
 - A latest tag with no GitHub release, with newer commits after it, stops it: re-run the run that tagged it, or create the release by hand.
 - `GITHUB_TOKEN` (or `GH_TOKEN`) creates the release and authenticates git over https. Use a GitHub App or personal token if `release: published` must trigger other workflows.
-- `github.assets`, prerelease and maintenance branches, and semantic-release's issue and pull request comments and labels are not supported.
+- `github.assets` and prerelease and maintenance branches are not supported.
 
 On the reusable `ci.yml` workflow, set `release-engine: wbt` to release this way instead of with semantic-release (the default). It needs a `wbt-ref` whose binary has `release publish`. Add `release-dry-run: true` to rehearse: it prints the release and checks push access without publishing. With semantic-release that input fails the job.
+
+After creating the GitHub release, `publish` does what `@semantic-release/github` does on success. It comments once on each merged pull request of the released commits ("This PR is included in version X") and on each issue that those commits or pull requests close with a keyword such as `closes #1` or `fixes #2` ("This issue has been resolved in version X"), and adds the `released` label to them, creating it if needed. Set `github.successComment` to `false` for no comment, or to a template using `${nextRelease.version}`, `${nextRelease.gitTag}`, `${lastRelease.version}`, `${lastRelease.gitTag}`, `${branch}`, `${release.url}` and `${issue.number}`. `github.releasedLabels` lists the labels (default `[released]`, `[]` for none). A hidden marker in each comment keeps a release from being announced twice on the same item. A failure here only warns (`::warning::` in Actions), and running `publish` again does not retry it once the release exists. The token needs `issues: write` and `pull-requests: write`. `--dry-run` lists what it would comment on and label.
 
 ## Release Config
 

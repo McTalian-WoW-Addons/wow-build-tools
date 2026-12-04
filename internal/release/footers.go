@@ -19,6 +19,7 @@ var (
 	referenceRe  = regexp.MustCompile(`([\w\-./]*)#([\w-]+)`)
 	urlRe        = regexp.MustCompile(`\bhttps?://(?:www\.)?[-a-zA-Z0-9@:%_+.~#?&/=]+\b`)
 	breakingHdr  = regexp.MustCompile(`^\w*(?:\(.*\))?!: (.*)$`)
+	wordEndRe    = regexp.MustCompile(`\w$`)
 )
 
 // reference is a mention of an issue or pull request.
@@ -27,6 +28,8 @@ type reference struct {
 	owner, repo, issue string
 	// key identifies repeats of the same mention.
 	key string
+	// closes is set when a closing keyword applies to the reference directly.
+	closes bool
 }
 
 type footers struct {
@@ -49,7 +52,9 @@ func refsFollow(s string, end int) bool {
 	return end == len(s) || strings.ContainsRune(" \t\r\f\v,;)]", rune(s[end]))
 }
 
-func sentenceReferences(sentence, action string) []reference {
+// sentenceReferences reads the references of a sentence. direct is set when it
+// follows a closing keyword that is a word of its own.
+func sentenceReferences(sentence, action string, direct bool) []reference {
 	if urlRe.MatchString(sentence) {
 		return nil
 	}
@@ -64,6 +69,8 @@ func sentenceReferences(sentence, action string) []reference {
 			r.owner, r.repo = owner, repo
 		}
 		r.key = strings.ToLower(action + " " + sentence[last:m[1]])
+		direct = direct && listSeparatorRe.MatchString(sentence[last:m[0]])
+		r.closes = direct
 		last = m[1]
 		refs = append(refs, r)
 	}
@@ -75,7 +82,7 @@ func sentenceReferences(sentence, action string) []reference {
 func lineReferences(line string) []reference {
 	loc := actionRe.FindStringIndex(line)
 	if loc == nil {
-		return sentenceReferences(line, "")
+		return sentenceReferences(line, "", false)
 	}
 	var refs []reference
 	for loc != nil {
@@ -84,12 +91,17 @@ func lineReferences(line string) []reference {
 		if next := actionWordRe.FindStringIndex(line[start:]); next != nil {
 			end = start + next[0]
 		}
-		refs = append(refs, sentenceReferences(line[start:end], action)...)
+		refs = append(refs, sentenceReferences(line[start:end], action, startsWord(line, loc[0]))...)
 		if loc = actionRe.FindStringIndex(line[end:]); loc != nil {
 			loc = []int{loc[0] + end, loc[1] + end}
 		}
 	}
 	return refs
+}
+
+// startsWord reports whether the text at i does not continue a word.
+func startsWord(s string, i int) bool {
+	return i == 0 || !wordEndRe.MatchString(s[:i])
 }
 
 // readNote consumes a note starting at lines[i] and returns the index after it.

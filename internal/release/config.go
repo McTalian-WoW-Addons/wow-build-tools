@@ -37,6 +37,12 @@ type Asset struct {
 // GitHubConfig describes the GitHub release.
 type GitHubConfig struct {
 	Assets []Asset `yaml:"assets,omitempty"`
+	// SuccessComment is the comment on released pull requests and issues; nil
+	// means the default one.
+	SuccessComment *SuccessComment `yaml:"successComment,omitempty"`
+	// ReleasedLabels are added to released pull requests and issues; nil means
+	// "released", and an empty list none.
+	ReleasedLabels *[]string `yaml:"releasedLabels,omitempty"`
 }
 
 // Config describes how a repository is released.

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 )
 
 const defaultGitMessage = "chore(release): ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
@@ -45,8 +46,93 @@ func (r *reader) github(opts object) error {
 			}
 		}
 	}
+	if err := r.announcements(gh, opts); err != nil {
+		return err
+	}
 	r.cfg.GitHub = gh
 	r.leftovers(pluginGitHub+".", opts, "unsupported option")
+	return nil
+}
+
+// defaultReleasedLabelTemplate is the releasedLabels default of
+// @semantic-release/github, which is "released" outside channels.
+const defaultReleasedLabelTemplate = "released<%= nextRelease.channel ? ` on @${nextRelease.channel}` : \"\" %>"
+
+// announcements maps what @semantic-release/github does after a release.
+func (r *reader) announcements(gh *GitHubConfig, opts object) error {
+	off, err := r.successComment(gh, opts)
+	if err != nil {
+		return err
+	}
+	if err := r.releasedLabels(gh, opts); err != nil {
+		return err
+	}
+	if off != "" {
+		gh.SuccessComment = &SuccessComment{Disabled: true}
+		gh.ReleasedLabels = &[]string{}
+		r.report(pluginGitHub+"."+off, "false also stops the plugin labelling, so releasedLabels is [] too")
+	}
+	return nil
+}
+
+// successComment maps the successComment template. It returns the name of the
+// option that turns commenting off, if one does.
+func (r *reader) successComment(gh *GitHubConfig, opts object) (string, error) {
+	if string(opts["successCommentCondition"]) == "false" {
+		opts.take("successCommentCondition")
+		opts.take("successComment")
+		return "successCommentCondition", nil
+	}
+	raw, ok := opts.take("successComment")
+	if !ok {
+		return "", nil
+	}
+	if string(raw) == "false" {
+		return "successComment", nil
+	}
+	var template string
+	if err := json.Unmarshal(raw, &template); err != nil {
+		return "", fmt.Errorf("successComment: %w", err)
+	}
+	// As in the plugin, an empty template means the default comment.
+	if strings.TrimSpace(template) == "" {
+		return "", nil
+	}
+	if err := checkSuccessComment(template); err != nil {
+		r.report(pluginGitHub+".successComment", "not mapped, so the default comment is used: %v", err)
+		return "", nil
+	}
+	gh.SuccessComment = &SuccessComment{Template: template}
+	return "", nil
+}
+
+func (r *reader) releasedLabels(gh *GitHubConfig, opts object) error {
+	raw, ok := opts.take("releasedLabels")
+	if !ok {
+		return nil
+	}
+	labels := []string{}
+	items := castArray(raw)
+	if string(raw) == "false" {
+		items = nil
+	}
+	for i, item := range items {
+		var name string
+		if err := json.Unmarshal(item, &name); err != nil {
+			return fmt.Errorf("releasedLabels[%d]: %w", i, err)
+		}
+		if name == defaultReleasedLabelTemplate {
+			name = defaultReleasedLabel
+		}
+		if err := checkLabel(name); err != nil {
+			r.report(fmt.Sprintf("%s.releasedLabels[%d]", pluginGitHub, i), "label left out: %v", err)
+			continue
+		}
+		labels = append(labels, name)
+	}
+	if !slices.Equal(labels, []string{defaultReleasedLabel}) {
+		gh.ReleasedLabels = &labels
+	}
 	return nil
 }
 

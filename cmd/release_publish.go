@@ -31,6 +31,10 @@ Steps, in order:
      its message.
   2. Push that commit and the v<version> tag to origin in one atomic push.
   3. Create the GitHub release with the notes, published at once.
+  4. Comment once on each pull request in the release and each issue they or
+     the commits close, and label it "released" (github.successComment and
+     github.releasedLabels in the release config). A failure here only warns.
+     The token needs write access to issues and pull requests.
 
 Run it again after a failure: it finishes a release that has a commit but no
 tag, or a tag but no GitHub release, and never makes any of them twice.
