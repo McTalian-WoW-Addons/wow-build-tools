@@ -38,11 +38,13 @@ refuses, changing nothing, if a region for the pending version already exists
 with different content. Exits non-zero on any refusal.
 
 --bump auto derives the level from the conventional-commit messages between
-the merge base with --base and HEAD (feat minor, fix/perf/locale/toc
-patch; "!" in the header or a line starting "BREAKING CHANGE", in any case,
-major) and prints what it chose.
+the merge base with --base and HEAD and prints what it chose. The rules come
+from .wbt-release.yaml at the top of the git repository; without that file feat
+is minor and fix/perf/locale/toc are patch. "!" in the header or a line
+starting "BREAKING CHANGE", in any case, is always major.
 A commit that git's "This reverts commit" line marks as a revert is at least a
-patch; the "revert:" type alone releases nothing.
+patch; the "revert:" type alone releases nothing. A revert and the commit it
+reverts count for nothing when both are in the range.
 
 --rewrite-unreleased repairs drift: when a file has no "next" region and its
 top versioned region was added by this branch (absent at the merge base) but is
@@ -56,8 +58,11 @@ not the pending version.`,
 		cmd.SilenceUsage = true
 		bump := p.Bump
 		if bump == "auto" {
-			var err error
-			if bump, err = release.AutoBump(release.DefaultConfig(), p.Dir, p.Base); err != nil {
+			cfg, err := release.LoadConfig(p.Dir)
+			if err != nil {
+				return err
+			}
+			if bump, err = release.AutoBump(cfg, p.Dir, p.Base); err != nil {
 				if p.Check && errors.Is(err, release.ErrNoRelease) {
 					return checkNoRelease(cmd, p.Dir, p.Base)
 				}

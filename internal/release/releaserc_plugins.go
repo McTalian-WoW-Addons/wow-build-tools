@@ -196,6 +196,9 @@ func (r *reader) releaseRules(raw json.RawMessage) error {
 	custom := releaseRules{}
 	for i, rule := range rules {
 		typ, level, reason := parseRule(rule)
+		if typ == "revert" {
+			reason = `the engine ignores the "revert" type and releases a detected revert (a "This reverts commit" line) as at least a patch`
+		}
 		if reason != "" {
 			r.report(fmt.Sprintf("%s.releaseRules[%d]", pluginAnalyzer, i), "rule left out: %s", reason)
 			continue

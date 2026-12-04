@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/McTalian/wow-build-tools/internal/commitlint"
 )
 
 func settings(findings []Finding) []string {
@@ -67,6 +69,7 @@ func TestMigrateOwnReleaserc(t *testing.T) {
 			Message: "chore(release): ${nextRelease.version} [skip ci]",
 		},
 		GitHub: &GitHubConfig{},
+		Types:  commitlint.DefaultTypes(),
 	}
 	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("config:\ngot  %+v\nwant %+v", cfg, want)

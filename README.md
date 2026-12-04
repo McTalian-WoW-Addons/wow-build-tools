@@ -348,6 +348,7 @@ wbt locale resolve --bump minor --dir RPGLootFeed/locale
 Behavior:
 
 - The pending version is the highest `MAJOR.MINOR.PATCH` tag (optional `v` prefix) plus the bump.
+- `--bump auto` derives the bump from the commits since `--base`, following the [release config](#release-config). A commit and its revert count for nothing when both are in that range.
 - `--#region next` is rewritten to `--#region <version>` in every `*.lua` file in `--dir`, including the commented stub translations.
 - Idempotent: files without a `next` region are left alone, so re-running is a no-op.
 - Refuses (non-zero exit, message naming the file, nothing written) if a region for the pending version already exists with different content. If the existing region has identical content, the `next` region is dropped.
@@ -372,6 +373,8 @@ wbt release validate-pr --repo-root . -- origin/main HEAD "feat: add a thing"
 | `--repo-root`      | Repository to read commits from (default: current directory).              |
 | `--commits-file`   | JSON array of commit messages to use instead of git; base and head unused. |
 
+The allowed commit types and release rules come from the [release config](#release-config) of `--repo-root`. In `release-checks.yml` that is the file as the pull request has it; in `release-labels.yml` (forks) it is the base branch's.
+
 The reusable `release-checks.yml` and `release-labels.yml` workflows still validate with Node by default and run this command alongside it, reporting any label difference in the job summary. Set the `release-validator: wbt` input to use this command instead; it needs a `wbt-ref` whose binary includes it.
 
 ## Release Commands
@@ -386,9 +389,62 @@ wbt release notes
 - The range runs from the latest `MAJOR.MINOR.PATCH` tag to `HEAD`. Use `--from` and `--to` to replay a past release.
 - `next` prints the version, the bump and the commits behind it, and sets the `version`, `bump` and `released` outputs in GitHub Actions.
 - `notes` prints markdown in the style of semantic-release's `conventionalcommits` preset. Links point at the `origin` remote unless you pass `--repo-url`.
-- Both use the shared addon release rules and sections; they do not read your `.releaserc` yet.
+- Both follow the [release config](#release-config) in your working tree, also when replaying an older range. They do not read your `.releaserc`.
 
 To compare them with semantic-release on each push, set `release-shadow: true` on the reusable `ci.yml` workflow. The comparison appears in the job summary and never fails the job.
+
+## Release Config
+
+`.wbt-release.yaml` at the top of your git repository configures `release next`, `release notes`, `release validate-pr` and `locale resolve --bump auto`. It is optional: without it the shared addon rules apply, which match the `.releaserc.json` in this repository. semantic-release does not read it.
+
+```yaml
+source: commits
+preset: conventionalcommits
+rules:
+  feat: minor
+  fix: patch
+  perf: patch
+  locale: patch
+  toc: patch
+sections:
+  - type: feat
+    heading: ✨ Features
+  - type: fix
+    heading: 🪲 Bug Fixes
+branches:
+  - main
+github: {}
+types:
+  - feat
+  - fix
+  - perf
+  - chore
+  - locale
+  - toc
+```
+
+| Key        | Meaning                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------ |
+| `source`   | Required. Only `commits`.                                                                  |
+| `preset`   | Only `conventionalcommits` (default).                                                      |
+| `rules`    | Required (`{}` for none). Commit type to `major`, `minor` or `patch`.                      |
+| `sections` | Release-notes headings by commit type, in order.                                           |
+| `types`    | Commit types `validate-pr` allows (default: the built-in list, including `locale`, `toc`). |
+| `branches` | Release branches. Stored for later; nothing reads it yet.                                  |
+| `git`      | Release commit `assets` and `message`. Stored for later.                                   |
+| `github`   | GitHub release `assets`. Stored for later.                                                 |
+
+- The file replaces the defaults as a whole: a key you leave out is empty, except `preset` and `types`.
+- Unknown keys and invalid values are errors.
+- Breaking changes are always major, and a detected revert is at least a patch. A `revert` rule has no effect.
+
+To create the file from a semantic-release config (`.releaserc` or `.releaserc.json`, in JSON form):
+
+```bash
+wbt release migrate
+```
+
+It writes `.wbt-release.yaml`, never overwrites, and lists every setting it could not map. Use `--output <path>` for another path, or `--output -` to print to stdout.
 
 ## Inspiration and acknowledgements
 

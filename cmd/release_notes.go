@@ -21,7 +21,8 @@ semantic-release's conventionalcommits preset: a version header with a compare
 link, breaking changes, then a section per commit type with commit and issue
 links. Prints nothing to stdout when the range triggers no release.
 
-The range is chosen as for "release next". Links point at the origin remote
+The range is chosen, and .wbt-release.yaml is read for the rules and sections,
+as for "release next". Links point at the origin remote
 unless --repo-url is given, and the date is that of the --to commit (UTC)
 unless --date is given.`,
 	Args:              cobra.NoArgs,
@@ -29,7 +30,10 @@ unless --date is given.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cmd.SilenceUsage = true
 		p := releaseNotesParams
-		cfg := release.DefaultConfig()
+		cfg, err := release.LoadConfig(p.Dir)
+		if err != nil {
+			return err
+		}
 		plan, err := release.PlanRange(cfg, p.Dir, p.From, p.To)
 		if err != nil {
 			return err

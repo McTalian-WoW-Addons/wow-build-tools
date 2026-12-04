@@ -32,6 +32,10 @@ the commits cannot be read.
 git, for callers that must not check out the pull request; <base> and <head> are
 then ignored.
 
+The allowed commit types and the release rules come from .wbt-release.yaml at the
+top of the git repository containing --repo-root. Without the file the shared
+addon rules apply.
+
 Put flags first and "--" before the arguments when the title is untrusted, so
 that a title starting with "-" is not read as a flag:
 
@@ -88,6 +92,6 @@ func writeJSON(out io.Writer, v any) error {
 func init() {
 	releaseCmd.AddCommand(releaseValidateCmd)
 	f := releaseValidateCmd.Flags()
-	f.StringVar(&releaseValidateParams.RepoRoot, "repo-root", "", "Repository to read commits from (default: current directory)")
+	f.StringVar(&releaseValidateParams.RepoRoot, "repo-root", "", "Repository to read commits and the release config from (default: current directory)")
 	f.StringVar(&releaseValidateParams.CommitsFile, "commits-file", "", "JSON array of commit messages to validate instead of the git history")
 }

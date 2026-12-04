@@ -9,6 +9,13 @@ set -euo pipefail
 bin=$1
 failed=0
 
+# The Node script reads the shared .releaserc.json, so wbt must use the shared
+# rules too, not this repository's .wbt-release.yaml. A clone with no checkout
+# has the history and no config file.
+history=$(mktemp -d)
+trap 'rm -rf "${history}"' EXIT
+git clone --quiet --no-checkout . "${history}/repo"
+
 # Titles with the "!" breaking marker are not compared: the Node script rejects
 # them, and accepting them is an intended change.
 
@@ -17,7 +24,7 @@ check() {
 	local node wbt
 	# Both exit non-zero for an invalid PR; the results are what is compared.
 	node=$(node .github/scripts/release-validate.mjs validate-pr "$@" | jq -S .) || true
-	wbt=$("${bin}" release validate-pr -- "$@" | jq -S .) || true
+	wbt=$("${bin}" release validate-pr --repo-root "${history}/repo" -- "$@" | jq -S .) || true
 	if [[ -n ${node} && ${node} == "${wbt}" ]]; then
 		echo "ok: $*"
 		return

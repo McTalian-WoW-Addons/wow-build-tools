@@ -10,6 +10,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+
+	"github.com/McTalian/wow-build-tools/internal/commitlint"
 )
 
 // Finding is a semantic-release setting that Config cannot express, or that
@@ -174,7 +176,10 @@ func parseReleaserc(data []byte) (Config, []Finding, error) {
 	if err := json.Unmarshal(data, &top); err != nil {
 		return Config{}, nil, fmt.Errorf("not a JSON object (YAML is not supported): %w", err)
 	}
-	r := &reader{cfg: Config{Source: SourceCommits, Preset: PresetConventionalCommits}, global: object{}}
+	// semantic-release has no list of allowed commit types, so Types keeps the
+	// default.
+	cfg := Config{Source: SourceCommits, Preset: PresetConventionalCommits, Types: commitlint.DefaultTypes()}
+	r := &reader{cfg: cfg, global: object{}}
 	for _, key := range []string{"preset", "presetConfig", "releaseRules"} {
 		if raw, ok := top.take(key); ok {
 			r.global[key] = raw

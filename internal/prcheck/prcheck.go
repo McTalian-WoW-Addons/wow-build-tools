@@ -52,19 +52,24 @@ type Result struct {
 }
 
 // Validate lints the title and commits of a pull request, for whichever ways of
-// merging are allowed, and picks its labels. It errors only when the commits
-// cannot be read.
+// merging are allowed, and picks its labels, following the release config of
+// RepoRoot. It errors only when that config is invalid or the commits cannot be
+// read.
 func Validate(opts Options) (Result, error) {
+	cfg, err := release.LoadConfig(opts.RepoRoot)
+	if err != nil {
+		return Result{}, err
+	}
 	var r Result
 	if opts.SquashAllowed {
-		r.checkTitle(opts.Title)
+		r.checkTitle(cfg, opts.Title)
 	}
 	if opts.RebaseAllowed {
 		messages, err := commitMessages(opts)
 		if err != nil {
 			return Result{}, err
 		}
-		r.checkCommits(messages)
+		r.checkCommits(cfg, messages)
 	}
 	r.Valid = r.SquashValid || r.RebaseValid
 	r.checkConsistency()
@@ -74,18 +79,18 @@ func Validate(opts Options) (Result, error) {
 
 // checkTitle validates the title. An empty one is rejected here, because the
 // linter exempts empty messages.
-func (r *Result) checkTitle(title string) {
-	r.SquashValid = strings.TrimSpace(title) != "" && lints(title)
+func (r *Result) checkTitle(cfg release.Config, title string) {
+	r.SquashValid = strings.TrimSpace(title) != "" && lints(cfg, title)
 	r.TitleType = titleTypePattern.FindString(title)
 	if r.TitleType == "" {
 		r.TitleType = "unknown"
 	}
-	r.TitleReleaseType = releaseType(title)
+	r.TitleReleaseType = releaseType(cfg, title)
 }
 
-func (r *Result) checkCommits(messages []string) {
-	r.RebaseValid = !slices.ContainsFunc(messages, func(m string) bool { return !lints(m) })
-	r.CommitReleaseType = releaseType(messages...)
+func (r *Result) checkCommits(cfg release.Config, messages []string) {
+	r.RebaseValid = !slices.ContainsFunc(messages, func(m string) bool { return !lints(cfg, m) })
+	r.CommitReleaseType = releaseType(cfg, messages...)
 }
 
 // checkConsistency compares the two ways of merging when both are open.
@@ -117,12 +122,12 @@ func (r *Result) labels() []string {
 	return nil
 }
 
-func lints(message string) bool {
-	return commitlint.Lint(message, commitlint.DefaultRules()).Valid()
+func lints(cfg release.Config, message string) bool {
+	return commitlint.Lint(message, commitlint.DefaultRules(cfg.Types...)).Valid()
 }
 
-func releaseType(messages ...string) string {
-	if bump := release.BumpFromMessages(release.DefaultConfig(), messages); bump != "" {
+func releaseType(cfg release.Config, messages ...string) string {
+	if bump := release.BumpFromMessages(cfg, messages); bump != "" {
 		return bump
 	}
 	return noRelease

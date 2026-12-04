@@ -6,6 +6,7 @@ relNotes:
   - .github/changed-files.yml
   - .github/workflows/wbt-pr.yml
 relValidate:
+  - .wbt-release.yaml
   - package.json
   - package-lock.json
   - .releaserc.json
@@ -38,6 +39,8 @@ consumerRelease:
   - .github/workflows/ci.yml
   - .github/workflows/wbt-pr.yml
 go:
+  - .releaserc
+  - .wbt-release.yaml
   - go.mod
   - go.sum
   - "**/*.go"

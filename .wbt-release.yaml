@@ -1,0 +1,37 @@
+source: commits
+preset: conventionalcommits
+rules:
+  feat: minor
+  fix: patch
+  perf: patch
+sections:
+  - type: feat
+    heading: ✨ Features
+  - type: fix
+    heading: 🪲 Bug Fixes
+  - type: perf
+    heading: ⚡ Performance
+branches:
+  - main
+git:
+  assets:
+    - dist/wow-build-tools
+  message: "chore(release): ${nextRelease.version} [skip ci]"
+github: {}
+types:
+  - build
+  - chore
+  - ci
+  - docs
+  - feat
+  - fix
+  - perf
+  - refactor
+  - revert
+  - style
+  - test
+  - locale
+  - toc
+
+# findings (1):
+# - .releaserc.json: ignored: semantic-release only reads .releaserc
