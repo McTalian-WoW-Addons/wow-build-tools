@@ -121,7 +121,12 @@ jobs:
 
       - name: Install dependencies (wbt)
         if: inputs.release-validator == 'node'
-        run: npm ci --prefix .wbt
+        # Volta picks Node from the working directory, not from --prefix.
+        run: |
+          NODE_VERSION="$(jq -er .volta.node .wbt/package.json)"
+          NPM_VERSION="$(jq -er .volta.npm .wbt/package.json)"
+          volta run --node "$NODE_VERSION" --npm "$NPM_VERSION" \
+            npm ci --prefix .wbt
 
       - name: Run release validation
         id: validate

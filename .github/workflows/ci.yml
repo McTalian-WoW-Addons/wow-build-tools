@@ -255,8 +255,15 @@ jobs:
         with:
           package-json-path: .wbt/package.json
 
+      # Volta picks Node from the working directory, not from --prefix, so the
+      # versions .wbt pins have to be passed to "volta run".
+      # tests/test-consumer-release.sh runs this step and "Run semantic-release".
       - name: Install dependencies
-        run: npm ci --prefix .wbt
+        run: |
+          NODE_VERSION="$(jq -er .volta.node .wbt/package.json)"
+          NPM_VERSION="$(jq -er .volta.npm .wbt/package.json)"
+          volta run --node "$NODE_VERSION" --npm "$NPM_VERSION" \
+            npm ci --prefix .wbt
 
       - name: Record the release shadow range
         id: shadow-base
@@ -273,7 +280,10 @@ jobs:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           cp .wbt/.releaserc.json .releaserc.json
-          npx --prefix .wbt semantic-release
+          NODE_VERSION="$(jq -er .volta.node .wbt/package.json)"
+          NPM_VERSION="$(jq -er .volta.npm .wbt/package.json)"
+          volta run --node "$NODE_VERSION" --npm "$NPM_VERSION" \
+            npx --prefix .wbt semantic-release
 
       - name: Release shadow run
         if: ${{ !cancelled() && inputs.release-shadow }}

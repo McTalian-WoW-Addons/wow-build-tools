@@ -31,6 +31,7 @@ jobs:
     outputs:
       relNotes_any_changed: ${{ steps.changed-files.outputs.relNotes_any_changed }}
       relValidate_any_changed: ${{ steps.changed-files.outputs.relValidate_any_changed }}
+      consumerRelease_any_changed: ${{ steps.changed-files.outputs.consumerRelease_any_changed }}
       go_any_changed: ${{ steps.changed-files.outputs.go_any_changed }}
       py_any_changed: ${{ steps.changed-files.outputs.py_any_changed }}
     steps:
@@ -124,6 +125,23 @@ jobs:
 
       - name: Compare wbt release validate-pr with the Node script
         run: .github/scripts/release-validate-parity.sh .local-dist/wow-build-tools
+
+  test-consumer-release:
+    name: Test Consumer Release
+    needs: changed-files
+    if: needs.changed-files.outputs.consumerRelease_any_changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: volta-cli/action@615a78f6c83e116339c53b94f3f82b4d6c0b7d18 # v5.0.0
+
+      - name: Run the release steps from a consumer repository layout
+        run: tests/test-consumer-release.sh
 
   test:
     name: Test Go Code
@@ -255,6 +273,7 @@ jobs:
         test-scripts,
         test-release-notes,
         test-release-validate,
+        test-consumer-release,
       ]
     steps:
       - name: Export needs results as JSON
