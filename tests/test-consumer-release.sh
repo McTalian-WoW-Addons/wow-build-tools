@@ -33,6 +33,7 @@ PY
 install=$(step_script "Install dependencies")
 release=$(step_script "Run semantic-release")
 publish=$(step_script "Run wbt release publish")
+check_inputs=$(step_script "Check inputs")
 
 # The dry run flags are appended to the last command of the release step.
 if [[ ${release} != *semantic-release ]]; then
@@ -40,10 +41,19 @@ if [[ ${release} != *semantic-release ]]; then
 	exit 1
 fi
 
-if [[ ${publish} != *'release publish' ]]; then
+# shellcheck disable=SC2016 # the step's text is matched, so nothing expands
+if [[ ${publish} != *'release publish "${args[@]}"' ]]; then
 	echo "the wbt release step must end with the publish command" >&2
 	exit 1
 fi
+
+# A dry run must never turn into a semantic-release release.
+if ENGINE=semantic-release DRY_RUN=true bash -e -c "${check_inputs}" >/dev/null; then
+	echo "release-dry-run was accepted with semantic-release" >&2
+	exit 1
+fi
+ENGINE=wbt DRY_RUN=true bash -e -c "${check_inputs}"
+ENGINE=semantic-release DRY_RUN=false bash -e -c "${check_inputs}"
 
 # Built outside the consumer, as the binary in .wbt/dist is.
 (cd "${wbt}" && go build -o "${tmp}/wow-build-tools" .)
@@ -93,7 +103,7 @@ if bash -e -c "${publish}" >"${tmp}/old.log" 2>&1 || ! grep -q "has no 'release 
 fi
 
 cp "${tmp}/wow-build-tools" .wbt/dist/wow-build-tools
-bash -e -c "${publish} --dry-run --repo-url https://github.com/example/consumer" |
+DRY_RUN=true bash -e -c "${publish} --repo-url https://github.com/example/consumer" |
 	tee "${tmp}/publish.log"
 
 if ! grep -q "would create the GitHub release: tag_name v1.0.0" "${tmp}/publish.log"; then

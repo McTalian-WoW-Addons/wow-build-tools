@@ -24,6 +24,9 @@
 #                        needs a wbt-ref whose binary has that command, and
 #                        follows the repository's .wbt-release.yaml, or the
 #                        shared rules without one.
+#   release-dry-run:     With release-engine "wbt", only print what would be
+#                        released and check push access (default false). Fails
+#                        the release job with "semantic-release".
 #   release-shadow:      Whether to run "wow-build-tools release next/notes" after
 #                        semantic-release and post the differences to the job
 #                        summary. Report-only: it never fails the job. Skipped
@@ -107,6 +110,11 @@ on:
         required: false
         type: string
         default: semantic-release
+      release-dry-run:
+        description: Only print what "release publish" would do and check push access. Needs release-engine wbt
+        required: false
+        type: boolean
+        default: false
       release-shadow:
         description: Whether to compare "wow-build-tools release" with semantic-release in the job summary (report-only, never fails the job; skipped when release-engine is wbt)
         required: false
@@ -242,9 +250,15 @@ jobs:
       - name: Check inputs
         env:
           ENGINE: ${{ inputs.release-engine }}
+          DRY_RUN: ${{ inputs.release-dry-run }}
         run: |
           if [[ "$ENGINE" != "semantic-release" && "$ENGINE" != "wbt" ]]; then
             echo "::error::release-engine must be 'semantic-release' or 'wbt', not '${ENGINE}'"
+            exit 1
+          fi
+          # Ignoring it would publish a release that was meant to be a rehearsal.
+          if [[ "$DRY_RUN" == "true" && "$ENGINE" != "wbt" ]]; then
+            echo "::error::release-dry-run needs release-engine: wbt"
             exit 1
           fi
 
@@ -313,13 +327,18 @@ jobs:
         if: ${{ inputs.release-engine == 'wbt' }}
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          DRY_RUN: ${{ inputs.release-dry-run }}
         run: |
           wbt=.wbt/dist/wow-build-tools
           if ! "$wbt" release publish --help 2>/dev/null | grep -- --dry-run >/dev/null; then
             echo "::error::the wow-build-tools binary at wbt-ref has no 'release publish'; use release-engine: semantic-release or a newer wbt-ref"
             exit 1
           fi
-          "$wbt" release publish
+          args=()
+          if [[ "$DRY_RUN" == "true" ]]; then
+            args+=(--dry-run)
+          fi
+          "$wbt" release publish "${args[@]}"
 
       # With wbt releasing, the comparison would be of wbt with itself.
       - name: Release shadow run skipped

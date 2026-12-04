@@ -73,12 +73,18 @@ func Publish(cfg Config, opts PublishOptions) error {
 	}
 	p.say("branch %s at %.7s", p.branch, p.head)
 	j, err := p.decide()
-	if err != nil || j == nil {
+	if err != nil {
 		return err
 	}
-	p.describe(*j)
+	if j != nil {
+		p.describe(*j)
+	}
+	// A dry run proves the credentials even when there is nothing to release.
 	if opts.DryRun {
 		return p.checkPush()
+	}
+	if j == nil {
+		return nil
 	}
 	return p.execute(*j)
 }

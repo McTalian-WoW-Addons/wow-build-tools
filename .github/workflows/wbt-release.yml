@@ -7,6 +7,11 @@ on:
         required: false
         type: string
         default: semantic-release
+      release-dry-run:
+        description: Only print what "release publish" would do and check push access. Needs release-engine wbt
+        required: false
+        type: boolean
+        default: false
     secrets:
       TOC_APP_CLIENT_ID:
         required: true
@@ -25,9 +30,15 @@ jobs:
       - name: Check inputs
         env:
           ENGINE: ${{ inputs.release-engine }}
+          DRY_RUN: ${{ inputs.release-dry-run }}
         run: |
           if [[ "$ENGINE" != "semantic-release" && "$ENGINE" != "wbt" ]]; then
             echo "::error::release-engine must be 'semantic-release' or 'wbt', not '${ENGINE}'"
+            exit 1
+          fi
+          # Ignoring it would publish a release that was meant to be a rehearsal.
+          if [[ "$DRY_RUN" == "true" && "$ENGINE" != "wbt" ]]; then
+            echo "::error::release-dry-run needs release-engine: wbt"
             exit 1
           fi
 
@@ -86,4 +97,10 @@ jobs:
         if: ${{ inputs.release-engine == 'wbt' }}
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: ./dist/wow-build-tools release publish
+          DRY_RUN: ${{ inputs.release-dry-run }}
+        run: |
+          args=()
+          if [[ "$DRY_RUN" == "true" ]]; then
+            args+=(--dry-run)
+          fi
+          ./dist/wow-build-tools release publish "${args[@]}"

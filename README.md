@@ -420,7 +420,7 @@ wbt release publish
 - `GITHUB_TOKEN` (or `GH_TOKEN`) creates the release and authenticates git over https. Use a GitHub App or personal token if `release: published` must trigger other workflows.
 - `github.assets`, prerelease and maintenance branches, and semantic-release's issue and pull request comments and labels are not supported.
 
-On the reusable `ci.yml` workflow, set `release-engine: wbt` to release this way instead of with semantic-release (the default). It needs a `wbt-ref` whose binary has `release publish`.
+On the reusable `ci.yml` workflow, set `release-engine: wbt` to release this way instead of with semantic-release (the default). It needs a `wbt-ref` whose binary has `release publish`. Add `release-dry-run: true` to rehearse: it prints the release and checks push access without publishing. With semantic-release that input fails the job.
 
 ## Release Config
 

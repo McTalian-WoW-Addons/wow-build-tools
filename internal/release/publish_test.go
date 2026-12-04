@@ -454,6 +454,21 @@ func TestPublishWithoutGitHub(t *testing.T) {
 	assert.Zero(t, r.gh.posts)
 }
 
+func TestPublishDryRunChecksPushWithNothingToRelease(t *testing.T) {
+	r := newPublishRepo(t)
+	r.mustPublish(DefaultConfig())
+
+	out, err := r.publish(DefaultConfig(), true)
+
+	require.NoError(t, err)
+	assert.Contains(t, out, "no release")
+	assert.Contains(t, out, "push access to origin: ok")
+
+	r.run("remote", "set-url", "--push", "origin", t.TempDir())
+	_, err = r.publish(DefaultConfig(), true)
+	assert.ErrorContains(t, err, "would not accept a push")
+}
+
 func TestPublishDryRunWithoutToken(t *testing.T) {
 	r := newPublishRepo(t)
 	var out bytes.Buffer
