@@ -29,6 +29,10 @@
 # wbt validates against .wbt-release.yaml as the base commit has it (the shared
 # rules when it has none), as release-checks.yml does.
 #
+# It does not check that the PR's .wbt-release.yaml loads ("release
+# check-config"): that would read PR content, and release-checks.yml already
+# does it on fork PRs under `pull_request`.
+#
 # Same-repo PRs are skipped; release-checks.yml labels those itself.
 
 name: Release Labels (fork PRs)
