@@ -176,6 +176,58 @@ func TestGitExternal_Checkout_DefaultBranchAfterCacheRefresh(t *testing.T) {
 	assert.Equal(t, newTip.Hash(), head.Hash(), "second checkout should use the fetched main tip")
 }
 
+// A plain external (no branch, tag or commit) follows the default branch. As
+// with an explicit branch, a refreshed cache must land on the fetched tip, not
+// on the local branch PlainClone created (#298).
+func TestGitExternal_Checkout_PlainExternalAfterCacheRefresh(t *testing.T) {
+	sourceDir, _ := createBranchFixture(t, "feat/other")
+
+	cacheDir := filepath.Join(t.TempDir(), "repo-cache")
+	log := logger.NewUnbufferedLogGroup("test")
+	checkout := func() {
+		t.Helper()
+		entry := &ExternalEntry{
+			URL:          sourceDir,
+			EType:        Git,
+			DestPath:     t.TempDir(),
+			LogGroup:     log,
+			RepoCacheDir: cacheDir,
+		}
+		gE, err := NewGitExternal(entry, true, time.Hour)
+		require.NoError(t, err)
+		require.NoError(t, gE.Checkout())
+	}
+
+	checkout()
+
+	// Push a new commit to main in the "remote".
+	cmd := exec.Command("git", "commit", "--allow-empty", "-m", "second main commit")
+	cmd.Dir = sourceDir
+	cmd.Env = append(os.Environ(),
+		"GIT_AUTHOR_NAME=test",
+		"GIT_AUTHOR_EMAIL=test@example.com",
+		"GIT_COMMITTER_NAME=test",
+		"GIT_COMMITTER_EMAIL=test@example.com",
+	)
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, "git commit: %s", out)
+	source, err := git.PlainOpen(sourceDir)
+	require.NoError(t, err)
+	newTip, err := source.Reference(plumbing.NewBranchReferenceName("main"), true)
+	require.NoError(t, err)
+
+	checkout()
+
+	repo, err := git.PlainOpen(cacheDir)
+	require.NoError(t, err)
+	head, err := repo.Head()
+	require.NoError(t, err)
+	assert.Equal(t, newTip.Hash(), head.Hash(), "second checkout should use the fetched default branch tip")
+	// HEAD must stay on the branch: the default branch is read from it, so a
+	// detached HEAD would break the next refresh.
+	assert.Equal(t, plumbing.NewBranchReferenceName("main"), head.Name())
+}
+
 func TestResolveBranchTip(t *testing.T) {
 	const branch = "feat/slash-branch"
 	sourceDir, featureHash := createBranchFixture(t, branch)

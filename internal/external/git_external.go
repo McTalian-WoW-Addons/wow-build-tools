@@ -208,6 +208,12 @@ func (gE *GitExternal) Checkout() error {
 		if defaultBranch == "" {
 			return fmt.Errorf("failed to determine default branch")
 		}
+		// Fetch only moves refs/remotes/origin/*, so move the local branch to
+		// the fetched tip before checking it out. Checking out the branch, not
+		// the hash, keeps HEAD symbolic so the next refresh still finds it.
+		if err = fastForwardLocalBranch(repo, defaultBranch); err != nil {
+			return fmt.Errorf("git checkout %s failed: %w", defaultBranch, err)
+		}
 		err = worktree.Checkout(&git.CheckoutOptions{
 			Branch: plumbing.ReferenceName(fmt.Sprintf("refs/heads/%s", defaultBranch)),
 			Create: false,
@@ -246,6 +252,17 @@ func resolveBranchTip(repo *git.Repository, branch string) (plumbing.Hash, error
 		}
 	}
 	return ref.Hash(), nil
+}
+
+// fastForwardLocalBranch points refs/heads/<branch> at the branch's tip as
+// resolveBranchTip finds it, so a checkout of the local branch picks up commits
+// that a fetch brought into refs/remotes/origin/<branch>.
+func fastForwardLocalBranch(repo *git.Repository, branch string) error {
+	tip, err := resolveBranchTip(repo, branch)
+	if err != nil {
+		return err
+	}
+	return repo.Storer.SetReference(plumbing.NewHashReference(plumbing.NewBranchReferenceName(branch), tip))
 }
 
 // getRepoCachePath returns the cache path for a specific repository.
