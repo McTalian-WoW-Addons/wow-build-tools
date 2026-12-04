@@ -415,7 +415,8 @@ wbt release publish
 
 - `--dry-run` prints the version, commit, push and release without changing anything. It checks push access, and GitHub's releases when a token is set.
 - Run it again after a failure: it finishes a release that is missing its tag or GitHub release, and never makes one twice. Re-running a failed workflow run works although the branch has moved to the release commit.
-- It refuses any branch but the configured release branch, a `HEAD` that is not that branch's tip, and changes to tracked files other than `git.assets`. Fetch tags first.
+- If the branch on `origin` has moved past `HEAD`, it releases nothing, prints a notice and succeeds; the next run releases the newer commits.
+- It refuses any branch but the configured release branch, a `HEAD` the branch on `origin` does not contain, and changes to tracked files other than `git.assets`. Fetch tags first.
 - A latest tag with no GitHub release, with newer commits after it, stops it: re-run the run that tagged it, or create the release by hand.
 - `GITHUB_TOKEN` (or `GH_TOKEN`) creates the release and authenticates git over https. Use a GitHub App or personal token if `release: published` must trigger other workflows.
 - `github.assets`, prerelease and maintenance branches, and semantic-release's issue and pull request comments and labels are not supported.

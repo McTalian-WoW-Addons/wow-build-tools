@@ -5,16 +5,17 @@ import (
 	"strings"
 )
 
-// decideBehind handles a HEAD that is no longer the tip of the release branch.
-// That is how a re-run of a failed release run looks, so the release that run
-// started is completed; anything else is refused.
+// decideBehind handles a HEAD that is not the tip of the release branch. When
+// the branch has moved past it, that is either a re-run of a failed release run,
+// whose release is completed, or a run overtaken by newer commits, which
+// releases nothing. A HEAD the branch does not contain is refused.
 func (p *publisher) decideBehind(tip string) (*job, error) {
 	if err := p.git.ensureCommit(p.branch, tip); err != nil {
 		return nil, err
 	}
 	refusal := fmt.Errorf("refusing to release: HEAD %.7s is not the tip of origin/%s (%.7s)", p.head, p.branch, tip)
 	if !p.git.isAncestor(p.head, tip) {
-		return nil, refusal
+		return nil, fmt.Errorf("%w, and the branch does not contain it", refusal)
 	}
 	child, err := p.git.firstChild(p.head, tip)
 	if err != nil {
@@ -28,9 +29,74 @@ func (p *publisher) decideBehind(tip string) (*job, error) {
 		j = p.taggedRelease(p.head, child)
 	}
 	if j == nil {
-		return nil, refusal
+		return nil, p.moved(tip)
 	}
 	return p.finishBehind(j, tip, refusal)
+}
+
+// moved reports that the branch has moved past HEAD, so this run releases
+// nothing. A tagged release that is still missing from GitHub is an error all
+// the same: it must not pass unnoticed.
+func (p *publisher) moved(tip string) error {
+	if err := p.checkUnfinished(tip); err != nil {
+		return err
+	}
+	message := fmt.Sprintf("nothing released: origin/%s (%.7s) has moved past HEAD (%.7s); the next run releases the newer commits", p.branch, tip, p.head)
+	p.say("%s", message)
+	if p.opts.Actions {
+		p.say("::notice::%s", message)
+	}
+	return nil
+}
+
+// checkUnfinished fails when the latest release tagged on the branch has no
+// GitHub release.
+func (p *publisher) checkUnfinished(tip string) error {
+	tag := p.latestOriginTag(tip)
+	if tag == "" || p.opts.Host == nil {
+		return nil
+	}
+	j := &job{tag: tag}
+	if err := p.lookUpRelease(j); err != nil || !j.createRelease {
+		return err
+	}
+	return fmt.Errorf("tag %s on %s has no GitHub release and this run cannot finish it; re-run the release run that tagged it, or create the release on GitHub", tag, p.branch)
+}
+
+// latestOriginTag returns the highest version tag that origin has on the
+// history of commit, or "". This clone may not have the newest tags.
+func (p *publisher) latestOriginTag(commit string) string {
+	var tag string
+	var best Version
+	for name, hash := range p.remote.tags {
+		v, err := ParseVersion(name)
+		if err == nil && (tag == "" || best.less(v)) && p.git.isAncestor(hash, commit) {
+			tag, best = name, v
+		}
+	}
+	return tag
+}
+
+// afterRejectedPush turns the failure to push a release commit into the "moved"
+// outcome when the branch gained commits during the run. The push is atomic, so
+// nothing was released.
+func (p *publisher) afterRejectedPush(j job, pushErr error) error {
+	if len(j.files) == 0 {
+		return pushErr
+	}
+	remote, err := p.git.remoteState()
+	if err != nil {
+		return pushErr
+	}
+	tip := remote.branches[p.branch]
+	if tip == "" || tip == p.head || remote.tags[j.tag] != "" {
+		return pushErr
+	}
+	if p.git.ensureCommit(p.branch, tip) != nil || !p.git.isAncestor(p.head, tip) {
+		return pushErr
+	}
+	p.remote = remote
+	return p.moved(tip)
 }
 
 // taggedRelease returns the release already tagged on head, or on the release
@@ -53,14 +119,10 @@ func (p *publisher) finishBehind(j *job, tip string, refusal error) (*job, error
 	}
 	if !j.pushTag && !j.createRelease {
 		p.sayNothingLeft(j.tag)
-		return nil, nil
+		return nil, p.moved(tip)
 	}
 	// A re-run of an old run must not publish behind a newer release.
-	latest, _, err := latestMergedTag(p.git.dir, tip)
-	if err != nil {
-		return nil, err
-	}
-	if isNewer(latest, j.version) {
+	if latest := p.latestOriginTag(tip); isNewer(latest, j.version) {
 		return nil, fmt.Errorf("%w; release %s is unfinished but %s is newer, so finish it by hand", refusal, j.tag, latest)
 	}
 	p.say("HEAD is behind origin/%s; finishing the unfinished release %s", p.branch, j.tag)

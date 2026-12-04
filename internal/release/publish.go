@@ -31,7 +31,9 @@ type PublishOptions struct {
 	Date string
 	// DryRun describes the release without changing anything.
 	DryRun bool
-	Out    io.Writer
+	// Actions adds GitHub Actions annotations to Out.
+	Actions bool
+	Out     io.Writer
 }
 
 type publisher struct {
@@ -62,7 +64,9 @@ type job struct {
 // Publish releases the commits on the checked-out release branch that follow
 // the latest version tag: it records them in a release commit when the config
 // asks for one, tags it, and creates the GitHub release. Work an earlier run
-// left unfinished is completed instead, and nothing is ever made twice.
+// left unfinished is completed instead, and nothing is ever made twice. When
+// the branch has moved past HEAD, a newer run's commits, nothing is released
+// and that is not an error.
 func Publish(cfg Config, opts PublishOptions) error {
 	p, err := newPublisher(cfg, opts)
 	if err != nil {
@@ -217,13 +221,18 @@ func (p *publisher) checkClean() error {
 }
 
 // checkTags makes sure the local version tags, which versions are computed
-// from, are the ones origin has.
+// from, are the ones origin has. Once the branch has moved past HEAD, another
+// run may have tagged commits that HEAD does not contain; those may be missing.
 func (p *publisher) checkTags() error {
 	local, err := p.git.localVersionTags()
 	if err != nil {
 		return err
 	}
+	moved := p.remote.branches[p.branch] != p.head
 	for tag, commit := range p.remote.tags {
+		if moved && local[tag] == "" && !p.git.isAncestor(commit, p.head) {
+			continue
+		}
 		if local[tag] != commit {
 			return fmt.Errorf("tag %s differs between origin and this clone; run: git fetch --tags --force origin", tag)
 		}
@@ -437,7 +446,7 @@ func (p *publisher) checkPush() error {
 func (p *publisher) execute(j job) error {
 	if j.pushTag {
 		if err := p.push(&j); err != nil {
-			return err
+			return p.afterRejectedPush(j, err)
 		}
 	}
 	if j.createRelease {

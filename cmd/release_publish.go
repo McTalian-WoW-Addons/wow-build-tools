@@ -35,10 +35,13 @@ Steps, in order:
 Run it again after a failure: it finishes a release that has a commit but no
 tag, or a tag but no GitHub release, and never makes any of them twice.
 
+When the branch on origin has moved past HEAD it releases nothing, says so (as
+a notice in GitHub Actions) and succeeds, leaving the newer commits to the next
+run. A re-run of a failed run still finishes its release.
+
 It refuses to run from a branch other than the configured release branch, from
-a HEAD that is not that branch's tip on origin (a re-run of a failed run may
-still finish its release), or with changes to tracked files other than the git
-assets. github.assets is not supported yet.
+a HEAD that the branch on origin does not contain, or with changes to tracked
+files other than the git assets. github.assets is not supported yet.
 
 GITHUB_TOKEN (or GH_TOKEN) creates the release and, for an https origin,
 authenticates git. GITHUB_API_URL overrides the API address. A dry run works
@@ -63,10 +66,11 @@ without a token but cannot then check GitHub's releases.`,
 
 func publishOptions(p releasePublishArgs) (opts release.PublishOptions, err error) {
 	opts = release.PublishOptions{
-		Dir:    p.Dir,
-		Token:  cmp.Or(os.Getenv("GITHUB_TOKEN"), os.Getenv("GH_TOKEN")),
-		Date:   time.Now().UTC().Format(time.DateOnly),
-		DryRun: p.DryRun,
+		Dir:     p.Dir,
+		Token:   cmp.Or(os.Getenv("GITHUB_TOKEN"), os.Getenv("GH_TOKEN")),
+		Date:    time.Now().UTC().Format(time.DateOnly),
+		DryRun:  p.DryRun,
+		Actions: github.IsGitHubAction(),
 	}
 	if p.RepoURL != "" {
 		opts.Repo, err = release.ParseRepo(p.RepoURL)

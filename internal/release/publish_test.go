@@ -26,6 +26,9 @@ type fakeGitHub struct {
 	// lose creates the release but answers with an error.
 	lose  bool
 	posts int
+	// onLookup runs once, when the release of this tag is first asked for.
+	lookupTag string
+	onLookup  func()
 }
 
 func (f *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -42,6 +45,10 @@ func (f *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(f.releases)
 	default:
 		tag := strings.TrimPrefix(path, "/tags/")
+		if tag == f.lookupTag && f.onLookup != nil {
+			f.onLookup()
+			f.onLookup = nil
+		}
 		for _, rel := range f.releases {
 			if rel.TagName == tag && !rel.Draft {
 				_ = json.NewEncoder(w).Encode(rel)
@@ -306,19 +313,112 @@ func TestPublishResumeDryRun(t *testing.T) {
 	assert.Zero(t, r.gh.posts)
 }
 
-func TestPublishBehindFetchesTheTip(t *testing.T) {
-	r := newPublishRepo(t)
-	head := r.run("rev-parse", "HEAD")
-	other := testGit{t: t, dir: t.TempDir()}
+// elsewhere is another clone of the origin, as a concurrent run has.
+func (r publishRepo) elsewhere() publishRepo {
+	r.t.Helper()
+	other := testGit{t: r.t, dir: r.t.TempDir()}
 	other.run("clone", "-q", r.origin.dir, ".")
-	other.commit("fix: elsewhere")
-	other.run("push", "-q", "origin", "main")
+	other.run("config", "core.hooksPath", "/dev/null")
+	r.testGit = other
+	return r
+}
 
-	_, err := r.publish(DefaultConfig(), false)
+const movedNotice = "::notice::nothing released: origin/main"
 
-	require.ErrorContains(t, err, "is not the tip")
-	assert.Equal(t, head, r.run("rev-parse", "HEAD"))
-	assert.Equal(t, head, r.run("rev-parse", "origin/main"))
+func (r publishRepo) publishInActions(cfg Config, dryRun bool) (string, error) {
+	var out bytes.Buffer
+	err := Publish(cfg, PublishOptions{
+		Dir: r.dir, Repo: Repo{Host: "https://github.com", Owner: "o", Name: "r"},
+		Host: r.api, Date: "2026-05-06", DryRun: dryRun, Actions: true, Out: &out,
+	})
+	return out.String(), err
+}
+
+func TestPublishBranchMoved(t *testing.T) {
+	cases := map[string]func(other publishRepo){
+		"new commit": func(other publishRepo) {
+			other.commit("fix: elsewhere")
+			other.run("push", "-q", "origin", "main")
+		},
+		// The tag of the other run's release is not in this clone.
+		"released elsewhere": func(other publishRepo) {
+			other.commit("fix: elsewhere")
+			other.run("push", "-q", "origin", "main")
+			other.mustPublish(DefaultConfig())
+		},
+	}
+	for name, move := range cases {
+		for _, dryRun := range []bool{false, true} {
+			t.Run(name, func(t *testing.T) {
+				r := newPublishRepo(t)
+				head := r.run("rev-parse", "HEAD")
+				move(r.elsewhere())
+				r.write("dist/bin", "two")
+				before, posts := r.refs(), r.gh.posts
+
+				out, err := r.publishInActions(withAssets(), dryRun)
+
+				require.NoError(t, err, out)
+				assert.Contains(t, out, movedNotice)
+				assert.Equal(t, before, r.refs())
+				assert.Equal(t, posts, r.gh.posts)
+				assert.Equal(t, head, r.run("rev-parse", "HEAD"))
+
+				out, err = r.publish(withAssets(), dryRun)
+				require.NoError(t, err, out)
+				assert.Contains(t, out, "has moved past HEAD")
+				assert.NotContains(t, out, "::notice::")
+			})
+		}
+	}
+}
+
+func TestPublishBranchMovesBeforeThePush(t *testing.T) {
+	r := newPublishRepo(t)
+	other := r.elsewhere()
+	r.write("dist/bin", "two")
+	local := r.run("for-each-ref", "refs/heads", "refs/tags")
+	r.gh.lookupTag = "v1.1.0"
+	r.gh.onLookup = func() {
+		other.commit("fix: meanwhile")
+		other.run("push", "-q", "origin", "main")
+	}
+
+	out, err := r.publishInActions(withAssets(), false)
+
+	require.NoError(t, err, out)
+	assert.Contains(t, out, movedNotice)
+	assert.NotContains(t, r.refs(), "v1.1.0")
+	assert.Equal(t, local, r.run("for-each-ref", "refs/heads", "refs/tags"))
+	assert.Zero(t, r.gh.posts)
+}
+
+// TestPublishBranchMovedWithUnfinishedRelease checks that a release missing
+// from GitHub is not passed over when this run cannot finish it.
+func TestPublishBranchMovedWithUnfinishedRelease(t *testing.T) {
+	for name, releaseHead := range map[string]bool{"HEAD unreleased": false, "HEAD released": true} {
+		t.Run(name, func(t *testing.T) {
+			r := newPublishRepo(t)
+			if releaseHead {
+				r.mustPublish(DefaultConfig())
+			}
+			other := r.elsewhere()
+			other.commit("chore: filler")
+			other.commit("fix: elsewhere")
+			other.run("push", "-q", "origin", "main")
+			r.gh.fail = http.StatusInternalServerError
+			_, err := other.publish(DefaultConfig(), false)
+			require.Error(t, err)
+			r.gh.fail = 0
+			posts := r.gh.posts
+
+			out, err := r.publishInActions(DefaultConfig(), false)
+
+			require.ErrorContains(t, err, "has no GitHub release and this run cannot finish it", out)
+			assert.NotContains(t, out, movedNotice)
+			assert.Equal(t, posts, r.gh.posts)
+		})
+	}
 }
 
 func TestPublishLeavesLaterCommitsForTheNextRun(t *testing.T) {
@@ -393,11 +493,12 @@ func TestPublishRefuses(t *testing.T) {
 		"detached":        {func(r publishRepo) { r.run("checkout", "-q", "--detach") }, "detached HEAD"},
 		"dirty":           {func(r publishRepo) { r.write(".gitignore", "changed\n") }, "dirty working tree"},
 		"unpushed commit": {func(r publishRepo) { r.commit("fix: local") }, "is not the tip"},
-		"behind": {func(r publishRepo) {
+		"diverged": {func(r publishRepo) {
 			r.commit("fix: remote")
 			r.run("push", "-q", "origin", "main")
 			r.run("reset", "-q", "--hard", "HEAD^")
-		}, "is not the tip"},
+			r.commit("fix: local")
+		}, "the branch does not contain it"},
 		"local tag":  {func(r publishRepo) { r.run("tag", "v5.0.0") }, "exists only in this clone"},
 		"remote tag": {func(r publishRepo) { r.run("tag", "-d", "v1.0.0") }, "differs between origin and this clone"},
 		"tag taken": {func(r publishRepo) {
