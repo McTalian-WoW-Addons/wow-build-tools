@@ -21,6 +21,8 @@ type Zipper struct {
 	topDir          string
 	logGroup        *logger.LogGroup
 	unixLineEndings bool
+	// roots are the folders stored in the zip. Defaults to pkgDir alone.
+	roots []string
 }
 
 func (z *Zipper) Complete() {
@@ -65,8 +67,7 @@ func (z *Zipper) ZipFiles(outputPath string, noLibArgs ...[]string) (err error) 
 	zipWriter := zip.NewWriter(zipFile)
 	defer func() { _ = zipWriter.Close() }()
 
-	// Walk the source directory
-	err = filepath.Walk(srcPath, func(path string, info os.FileInfo, e error) error {
+	addPath := func(path string, info os.FileInfo, e error) error {
 		if e != nil {
 			return e
 		}
@@ -176,9 +177,28 @@ func (z *Zipper) ZipFiles(outputPath string, noLibArgs ...[]string) (err error) 
 		// Copy the file content into the zip writer
 		_, e = io.Copy(writer, file)
 		return e
-	})
+	}
+
+	// Walk the source directories
+	err = walkRoots(z.zipRoots(), addPath)
 
 	return
+}
+
+func (z *Zipper) zipRoots() []string {
+	if z.roots == nil {
+		return []string{z.pkgDir}
+	}
+	return z.roots
+}
+
+func walkRoots(roots []string, fn filepath.WalkFunc) error {
+	for _, root := range roots {
+		if err := filepath.Walk(root, fn); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func NewZipper(pkgDir string, releaseDir string, topDir string, unixLineEndings bool) *Zipper {
@@ -202,6 +222,8 @@ type createZipsArgs struct {
 	unixLineEndings  bool
 	pkgMeta          *pkg.PkgMeta
 	injector         *injector.Injector
+	// moves is nil unless the pkgmeta has `move-folders`.
+	moves *pkg.MoveResult
 }
 
 func createZips(args createZipsArgs) (err error) {
@@ -229,6 +251,9 @@ func createZips(args createZipsArgs) (err error) {
 	zipErrChan := make(chan error, zipsToCreate)
 
 	z := NewZipper(packageDir, releaseDir, topDir, unixLineEndings)
+	if args.moves != nil {
+		z.roots = args.moves.ZipRoots()
+	}
 	zipWGroup.Add(1)
 	go func() {
 		defer zipWGroup.Done()
@@ -237,12 +262,13 @@ func createZips(args createZipsArgs) (err error) {
 	}()
 
 	if isNoLib {
-		dirsToExclude := pkgMeta.GetNoLibDirs(packageDir)
+		dirsToExclude := remapMoved(args.moves, pkgMeta.GetNoLibDirs(packageDir))
+		noLibStripFiles := remapMoved(args.moves, i.NoLibStripFiles)
 		zipWGroup.Add(1)
 		go func() {
 			defer zipWGroup.Done()
 			zipPath := noLibZipFilePath
-			zipErrChan <- z.ZipFiles(zipPath, dirsToExclude, i.NoLibStripFiles)
+			zipErrChan <- z.ZipFiles(zipPath, dirsToExclude, noLibStripFiles)
 		}()
 	}
 

@@ -31,6 +31,9 @@ type populateTokensArgs struct {
 	vR                repo.VcsRepo
 	packageDir        string
 	unixLineEndings   bool
+	// beforeFlavors, if set, runs once the build type is known and before the
+	// game flavors are read, so that it can register more game versions.
+	beforeFlavors func(tokens.BuildTypeTokenMap) error
 }
 
 func populateTokens(args populateTokensArgs) (result populateTokensResult, err error) {
@@ -139,6 +142,11 @@ func populateTokens(args populateTokensArgs) (result populateTokensResult, err e
 		}
 	}
 	l.Verbose("Release Type: %s", releaseType)
+	if args.beforeFlavors != nil {
+		if err = args.beforeFlavors(bTTM); err != nil {
+			return
+		}
+	}
 	flavors := toc.GetGameFlavors()
 	if len(flavors) == 1 {
 		switch flavors[0] {
@@ -187,18 +195,22 @@ func populateTokens(args populateTokensArgs) (result populateTokensResult, err e
 	return
 }
 
+// activeBuildTypes maps the `ignore-unless` build types to this build.
+func activeBuildTypes(bTTM tokens.BuildTypeTokenMap) map[string]bool {
+	return map[string]bool{
+		"alpha": bTTM[tokens.Alpha],
+		"beta":  bTTM[tokens.Beta],
+		"debug": bTTM[tokens.Debug],
+	}
+}
+
 // applyIgnoreUnless removes the pkgmeta `ignore-unless` paths for build types
 // that are not active in this build and logs what it removed.
 func applyIgnoreUnless(packageDir string, pkgMeta *pkg.PkgMeta, bTTM tokens.BuildTypeTokenMap) error {
 	if len(pkgMeta.IgnoreUnless) == 0 {
 		return nil
 	}
-	active := map[string]bool{
-		"alpha": bTTM[tokens.Alpha],
-		"beta":  bTTM[tokens.Beta],
-		"debug": bTTM[tokens.Debug],
-	}
-	results, err := pkg.ApplyIgnoreUnless(packageDir, pkgMeta.IgnoreUnless, active)
+	results, err := pkg.ApplyIgnoreUnless(packageDir, pkgMeta.IgnoreUnless, activeBuildTypes(bTTM))
 	if err != nil {
 		return err
 	}

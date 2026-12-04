@@ -120,6 +120,13 @@ type GameInterfaces map[GameFlavor][]int
 var gameVersions GameVersions = make(GameVersions)
 var gameInterfaces GameInterfaces = make(GameInterfaces)
 
+// ResetGameVersions forgets every registered game version and interface, which
+// otherwise accumulate for the life of the process.
+func ResetGameVersions() {
+	gameVersions = make(GameVersions)
+	gameInterfaces = make(GameInterfaces)
+}
+
 func AddGameInterface(flavor GameFlavor, version int) {
 	gameInterfaces[flavor] = append(gameInterfaces[flavor], version)
 }

@@ -116,7 +116,7 @@ func Build(args *BuildArgs) (err error) {
 		return
 	}
 
-	projectName, tocFiles, err := getTocFiles(topDir)
+	projectName, tocFiles, err := getProjectTocFiles(topDir, args.PkgmetaFile)
 	if err != nil {
 		err = fmt.Errorf("TOC error: %v", err)
 		return
@@ -135,6 +135,11 @@ func Build(args *BuildArgs) (err error) {
 		return
 	}
 
+	movePlan, err := planMoveFolders(projectName, topDir, args.ReleaseDir, pkgMeta)
+	if err != nil {
+		return
+	}
+
 	packageDir, err := initializePkgDir(topDir, args, projectName, pkgMeta, vR)
 	if err != nil {
 		return
@@ -144,6 +149,9 @@ func Build(args *BuildArgs) (err error) {
 	populateTokensArgs.vR = vR
 	populateTokensArgs.packageDir = packageDir
 	populateTokensArgs.unixLineEndings = args.UnixLineEndings
+	populateTokensArgs.beforeFlavors = func(bTTM tokens.BuildTypeTokenMap) error {
+		return registerMovedAddons(movePlan, topDir, pkgMeta.IgnoreUnless, bTTM)
+	}
 	tokensResult, err := populateTokens(populateTokensArgs)
 	if err != nil {
 		return
@@ -186,6 +194,11 @@ func Build(args *BuildArgs) (err error) {
 		return
 	}
 
+	moves, err := applyMoveFolders(movePlan, args, pkgMeta, bTTM, cl)
+	if err != nil {
+		return
+	}
+
 	isNoLib := (args.CreateNoLib || pkgMeta.EnableNoLibCreation) && !args.WatchMode
 	if isNoLib && !templateTokens.HasNoLib {
 		l.Warn("Provided file and/or label template did not contain %s, but no-lib package requested. Skipping no-lib package since the zip name will not be unique.", tokens.NoLibFlag.NormalizeTemplateToken())
@@ -211,6 +224,7 @@ func Build(args *BuildArgs) (err error) {
 			unixLineEndings:  args.UnixLineEndings,
 			pkgMeta:          pkgMeta,
 			injector:         i,
+			moves:            moves,
 		}
 		err = createZips(createZipsArgs)
 		if err != nil {
