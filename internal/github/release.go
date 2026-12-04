@@ -18,16 +18,19 @@ var GetReleaseParams = &GetReleaseArgs{}
 
 type GitHubRelease struct {
 	GitHubReleasePayload
-	Id   int `json:"id"`
-	Slug string
+	Id      int    `json:"id"`
+	HtmlUrl string `json:"html_url,omitempty"`
+	Slug    string
 }
 
 type GitHubReleasePayload struct {
-	TagName    string `json:"tag_name"`
-	Name       string `json:"name"`
-	Body       string `json:"body"`
-	Draft      bool   `json:"draft"`
-	Prerelease bool   `json:"prerelease"`
+	TagName string `json:"tag_name"`
+	// TargetCommitish only matters when the tag does not exist yet.
+	TargetCommitish string `json:"target_commitish,omitempty"`
+	Name            string `json:"name"`
+	Body            string `json:"body"`
+	Draft           bool   `json:"draft"`
+	Prerelease      bool   `json:"prerelease"`
 }
 
 func (r *GitHubRelease) UploadAsset(fileName string, filePath string, logGroup *logger.LogGroup) error {

@@ -1,7 +1,7 @@
-# Reusable workflow: CI pipeline (tests, i18n, boot-sim, semantic-release)
+# Reusable workflow: CI pipeline (tests, i18n, boot-sim, release)
 #
 # Triggered on push to main/release branches. Runs Lua tests, optional i18n
-# translation checks, an optional boot-order smoke test, and semantic-release.
+# translation checks, an optional boot-order smoke test, and a release.
 #
 # Inputs:
 #   addon-name:          Addon directory name (e.g., Endeavoring, RPGLootFeed)
@@ -19,9 +19,15 @@
 #   locale-xml:          XML file listing locale scripts (default: index.xml)
 #   boot-sim-enabled:    Whether to run the boot-order smoke test (see boot-sim.yml)
 #   boot-sim-mocks:      Optional path to a Lua mocks file for boot-sim
+#   release-engine:      What releases: "semantic-release" (default) or "wbt"
+#                        ("wow-build-tools release publish", without Node). "wbt"
+#                        needs a wbt-ref whose binary has that command, and
+#                        follows the repository's .wbt-release.yaml, or the
+#                        shared rules without one.
 #   release-shadow:      Whether to run "wow-build-tools release next/notes" after
 #                        semantic-release and post the differences to the job
-#                        summary. Report-only: it never fails the job.
+#                        summary. Report-only: it never fails the job. Skipped
+#                        when release-engine is "wbt".
 #   externals-cache-ttl: How long a cached svn/git external checkout is considered
 #                        fresh (Go duration, e.g. 168h), passed to boot-sim.
 #                        Defaults to 168h rather than wow-build-tools' own 24h
@@ -36,7 +42,7 @@
 #     previous messages are deleted/reposted whenever the missing keys change.
 #
 # Requires secrets (via `secrets: inherit`):
-#   - TOC_APP_CLIENT_ID / TOC_APP_PRIVATE_KEY (org-level GitHub App) for semantic-release
+#   - TOC_APP_CLIENT_ID / TOC_APP_PRIVATE_KEY (org-level GitHub App) for the release
 
 name: CI
 
@@ -96,8 +102,13 @@ on:
         required: false
         type: string
         default: ""
+      release-engine:
+        description: 'What releases: "semantic-release" or "wbt" (wow-build-tools release publish; needs a wbt-ref whose binary has it)'
+        required: false
+        type: string
+        default: semantic-release
       release-shadow:
-        description: Whether to compare "wow-build-tools release" with semantic-release in the job summary (report-only, never fails the job)
+        description: Whether to compare "wow-build-tools release" with semantic-release in the job summary (report-only, never fails the job; skipped when release-engine is wbt)
         required: false
         type: boolean
         default: false
@@ -228,6 +239,15 @@ jobs:
       pull-requests: write
       issues: write
     steps:
+      - name: Check inputs
+        env:
+          ENGINE: ${{ inputs.release-engine }}
+        run: |
+          if [[ "$ENGINE" != "semantic-release" && "$ENGINE" != "wbt" ]]; then
+            echo "::error::release-engine must be 'semantic-release' or 'wbt', not '${ENGINE}'"
+            exit 1
+          fi
+
       - name: Create GitHub App token
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -251,6 +271,7 @@ jobs:
           path: .wbt
 
       - name: Set up Node.js
+        if: ${{ inputs.release-engine == 'semantic-release' }}
         uses: volta-cli/action@615a78f6c83e116339c53b94f3f82b4d6c0b7d18 # v5.0.0
         with:
           package-json-path: .wbt/package.json
@@ -259,6 +280,7 @@ jobs:
       # versions .wbt pins have to be passed to "volta run".
       # tests/test-consumer-release.sh runs this step and "Run semantic-release".
       - name: Install dependencies
+        if: ${{ inputs.release-engine == 'semantic-release' }}
         run: |
           NODE_VERSION="$(jq -er .volta.node .wbt/package.json)"
           NPM_VERSION="$(jq -er .volta.npm .wbt/package.json)"
@@ -267,7 +289,7 @@ jobs:
 
       - name: Record the release shadow range
         id: shadow-base
-        if: ${{ inputs.release-shadow }}
+        if: ${{ inputs.release-shadow && inputs.release-engine == 'semantic-release' }}
         continue-on-error: true
         run: |
           if [ -f .wbt/.github/scripts/release-next-shadow.sh ]; then
@@ -276,6 +298,7 @@ jobs:
 
       - name: Run semantic-release
         id: semantic-release
+        if: ${{ inputs.release-engine == 'semantic-release' }}
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
@@ -285,8 +308,26 @@ jobs:
           volta run --node "$NODE_VERSION" --npm "$NPM_VERSION" \
             npx --prefix .wbt semantic-release
 
+      # tests/test-consumer-release.sh runs this step too.
+      - name: Run wbt release publish
+        if: ${{ inputs.release-engine == 'wbt' }}
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          wbt=.wbt/dist/wow-build-tools
+          if ! "$wbt" release publish --help 2>/dev/null | grep -- --dry-run >/dev/null; then
+            echo "::error::the wow-build-tools binary at wbt-ref has no 'release publish'; use release-engine: semantic-release or a newer wbt-ref"
+            exit 1
+          fi
+          "$wbt" release publish
+
+      # With wbt releasing, the comparison would be of wbt with itself.
+      - name: Release shadow run skipped
+        if: ${{ inputs.release-shadow && inputs.release-engine == 'wbt' }}
+        run: echo "::notice::release shadow run skipped because release-engine is wbt"
+
       - name: Release shadow run
-        if: ${{ !cancelled() && inputs.release-shadow }}
+        if: ${{ !cancelled() && inputs.release-shadow && inputs.release-engine == 'semantic-release' }}
         continue-on-error: true
         timeout-minutes: 5
         env:

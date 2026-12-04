@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Runs the install and semantic-release steps of ci.yml's release job the way a
-# consuming repository does: WBT checked out in .wbt/ under a root that pins a
-# different Node version. semantic-release runs as a dry run against a throwaway
-# local repository, so nothing is published.
+# Runs the release steps of ci.yml's release job the way a consuming repository
+# does: WBT checked out in .wbt/ under a root that pins a different Node version.
+# Both release engines run as dry runs against a throwaway local repository, so
+# nothing is published.
 #
-# Needs volta, jq, git and python3 with PyYAML.
+# Needs volta, jq, git, go and python3 with PyYAML.
 set -euo pipefail
 
 # A Node version older than semantic-release accepts, so the run fails if a step
@@ -32,12 +32,21 @@ PY
 
 install=$(step_script "Install dependencies")
 release=$(step_script "Run semantic-release")
+publish=$(step_script "Run wbt release publish")
 
 # The dry run flags are appended to the last command of the release step.
 if [[ ${release} != *semantic-release ]]; then
 	echo "the release step must end with the semantic-release command" >&2
 	exit 1
 fi
+
+if [[ ${publish} != *'release publish' ]]; then
+	echo "the wbt release step must end with the publish command" >&2
+	exit 1
+fi
+
+# Built outside the consumer, as the binary in .wbt/dist is.
+(cd "${wbt}" && go build -o "${tmp}/wow-build-tools" .)
 
 # Keep semantic-release from reading the branch and repository of this CI run.
 for name in $(compgen -e); do
@@ -71,6 +80,29 @@ bash -e -c "${release} --dry-run --no-ci --repository-url 'file://${tmp}/origin.
 
 if ! grep -q "Release note for version 1.0.0" "${tmp}/release.log"; then
 	echo "semantic-release did not reach the release notes" >&2
+	exit 1
+fi
+# A binary without "release publish" must fail the step with an explanation.
+mkdir -p .wbt/dist
+printf '#!/bin/sh\necho "Compute and validate releases"\n' >.wbt/dist/wow-build-tools
+chmod +x .wbt/dist/wow-build-tools
+if bash -e -c "${publish}" >"${tmp}/old.log" 2>&1 || ! grep -q "has no 'release publish'" "${tmp}/old.log"; then
+	cat "${tmp}/old.log" >&2
+	echo "the wbt release step did not reject a binary without release publish" >&2
+	exit 1
+fi
+
+cp "${tmp}/wow-build-tools" .wbt/dist/wow-build-tools
+bash -e -c "${publish} --dry-run --repo-url https://github.com/example/consumer" |
+	tee "${tmp}/publish.log"
+
+if ! grep -q "would create the GitHub release: tag_name v1.0.0" "${tmp}/publish.log"; then
+	echo "release publish did not reach the GitHub release" >&2
+	exit 1
+fi
+pushed=$(git ls-remote --tags origin)
+if [[ -n ${pushed} ]]; then
+	echo "a dry run pushed a tag" >&2
 	exit 1
 fi
 echo "consumer release steps passed"

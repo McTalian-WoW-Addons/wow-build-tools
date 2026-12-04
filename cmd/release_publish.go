@@ -1,0 +1,95 @@
+package cmd
+
+import (
+	"cmp"
+	"fmt"
+	"os"
+	"time"
+
+	"github.com/McTalian/wow-build-tools/internal/github"
+	"github.com/McTalian/wow-build-tools/internal/release"
+	"github.com/spf13/cobra"
+)
+
+type releasePublishArgs struct {
+	Dir     string
+	RepoURL string
+	DryRun  bool
+}
+
+var releasePublishParams releasePublishArgs
+
+var releasePublishCmd = &cobra.Command{
+	Use:   "publish",
+	Short: "Tag the next version and create its GitHub release",
+	Long: `Releases the commits on the checked-out release branch that follow the latest
+version tag, computing the version and notes as "release next" and "release
+notes" do. When none of them triggers a release it says so and succeeds.
+
+Steps, in order:
+  1. When the release config has a git section, commit its changed assets with
+     its message.
+  2. Push that commit and the v<version> tag to origin in one atomic push.
+  3. Create the GitHub release with the notes, published at once.
+
+Run it again after a failure: it finishes a release that has a commit but no
+tag, or a tag but no GitHub release, and never makes any of them twice.
+
+It refuses to run from a branch other than the configured release branch, from
+a HEAD that is not that branch's tip on origin (a re-run of a failed run may
+still finish its release), or with changes to tracked files other than the git
+assets. github.assets is not supported yet.
+
+GITHUB_TOKEN (or GH_TOKEN) creates the release and, for an https origin,
+authenticates git. GITHUB_API_URL overrides the API address. A dry run works
+without a token but cannot then check GitHub's releases.`,
+	Args:              cobra.NoArgs,
+	PersistentPreRunE: releasePreRunE,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		cmd.SilenceUsage = true
+		p := releasePublishParams
+		cfg, err := release.LoadConfig(p.Dir)
+		if err != nil {
+			return err
+		}
+		opts, err := publishOptions(p)
+		if err != nil {
+			return err
+		}
+		opts.Out = cmd.OutOrStdout()
+		return release.Publish(cfg, opts)
+	},
+}
+
+func publishOptions(p releasePublishArgs) (opts release.PublishOptions, err error) {
+	opts = release.PublishOptions{
+		Dir:    p.Dir,
+		Token:  cmp.Or(os.Getenv("GITHUB_TOKEN"), os.Getenv("GH_TOKEN")),
+		Date:   time.Now().UTC().Format(time.DateOnly),
+		DryRun: p.DryRun,
+	}
+	if p.RepoURL != "" {
+		opts.Repo, err = release.ParseRepo(p.RepoURL)
+	} else {
+		opts.Repo, err = release.OriginRepo(p.Dir)
+	}
+	if err != nil {
+		return opts, fmt.Errorf("finding the GitHub repository (see --repo-url): %w", err)
+	}
+	if opts.Token != "" {
+		opts.Host = github.ReleaseAPI{
+			BaseURL: os.Getenv("GITHUB_API_URL"),
+			Token:   opts.Token,
+			Slug:    opts.Repo.Owner + "/" + opts.Repo.Name,
+		}
+	}
+	return opts, nil
+}
+
+func init() {
+	releaseCmd.AddCommand(releasePublishCmd)
+	f := releasePublishCmd.Flags()
+	f.StringVar(&releasePublishParams.Dir, "dir", ".", "Directory in the git repository to release")
+	f.StringVar(&releasePublishParams.RepoURL, "repo-url", "", "Repository URL to release to and link to (default: the origin remote)")
+	f.BoolVar(&releasePublishParams.DryRun, "dry-run", false, "Print what would be released without changing anything")
+}
