@@ -29,6 +29,14 @@ py:
   - scripts/**
   - toc/update/**
   - .github/workflows/wbt-pr.yml
+consumerRelease:
+  - package.json
+  - package-lock.json
+  - .releaserc.json
+  - tests/test-consumer-release.sh
+  - .github/changed-files.yml
+  - .github/workflows/ci.yml
+  - .github/workflows/wbt-pr.yml
 go:
   - go.mod
   - go.sum
