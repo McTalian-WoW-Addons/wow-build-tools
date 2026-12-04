@@ -182,6 +182,11 @@ func (r *reader) analyzer(opts object) error {
 // releaseRules applies custom rules over the preset's. As in semantic-release,
 // a custom rule for a type replaces the preset's, and the highest of several
 // custom rules for one type wins.
+//
+// Breaking changes deliberately differ: the engine always releases them as
+// major, whatever their type's rule says, while in semantic-release a matching
+// custom rule also replaces the preset's breaking-change rule. This is intended,
+// so it is not reported.
 func (r *reader) releaseRules(raw json.RawMessage) error {
 	var rules []object
 	if err := json.Unmarshal(raw, &rules); err != nil {
@@ -205,24 +210,13 @@ func (r *reader) releaseRules(raw json.RawMessage) error {
 	return nil
 }
 
+// applyRule sets the bump of a type; an empty level stops it releasing.
 func (r *reader) applyRule(typ, level string) {
 	if level == "" {
 		delete(r.cfg.Rules, typ)
 	} else {
 		r.cfg.Rules[typ] = level
 	}
-	if level != "major" {
-		r.report(pluginAnalyzer+".releaseRules",
-			"semantic-release applies the %q rule (%s) to breaking changes of that type too; the engine releases them as major",
-			typ, describeLevel(level))
-	}
-}
-
-func describeLevel(level string) string {
-	if level == "" {
-		return "no release"
-	}
-	return level
 }
 
 // parseRule reads a rule that only matches on type. The level is empty for a

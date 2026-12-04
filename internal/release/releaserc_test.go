@@ -40,9 +40,8 @@ func TestMigrateSharedAddonReleaserc(t *testing.T) {
 	if want := DefaultConfig(); !reflect.DeepEqual(cfg, want) {
 		t.Errorf("config:\ngot  %+v\nwant %+v", cfg, want)
 	}
-	// The maintenance branch pattern, and the two custom rules that cap
-	// breaking changes in semantic-release.
-	want := []string{"branches[0]", pluginAnalyzer + ".releaseRules", pluginAnalyzer + ".releaseRules"}
+	// Only the maintenance branch pattern.
+	want := []string{"branches[0]"}
 	if got := settings(findings); !reflect.DeepEqual(got, want) {
 		t.Errorf("findings: %v", findings)
 	}
@@ -89,6 +88,21 @@ func TestRevertTypeDoesNotRelease(t *testing.T) {
 	}
 }
 
+// Unlike semantic-release, a custom rule never lowers a breaking change, so
+// there is nothing to report about it.
+func TestBreakingChangesStayMajorUnderCustomRules(t *testing.T) {
+	cfg, findings := mustParse(t, minimal(`["@semantic-release/commit-analyzer",{"releaseRules":[`+
+		`{"type":"locale","release":"patch"},{"type":"toc","release":false}]}],`+notesPlugin))
+	if len(findings) != 0 {
+		t.Errorf("findings: %v", findings)
+	}
+	for _, msg := range []string{"locale!: x", "toc!: x", "locale: x\n\nBREAKING CHANGE: y"} {
+		if got := BumpFromMessages(cfg, []string{msg}); got != "major" {
+			t.Errorf("%q: got %q", msg, got)
+		}
+	}
+}
+
 func TestReleasercDefaults(t *testing.T) {
 	cfg, findings := mustParse(t, `{}`)
 	if want := []string{"+([0-9])?(.{+([0-9]),x}).x", "master", "main", "next", "next-major"}; !reflect.DeepEqual(cfg.Branches, want) {
@@ -127,16 +141,13 @@ func TestReleasercRules(t *testing.T) {
 		`releaseRules[8]: rule left out: glob type "{a,b}"`,
 		`releaseRules[9]: rule left out: release "premajor"`,
 		"releaseRules[10]: rule left out: release (missing)",
-		`the "docs" rule (minor)`,
-		`the "fix" rule (no release)`,
-		`the "perf" rule (no release)`,
 	} {
 		if !strings.Contains(got, s) {
 			t.Errorf("missing %q in:\n%s", s, got)
 		}
 	}
-	if len(findings) != 8 {
-		t.Errorf("want 8 findings, got:\n%s", got)
+	if len(findings) != 5 {
+		t.Errorf("want 5 findings, got:\n%s", got)
 	}
 }
 
@@ -193,7 +204,7 @@ func TestReleasercPluginForms(t *testing.T) {
 	if want := []Asset{{Path: "x"}, {Path: "y", Name: "n", Label: "l"}}; !reflect.DeepEqual(cfg.GitHub.Assets, want) {
 		t.Errorf("github: %+v", cfg.GitHub)
 	}
-	if got := settings(findings); !reflect.DeepEqual(got, []string{pluginAnalyzer + ".releaseRules"}) {
+	if len(findings) != 0 {
 		t.Errorf("findings: %v", findings)
 	}
 }

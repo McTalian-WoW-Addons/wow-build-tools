@@ -45,7 +45,7 @@ func TestReleaseMigratePrintsConfig(t *testing.T) {
 	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("round trip:\ngot  %+v\nwant %+v", cfg, want)
 	}
-	if !strings.Contains(out, "# findings (3):") {
+	if !strings.Contains(out, "# findings (1):") {
 		t.Errorf("findings missing:\n%s", out)
 	}
 }
