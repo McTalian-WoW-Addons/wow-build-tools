@@ -32,6 +32,31 @@ func TestBumpFromMessages(t *testing.T) {
 	}
 }
 
+// Headers and breaking change notes are read by the commit linter's parser,
+// which follows semantic-release.
+func TestBumpBreakingNotes(t *testing.T) {
+	cases := []struct{ msg, want string }{
+		{"fix: a\n\nBREAKING CHANGE: b", "major"},
+		{"fix: a\n\nbreaking change: b", "major"},
+		{"fix: a\n\nBREAKING CHANGE b", "major"},
+		{"fix: a\n\n* BREAKING CHANGE: b", "major"},
+		{"fix: a\n\n| BREAKING-CHANGE: b", "major"},
+		{"chore: a\nbreaking change: b", "major"},
+		{"fix: a\n\nBREAKING CHANGE", "patch"},
+		{"fix: a\n\n---------\n\nBREAKING CHANGE: b", "patch"},
+		{"BREAKING CHANGE: b", ""},
+		{"fix(x): handle (y)!: z", "patch"},
+		{"feat(a(b))!: x", "major"},
+		{"feat:\tx", ""},
+		{"feat:\n\nbody", ""},
+	}
+	for _, c := range cases {
+		if got := BumpFromMessages(DefaultConfig(), []string{c.msg}); got != c.want {
+			t.Errorf("%q: got %q want %q", c.msg, got, c.want)
+		}
+	}
+}
+
 // releasercPlugin returns the options of a plugin in .releaserc.json.
 func releasercPlugin(t *testing.T, raw []byte, plugin string) json.RawMessage {
 	t.Helper()

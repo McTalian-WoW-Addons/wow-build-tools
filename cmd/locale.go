@@ -39,7 +39,8 @@ with different content. Exits non-zero on any refusal.
 
 --bump auto derives the level from the conventional-commit messages between
 the merge base with --base and HEAD (feat minor, fix/perf/revert/locale/toc
-patch, "!" or BREAKING CHANGE major) and prints what it chose.
+patch; "!" in the header or a line starting "BREAKING CHANGE", in any case,
+major) and prints what it chose.
 
 --rewrite-unreleased repairs drift: when a file has no "next" region and its
 top versioned region was added by this branch (absent at the merge base) but is
