@@ -374,6 +374,22 @@ wbt release validate-pr --repo-root . -- origin/main HEAD "feat: add a thing"
 
 The reusable `release-checks.yml` and `release-labels.yml` workflows still validate with Node by default and run this command alongside it, reporting any label difference in the job summary. Set the `release-validator: wbt` input to use this command instead; it needs a `wbt-ref` whose binary includes it.
 
+## Release Commands
+
+Read-only commands that work out the next release from conventional commits, without tagging or publishing anything.
+
+```bash
+wbt release next
+wbt release notes
+```
+
+- The range runs from the latest `MAJOR.MINOR.PATCH` tag to `HEAD`. Use `--from` and `--to` to replay a past release.
+- `next` prints the version, the bump and the commits behind it, and sets the `version`, `bump` and `released` outputs in GitHub Actions.
+- `notes` prints markdown in the style of semantic-release's `conventionalcommits` preset. Links point at the `origin` remote unless you pass `--repo-url`.
+- Both use the shared addon release rules and sections; they do not read your `.releaserc` yet.
+
+To compare them with semantic-release on each push, set `release-shadow: true` on the reusable `ci.yml` workflow. The comparison appears in the job summary and never fails the job.
+
 ## Inspiration and acknowledgements
 
 My main inspiration comes from my desire to always make developer experience as smooth as possible. I've had a few different roles across different companies and industries that have focused on developer experience, and I've always found it to be a rewarding challenge and a force multiplier for teams. What better way to give back to the WoW community than to align my passions and expertise to help make the development process easier for addon authors?

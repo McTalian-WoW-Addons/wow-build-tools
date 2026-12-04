@@ -19,8 +19,8 @@ type Plan struct {
 	Bump string
 	// Entries holds every conventional or breaking change, including those
 	// that trigger no release; choosing which to list is up to the release
-	// notes. Commits with neither a conventional header nor a breaking footer
-	// are dropped.
+	// notes. Commits that have no conventional header or breaking footer and
+	// are not reverts are dropped.
 	Entries []Entry
 	// commits counts the commits examined, including dropped ones.
 	commits int

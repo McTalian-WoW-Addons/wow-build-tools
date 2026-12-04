@@ -41,6 +41,8 @@ with different content. Exits non-zero on any refusal.
 the merge base with --base and HEAD (feat minor, fix/perf/locale/toc
 patch; "!" in the header or a line starting "BREAKING CHANGE", in any case,
 major) and prints what it chose.
+A commit that git's "This reverts commit" line marks as a revert is at least a
+patch; the "revert:" type alone releases nothing.
 
 --rewrite-unreleased repairs drift: when a file has no "next" region and its
 top versioned region was added by this branch (absent at the merge base) but is
