@@ -21,7 +21,7 @@ var releaseCheckConfigCmd = &cobra.Command{
 every release command does, and prints "ok", or that the defaults apply when
 there is no file. Exits non-zero with the loader's error when the file does not
 load: an unknown or repeated key, an unsupported value, or a rule for a type
-that is not in types.
+that is not in types. A symlinked file is rejected too.
 
 Run it on a pull request that may change the file. A file that does not load
 fails every command that reads it once merged.`,
@@ -38,11 +38,11 @@ fails every command that reads it once merged.`,
 }
 
 func runCheckConfig(out io.Writer, dir string) error {
-	if _, err := release.LoadConfig(dir); err != nil {
-		return err
-	}
 	found, err := hasReleaseConfig(dir)
 	if err != nil {
+		return err
+	}
+	if _, err := release.LoadConfig(dir); err != nil {
 		return err
 	}
 	message := "ok"
@@ -53,17 +53,25 @@ func runCheckConfig(out io.Writer, dir string) error {
 	return err
 }
 
-// hasReleaseConfig reports whether release.LoadConfig reads a file for dir.
+// hasReleaseConfig reports whether release.LoadConfig reads a file for dir. A
+// symlink is an error: it loads in a checkout, but the base commit's config is
+// read with "git show", which returns the link's target instead of the file.
 func hasReleaseConfig(dir string) (bool, error) {
 	top, ok, err := release.RepoTop(dir)
 	if err != nil || !ok {
 		return false, err
 	}
-	_, err = os.Lstat(filepath.Join(top, release.ConfigFileName))
+	info, err := os.Lstat(filepath.Join(top, release.ConfigFileName))
 	if errors.Is(err, fs.ErrNotExist) {
 		return false, nil
 	}
-	return err == nil, err
+	if err != nil {
+		return false, err
+	}
+	if info.Mode()&fs.ModeSymlink != 0 {
+		return false, fmt.Errorf("%s is a symlink; make it a regular file", release.ConfigFileName)
+	}
+	return true, nil
 }
 
 func init() {

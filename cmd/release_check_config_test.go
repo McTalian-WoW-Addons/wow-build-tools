@@ -62,3 +62,14 @@ func TestReleaseCheckConfig(t *testing.T) {
 		})
 	}
 }
+
+func TestReleaseCheckConfigSymlink(t *testing.T) {
+	dir := releaseTestRepo(t)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "real.yaml"), []byte(docsConfig), 0o644))
+	require.NoError(t, os.Symlink("real.yaml", filepath.Join(dir, ".wbt-release.yaml")))
+
+	out, err := runCheckConfigCmd(t, "--dir", dir)
+
+	assert.Empty(t, out)
+	assert.ErrorContains(t, err, ".wbt-release.yaml is a symlink")
+}
