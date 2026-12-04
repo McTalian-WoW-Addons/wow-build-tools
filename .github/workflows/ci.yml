@@ -242,6 +242,11 @@ jobs:
     needs: [run_tests, i18n_translations, boot_sim]
     if: ${{ !cancelled() && needs.run_tests.result == 'success' && (needs.i18n_translations.result == 'success' || needs.i18n_translations.result == 'skipped') && (needs.boot_sim.result == 'success' || needs.boot_sim.result == 'skipped') }}
     runs-on: ubuntu-latest
+    # One release at a time per branch, whatever the engine. A running release is
+    # left to finish.
+    concurrency:
+      group: wbt-release-${{ github.repository }}-${{ github.ref }}
+      cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: write
