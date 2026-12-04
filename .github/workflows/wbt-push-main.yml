@@ -91,4 +91,9 @@ jobs:
       contents: write
     needs: [trunk-check, test]
     uses: ./.github/workflows/wbt-release.yml
+    # Rehearsal for #316: "release publish --dry-run" with the App token.
+    # Publishes nothing; revert, or switch to the real engine, afterwards.
+    with:
+      release-engine: wbt
+      release-dry-run: true
     secrets: inherit
