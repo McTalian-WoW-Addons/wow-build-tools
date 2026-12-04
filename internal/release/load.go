@@ -120,6 +120,10 @@ func (c Config) validate() error {
 		if bumpPrecedences[c.Rules[typ]] == 0 {
 			return fmt.Errorf("rules.%s: %q is not major, minor or patch", typ, c.Rules[typ])
 		}
+		// Such a type would release, yet no pull request could use it.
+		if !slices.Contains(c.Types, typ) {
+			return fmt.Errorf("rules.%s: type is not in types", typ)
+		}
 	}
 	return nil
 }

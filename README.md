@@ -427,7 +427,7 @@ types:
 | ---------- | ------------------------------------------------------------------------------------------ |
 | `source`   | Required. Only `commits`.                                                                  |
 | `preset`   | Only `conventionalcommits` (default).                                                      |
-| `rules`    | Required (`{}` for none). Commit type to `major`, `minor` or `patch`.                      |
+| `rules`    | Required (`{}` for none). Type in `types` to `major`, `minor` or `patch`.                  |
 | `sections` | Release-notes headings by commit type, in order.                                           |
 | `types`    | Commit types `validate-pr` allows (default: the built-in list, including `locale`, `toc`). |
 | `branches` | Release branches. Stored for later; nothing reads it yet.                                  |

@@ -32,6 +32,3 @@ types:
   - test
   - locale
   - toc
-
-# findings (1):
-# - .releaserc.json: ignored: semantic-release only reads .releaserc

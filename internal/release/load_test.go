@@ -85,6 +85,8 @@ func TestLoadConfigErrors(t *testing.T) {
 		{"unknown bump", "source: commits\nrules: {fix: patch, feat: Minor}\n", `rules.feat: "Minor" is not major, minor or patch`},
 		{"empty bump", "source: commits\nrules: {feat: }\n", `rules.feat: ""`},
 		{"false bump", "source: commits\nrules: {feat: false}\n", `rules.feat: "false"`},
+		{"rule outside the default types", "source: commits\nrules: {deps: patch}\n", "rules.deps: type is not in types"},
+		{"rule outside the listed types", "source: commits\nrules: {docs: patch, feat: minor}\ntypes: [feat]\n", "rules.docs: type is not in types"},
 	}
 	for _, c := range cases {
 		g := newTestGit(t)
@@ -123,6 +125,25 @@ func TestLoadConfigRoundTrip(t *testing.T) {
 		assert.Equal(t, want.GitHub, got.GitHub)
 		assert.Equal(t, want.Rules, got.Rules)
 	}
+}
+
+func TestDefaultConfigIsValid(t *testing.T) {
+	assert.NoError(t, DefaultConfig().validate())
+}
+
+// A migrated rule for a type of the repository's own still gives a file that
+// loads.
+func TestReleasercAllowsTypesWithRules(t *testing.T) {
+	cfg, findings := mustParse(t, minimal(`["@semantic-release/commit-analyzer",{"releaseRules":[`+
+		`{"type":"deps","release":"patch"},{"type":"wip","release":false}]}],`+notesPlugin))
+
+	assert.Equal(t, append(commitlint.DefaultTypes(), "deps"), cfg.Types)
+	require.Len(t, findings, 1)
+	assert.Contains(t, findings[0].Reason, `"deps" has a release rule, so it is added to types`)
+	data, err := yaml.Marshal(cfg)
+	require.NoError(t, err)
+	_, err = parseConfig(data)
+	assert.NoError(t, err)
 }
 
 // This repository's .wbt-release.yaml is what migrating its .releaserc gives.
