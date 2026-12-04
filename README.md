@@ -386,7 +386,7 @@ The reusable `release-checks.yml` and `release-labels.yml` workflows still valid
 
 ## Release Commands
 
-Read-only commands that work out the next release from conventional commits, without tagging or publishing anything.
+`next` and `notes` are read-only: they work out the next release from conventional commits without tagging or publishing anything. [`publish`](#publishing) makes the release.
 
 ```bash
 wbt release next
@@ -400,9 +400,32 @@ wbt release notes
 
 To compare them with semantic-release on each push, set `release-shadow: true` on the reusable `ci.yml` workflow. The comparison appears in the job summary and never fails the job.
 
+### Publishing
+
+```bash
+wbt release publish --dry-run
+wbt release publish
+```
+
+`publish` releases the commits on the checked-out release branch since the latest version tag:
+
+1. If the config has a `git` section and its assets changed, it commits them with `git.message`.
+2. It pushes that commit and the `v<version>` tag to `origin` in one atomic push.
+3. It creates the GitHub release with the notes, published at once.
+
+- `--dry-run` prints the version, commit, push and release without changing anything. It checks push access, and GitHub's releases when a token is set.
+- Run it again after a failure: it finishes a release that is missing its tag or GitHub release, and never makes one twice. Re-running a failed workflow run works although the branch has moved to the release commit.
+- If the branch on `origin` has moved past `HEAD`, it releases nothing, prints a notice and succeeds; the next run releases the newer commits.
+- It refuses any branch but the configured release branch, a `HEAD` the branch on `origin` does not contain, and changes to tracked files other than `git.assets`. Fetch tags first.
+- A latest tag with no GitHub release, with newer commits after it, stops it: re-run the run that tagged it, or create the release by hand.
+- `GITHUB_TOKEN` (or `GH_TOKEN`) creates the release and authenticates git over https. Use a GitHub App or personal token if `release: published` must trigger other workflows.
+- `github.assets`, prerelease and maintenance branches, and semantic-release's issue and pull request comments and labels are not supported.
+
+On the reusable `ci.yml` workflow, set `release-engine: wbt` to release this way instead of with semantic-release (the default). It needs a `wbt-ref` whose binary has `release publish`. Add `release-dry-run: true` to rehearse: it prints the release and checks push access without publishing. With semantic-release that input fails the job.
+
 ## Release Config
 
-`.wbt-release.yaml` at the top of your git repository configures `release next`, `release notes`, `release validate-pr` and `locale resolve --bump auto`. It is optional: without it the shared addon rules apply, which match the `.releaserc.json` in this repository. semantic-release does not read it.
+`.wbt-release.yaml` at the top of your git repository configures `release next`, `release notes`, `release publish`, `release validate-pr` and `locale resolve --bump auto`. It is optional: without it the shared addon rules apply, which match the `.releaserc.json` in this repository. semantic-release does not read it.
 
 ```yaml
 source: commits
@@ -437,9 +460,9 @@ types:
 | `rules`    | Required (`{}` for none). Type in `types` to `major`, `minor` or `patch`.                  |
 | `sections` | Release-notes headings by commit type, in order.                                           |
 | `types`    | Commit types `validate-pr` allows (default: the built-in list, including `locale`, `toc`). |
-| `branches` | Release branches. Stored for later; nothing reads it yet.                                  |
-| `git`      | Release commit `assets` and `message`. Stored for later.                                   |
-| `github`   | GitHub release `assets`. Stored for later.                                                 |
+| `branches` | Release branches, for `publish`. Glob patterns are ignored.                                |
+| `git`      | Release commit `assets` and `message`, for `publish`.                                      |
+| `github`   | Present: `publish` creates a GitHub release. `assets` is not supported yet.                |
 
 - The file replaces the defaults as a whole: a key you leave out is empty, except `preset` and `types`.
 - Unknown keys and invalid values are errors.

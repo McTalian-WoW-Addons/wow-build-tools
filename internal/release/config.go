@@ -49,11 +49,10 @@ type Config struct {
 	Rules map[string]string `yaml:"rules"`
 	// Sections lists the release-notes headings, in the order they appear.
 	Sections []Section `yaml:"sections"`
-	// Branches lists the release branches. It is stored only: nothing reads it
-	// yet, and just the default branch is supported.
+	// Branches lists the release branches. Only publishing reads it, and just
+	// one plain name among them is released from.
 	Branches []string `yaml:"branches"`
-	// Git is nil when releases are not committed back to the repository. Like
-	// GitHub, it is stored only: nothing publishes from this Config yet.
+	// Git is nil when releases are not committed back to the repository.
 	Git *GitConfig `yaml:"git,omitempty"`
 	// GitHub is nil when no GitHub release is created.
 	GitHub *GitHubConfig `yaml:"github,omitempty"`
