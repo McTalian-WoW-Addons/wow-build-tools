@@ -122,14 +122,7 @@ func (s CommitStrategy) Plan(dir, baseRef string) (Plan, error) {
 	if err != nil {
 		return Plan{}, err
 	}
-	p := Plan{commits: len(commits)}
-	for _, c := range commits {
-		if e, ok := parseMessage(c.message); ok {
-			e.Hash = c.hash
-			p.Entries = append(p.Entries, e)
-		}
-	}
-	p.Bump = highestBump(s.Config.Rules, p.Entries)
+	p, _ := planCommits(s.Config, commits)
 	return p, nil
 }
 

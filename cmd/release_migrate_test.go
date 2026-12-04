@@ -33,7 +33,7 @@ func runReleaseMigrate(t *testing.T, args ...string) (string, error) {
 }
 
 func TestReleaseMigratePrintsConfig(t *testing.T) {
-	out, err := runReleaseMigrate(t, "--config", filepath.Join("..", ".releaserc.json"))
+	out, err := runReleaseMigrate(t, "--config", filepath.Join("..", ".releaserc.json"), "--output", "-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,11 +94,11 @@ func TestReleaseMigrateKeepsSplashOffStdout(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	rootCmd.SetOut(&stdout)
 	rootCmd.SetErr(&stderr)
-	rootCmd.SetArgs([]string{"release", "migrate", "--config", filepath.Join("..", ".releaserc.json")})
+	rootCmd.SetArgs([]string{"release", "migrate", "--config", filepath.Join("..", ".releaserc.json"), "--output", "-"})
 	defer func() {
 		rootCmd.SetOut(nil)
 		rootCmd.SetErr(nil)
-		releaseMigrateParams.Config = ""
+		releaseMigrateParams.Config, releaseMigrateParams.Output = "", ""
 		resetCommands()
 	}()
 	cmdargs.RootParams.NoSplash, cmdargs.RootParams.Boring = false, false

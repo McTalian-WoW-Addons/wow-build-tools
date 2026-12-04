@@ -1,5 +1,7 @@
 package release
 
+import "github.com/McTalian/wow-build-tools/internal/commitlint"
+
 // Source names what decides the bump and the release notes.
 type Source string
 
@@ -55,6 +57,9 @@ type Config struct {
 	Git *GitConfig `yaml:"git,omitempty"`
 	// GitHub is nil when no GitHub release is created.
 	GitHub *GitHubConfig `yaml:"github,omitempty"`
+	// Types lists the commit types that pull request titles and commits may
+	// use.
+	Types []string `yaml:"types"`
 }
 
 // DefaultConfig mirrors .releaserc.json (conventionalcommits preset bumps plus
@@ -81,5 +86,6 @@ func DefaultConfig() Config {
 		},
 		Branches: []string{"+([0-9])?(.{+([0-9]),x}).x", "main"},
 		GitHub:   &GitHubConfig{},
+		Types:    commitlint.DefaultTypes(),
 	}
 }

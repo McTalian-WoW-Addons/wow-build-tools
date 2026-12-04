@@ -20,7 +20,8 @@ type Plan struct {
 	// Entries holds every conventional or breaking change, including those
 	// that trigger no release; choosing which to list is up to the release
 	// notes. Commits that have no conventional header or breaking footer and
-	// are not reverts are dropped.
+	// are not reverts are dropped, as is a revert together with the commit it
+	// reverts when both are in the range.
 	Entries []Entry
 	// commits counts the commits examined, including dropped ones.
 	commits int

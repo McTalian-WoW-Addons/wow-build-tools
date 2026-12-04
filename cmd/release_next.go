@@ -30,6 +30,10 @@ The range runs from --from (default: the highest MAJOR.MINOR.PATCH tag
 reachable from --to) to --to (default: HEAD). Pass both to replay a past
 release. A repository with no version tag releases 1.0.0.
 
+The release rules come from .wbt-release.yaml at the top of the git repository
+containing --dir, as it is in the working tree, even when replaying an older
+range. Without the file the shared addon rules apply.
+
 In GitHub Actions (when GITHUB_OUTPUT is set) it also writes the outputs
 version (empty when there is no release), bump and released.`,
 	Args:              cobra.NoArgs,
@@ -37,7 +41,11 @@ version (empty when there is no release), bump and released.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cmd.SilenceUsage = true
 		p := releaseNextParams
-		plan, err := release.PlanRange(release.DefaultConfig(), p.Dir, p.From, p.To)
+		cfg, err := release.LoadConfig(p.Dir)
+		if err != nil {
+			return err
+		}
+		plan, err := release.PlanRange(cfg, p.Dir, p.From, p.To)
 		if err != nil {
 			return err
 		}

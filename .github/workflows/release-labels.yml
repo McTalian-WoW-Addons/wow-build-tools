@@ -26,6 +26,9 @@
 # build-from-source compiles the wbt-ref checkout, so under this trigger wbt-ref
 # must never point at PR code.
 #
+# wbt validates against .wbt-release.yaml as the base commit has it (the shared
+# rules when it has none), as release-checks.yml does.
+#
 # Same-repo PRs are skipped; release-checks.yml labels those itself.
 
 name: Release Labels (fork PRs)
@@ -80,10 +83,11 @@ jobs:
             exit 1
           fi
 
-      # pull_request_target checks out the BASE ref by default: trusted config only.
-      - name: Checkout base repository (commitlint config)
+      # The base commit, never the PR head: trusted config only.
+      - name: Checkout base repository (release config)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
 
       - name: Checkout wow-build-tools
@@ -148,12 +152,32 @@ jobs:
           SQUASH_ALLOWED: ${{ inputs.squash_allowed }}
           REBASE_ALLOWED: ${{ inputs.rebase_allowed }}
           VALIDATOR: ${{ inputs.release-validator }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           cd .wbt
           # Commits come from --commits-file, so the base/head SHAs are unused.
           args=(unused unused "$PR_TITLE" "$SQUASH_ALLOWED" "$REBASE_ALLOWED")
+          # wbt follows the base commit's release config.
+          config_flags=""
+          shadow=true
+          if [[ -f .github/scripts/release-base-config.sh ]]; then
+            if ! config_flags=$(bash .github/scripts/release-base-config.sh dist/wow-build-tools \
+              "$GITHUB_WORKSPACE" "$BASE_SHA" "${RUNNER_TEMP}/wbt-release.yaml"); then
+              if [[ "$VALIDATOR" == "wbt" ]]; then
+                echo "ERROR: cannot read the base commit's release config"
+                exit 1
+              fi
+              echo "::warning::wbt validator shadow run skipped: cannot read the base commit's release config"
+              shadow=false
+            fi
+          fi
+          config_args=()
+          if [[ -n "$config_flags" ]]; then
+            mapfile -t config_args <<<"$config_flags"
+          fi
+
           # "--" keeps a title starting with "-" from being read as a flag.
-          wbt_args=(--repo-root "$GITHUB_WORKSPACE" --commits-file "${RUNNER_TEMP}/commits-full.json" -- "${args[@]}")
+          wbt_args=(--repo-root "$GITHUB_WORKSPACE" --commits-file "${RUNNER_TEMP}/commits-full.json" "${config_args[@]}" -- "${args[@]}")
 
           if [[ "$VALIDATOR" == "wbt" ]]; then
             if ! dist/wow-build-tools release validate-pr --help 2>/dev/null | grep -- --commits-file >/dev/null; then
@@ -170,7 +194,7 @@ jobs:
           cat validation-result.json
 
           # Shadow run before the checks below, so invalid PRs are compared too.
-          if [[ "$VALIDATOR" == "node" && -f .github/scripts/release-validate-shadow.sh ]]; then
+          if [[ "$VALIDATOR" == "node" && "$shadow" == "true" && -f .github/scripts/release-validate-shadow.sh ]]; then
             bash .github/scripts/release-validate-shadow.sh validation-result.json "${wbt_args[@]}" || true
           fi
 

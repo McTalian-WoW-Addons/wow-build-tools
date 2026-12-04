@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/McTalian/wow-build-tools/internal/release"
@@ -22,17 +23,19 @@ var releaseMigrateCmd = &cobra.Command{
 	Use:   "migrate",
 	Short: "Translate a semantic-release config into a wow-build-tools release config",
 	Long: `Reads the semantic-release configuration in --dir (.releaserc or
-.releaserc.json, in JSON form) and prints the equivalent wow-build-tools
-release config as YAML, followed by comments listing every setting that could
-not be mapped. Findings do not make the command fail.
+.releaserc.json, in JSON form) and writes the equivalent wow-build-tools release
+config to .wbt-release.yaml at the top of the git repository containing --dir,
+which the release commands then read. The file ends with comments listing every
+setting that could not be mapped; they are also printed. Findings do not make
+the command fail.
 
 --config reads one specific file instead of searching --dir.
 
---output writes the same YAML and comments to a new file, and lists the
-findings on stdout. Existing files are never overwritten. wow-build-tools does
-not read the written file yet.
+--output writes to another path instead, which wow-build-tools does not read.
+"--output -" prints the YAML and comments to stdout and writes nothing; the
+splash screen goes to stderr, so stdout can be redirected.
 
-The splash screen goes to stderr, so stdout can be redirected.`,
+Existing files are never overwritten.`,
 	Args:        cobra.NoArgs,
 	Annotations: map[string]string{splashOnStderr: ""},
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -46,17 +49,40 @@ The splash screen goes to stderr, so stdout can be redirected.`,
 		if err != nil {
 			return err
 		}
-		if p.Output == "" {
+		if p.Output == stdoutPath {
 			_, err = cmd.OutOrStdout().Write(report)
 			return err
 		}
-		if err := writeNewFile(p.Output, report); err != nil {
+		path, err := migrationPath(p.Dir, p.Output)
+		if err != nil {
 			return err
 		}
-		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "wrote %s\n", p.Output)
+		if err := writeNewFile(path, report); err != nil {
+			return err
+		}
+		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "wrote %s\n", path)
 		writeFindings(cmd.OutOrStdout(), "", findings)
 		return nil
 	},
+}
+
+// stdoutPath is the --output value that prints instead of writing a file.
+const stdoutPath = "-"
+
+// migrationPath returns output, or when it is empty the release config file of
+// the repository containing dir.
+func migrationPath(dir, output string) (string, error) {
+	if output != "" {
+		return output, nil
+	}
+	top, ok, err := release.RepoTop(dir)
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		return "", fmt.Errorf("%s is not in a git repository, so there is no place for %s; pass --output", dir, release.ConfigFileName)
+	}
+	return filepath.Join(top, release.ConfigFileName), nil
 }
 
 // readSemanticReleaseConfig reads path, or the configuration found in dir when
@@ -123,5 +149,5 @@ func init() {
 	f := releaseMigrateCmd.Flags()
 	f.StringVar(&releaseMigrateParams.Dir, "dir", ".", "Repository directory to search for a semantic-release config")
 	f.StringVar(&releaseMigrateParams.Config, "config", "", "semantic-release config file to read (skips the search of --dir)")
-	f.StringVar(&releaseMigrateParams.Output, "output", "", "Write the result to this new file instead of stdout")
+	f.StringVar(&releaseMigrateParams.Output, "output", "", `New file to write, or "-" for stdout (default: .wbt-release.yaml at the repository top)`)
 }

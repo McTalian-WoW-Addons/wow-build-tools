@@ -196,6 +196,9 @@ func (r *reader) releaseRules(raw json.RawMessage) error {
 	custom := releaseRules{}
 	for i, rule := range rules {
 		typ, level, reason := parseRule(rule)
+		if typ == "revert" {
+			reason = `the engine ignores the "revert" type and releases a detected revert (a "This reverts commit" line) as at least a patch`
+		}
 		if reason != "" {
 			r.report(fmt.Sprintf("%s.releaseRules[%d]", pluginAnalyzer, i), "rule left out: %s", reason)
 			continue
@@ -214,8 +217,18 @@ func (r *reader) releaseRules(raw json.RawMessage) error {
 func (r *reader) applyRule(typ, level string) {
 	if level == "" {
 		delete(r.cfg.Rules, typ)
-	} else {
-		r.cfg.Rules[typ] = level
+		return
+	}
+	r.cfg.Rules[typ] = level
+	r.allowType(typ)
+}
+
+// allowType adds a type that releases to the allowed commit types, which a
+// config requires of every type with a rule.
+func (r *reader) allowType(typ string) {
+	if !slices.Contains(r.cfg.Types, typ) {
+		r.cfg.Types = append(r.cfg.Types, typ)
+		r.report(pluginAnalyzer+".releaseRules", "type %q has a release rule, so it is added to types, the allowed commit types", typ)
 	}
 }
 
