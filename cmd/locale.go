@@ -38,7 +38,7 @@ refuses, changing nothing, if a region for the pending version already exists
 with different content. Exits non-zero on any refusal.
 
 --bump auto derives the level from the conventional-commit messages between
-the merge base with --base and HEAD (feat minor, fix/perf/revert/locale/toc
+the merge base with --base and HEAD (feat minor, fix/perf/locale/toc
 patch; "!" in the header or a line starting "BREAKING CHANGE", in any case,
 major) and prints what it chose.
 
