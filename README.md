@@ -373,7 +373,14 @@ wbt release validate-pr --repo-root . -- origin/main HEAD "feat: add a thing"
 | `--repo-root`      | Repository to read commits from (default: current directory).              |
 | `--commits-file`   | JSON array of commit messages to use instead of git; base and head unused. |
 
-The allowed commit types and release rules come from the [release config](#release-config) of `--repo-root`. In `release-checks.yml` that is the file as the pull request has it; in `release-labels.yml` (forks) it is the base branch's.
+The allowed commit types and release rules come from the [release config](#release-config) of `--repo-root`. Two flags replace that lookup:
+
+| Flag               | Meaning                                                     |
+| ------------------ | ----------------------------------------------------------- |
+| `--config <file>`  | Follow this config file. It must exist.                     |
+| `--default-config` | Follow the shared addon rules. Not allowed with `--config`. |
+
+`release-checks.yml` and `release-labels.yml` use them to validate against the base commit's `.wbt-release.yaml`, or the shared rules when it has none. A pull request that changes the file is validated under the old rules until it merges.
 
 The reusable `release-checks.yml` and `release-labels.yml` workflows still validate with Node by default and run this command alongside it, reporting any label difference in the job summary. Set the `release-validator: wbt` input to use this command instead; it needs a `wbt-ref` whose binary includes it.
 

@@ -24,16 +24,20 @@ func runReleaseValidate(t *testing.T, args ...string) (string, error) {
 		rootCmd.SetOut(nil)
 		rootCmd.SetErr(nil)
 		rootCmd.SetArgs(nil)
-		releaseValidateCmd.Flags().VisitAll(func(f *pflag.Flag) {
-			require.NoError(t, f.Value.Set(f.DefValue))
-			f.Changed = false
-		})
+		resetValidateFlags(t)
 	})
 	rootCmd.SetArgs(append([]string{"release", "validate-pr"}, args...))
 	err := rootCmd.Execute()
 	// The workflows capture both streams into one JSON file.
 	assert.Empty(t, errOut.String())
 	return out.String(), err
+}
+
+func resetValidateFlags(t *testing.T) {
+	releaseValidateCmd.Flags().VisitAll(func(f *pflag.Flag) {
+		require.NoError(t, f.Value.Set(f.DefValue))
+		f.Changed = false
+	})
 }
 
 func commitsFileWith(t *testing.T, content string) string {

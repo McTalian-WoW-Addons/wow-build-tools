@@ -12,6 +12,7 @@ relValidate:
   - .releaserc.json
   - commitlint.config.js
   - .github/scripts/release-validate.mjs
+  - .github/scripts/release-base-config.sh
   - .github/scripts/release-validate-parity.sh
   - .github/scripts/release-validate-shadow.sh
   - go.mod

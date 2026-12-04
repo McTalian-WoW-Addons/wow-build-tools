@@ -70,6 +70,11 @@ func LoadConfig(dir string) (Config, error) {
 	if _, err := os.Lstat(path); errors.Is(err, fs.ErrNotExist) {
 		return DefaultConfig(), nil
 	}
+	return LoadConfigFile(path)
+}
+
+// LoadConfigFile reads the release config in path, which must exist.
+func LoadConfigFile(path string) (Config, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return Config{}, fmt.Errorf("reading release config: %w", err)

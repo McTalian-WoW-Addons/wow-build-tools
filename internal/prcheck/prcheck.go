@@ -29,9 +29,15 @@ type Options struct {
 	Title         string
 	SquashAllowed bool
 	RebaseAllowed bool
-	// RepoRoot is the repository to read commits from; "" means the current
-	// directory.
+	// RepoRoot is the repository to read commits and the release config from; ""
+	// means the current directory.
 	RepoRoot string
+	// ConfigFile, when set, is the release config to follow instead of the one
+	// in RepoRoot, such as the base branch's copy.
+	ConfigFile string
+	// DefaultConfig follows release.DefaultConfig, ignoring the config in
+	// RepoRoot.
+	DefaultConfig bool
 	// CommitsFile, when set, is a JSON array of commit messages to use instead
 	// of the git history.
 	CommitsFile string
@@ -52,11 +58,10 @@ type Result struct {
 }
 
 // Validate lints the title and commits of a pull request, for whichever ways of
-// merging are allowed, and picks its labels, following the release config of
-// RepoRoot. It errors only when that config is invalid or the commits cannot be
-// read.
+// merging are allowed, and picks its labels, following the release config that
+// opts selects. It errors only when that config or the commits cannot be read.
 func Validate(opts Options) (Result, error) {
-	cfg, err := release.LoadConfig(opts.RepoRoot)
+	cfg, err := releaseConfig(opts)
 	if err != nil {
 		return Result{}, err
 	}
@@ -75,6 +80,16 @@ func Validate(opts Options) (Result, error) {
 	r.checkConsistency()
 	r.Labels = r.labels()
 	return r, nil
+}
+
+func releaseConfig(opts Options) (release.Config, error) {
+	switch {
+	case opts.ConfigFile != "":
+		return release.LoadConfigFile(opts.ConfigFile)
+	case opts.DefaultConfig:
+		return release.DefaultConfig(), nil
+	}
+	return release.LoadConfig(opts.RepoRoot)
 }
 
 // checkTitle validates the title. An empty one is rejected here, because the

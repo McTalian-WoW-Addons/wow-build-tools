@@ -5,6 +5,10 @@
 # For forks, also call release-labels.yml from a pull_request_target workflow.
 # Called by addon PR workflows and WBT's wrapper.
 #
+# wbt validates against .wbt-release.yaml as the base commit has it (the shared
+# rules when it has none), never the PR's copy, so a PR that changes the file is
+# validated under the old rules until it merges.
+#
 # Inputs:
 #   wbt-ref:             wow-build-tools ref to use for configs (default v1)
 #   squash_allowed:      Whether to validate PR title for squash merge (default true)
@@ -157,8 +161,27 @@ jobs:
           cd .wbt
 
           args=("$BASE" "$HEAD" "$TITLE" "${{ inputs.squash_allowed }}" "${{ inputs.rebase_allowed }}")
+          # wbt follows the base commit's release config, never the PR's copy.
+          config_flags=""
+          shadow=true
+          if [[ -f .github/scripts/release-base-config.sh ]]; then
+            if ! config_flags=$(bash .github/scripts/release-base-config.sh dist/wow-build-tools \
+              "$GITHUB_WORKSPACE" "$BASE" "${RUNNER_TEMP}/wbt-release.yaml"); then
+              if [[ "$VALIDATOR" == "wbt" ]]; then
+                echo "ERROR: cannot read the base commit's release config"
+                exit 1
+              fi
+              echo "::warning::wbt validator shadow run skipped: cannot read the base commit's release config"
+              shadow=false
+            fi
+          fi
+          config_args=()
+          if [[ -n "$config_flags" ]]; then
+            mapfile -t config_args <<<"$config_flags"
+          fi
+
           # "--" keeps a title starting with "-" from being read as a flag.
-          wbt_args=(--repo-root "$GITHUB_WORKSPACE" -- "${args[@]}")
+          wbt_args=(--repo-root "$GITHUB_WORKSPACE" "${config_args[@]}" -- "${args[@]}")
 
           if [[ "$VALIDATOR" == "wbt" ]]; then
             if ! dist/wow-build-tools release validate-pr --help 2>/dev/null | grep -- --commits-file >/dev/null; then
@@ -174,7 +197,7 @@ jobs:
           cat validation-result.json
 
           # Shadow run before the checks below, so invalid PRs are compared too.
-          if [[ "$VALIDATOR" == "node" && -f .github/scripts/release-validate-shadow.sh ]]; then
+          if [[ "$VALIDATOR" == "node" && "$shadow" == "true" && -f .github/scripts/release-validate-shadow.sh ]]; then
             bash .github/scripts/release-validate-shadow.sh validation-result.json "${wbt_args[@]}" || true
           fi
 

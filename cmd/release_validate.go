@@ -12,6 +12,8 @@ import (
 var releaseValidateParams struct {
 	RepoRoot    string
 	CommitsFile string
+	Config      string
+	Default     bool
 }
 
 // errPRInvalid makes the command exit non-zero once its result is printed.
@@ -35,6 +37,10 @@ then ignored.
 The allowed commit types and the release rules come from .wbt-release.yaml at the
 top of the git repository containing --repo-root. Without the file the shared
 addon rules apply.
+
+So that a pull request cannot change the rules it is validated against, a
+workflow that checks it out should pass the base branch's file with --config, or
+--default-config when the base branch has none.
 
 Put flags first and "--" before the arguments when the title is untrusted, so
 that a title starting with "-" is not read as a flag:
@@ -68,6 +74,8 @@ func runValidatePR(out io.Writer, args []string) error {
 		RebaseAllowed: allowed(args, 4),
 		RepoRoot:      releaseValidateParams.RepoRoot,
 		CommitsFile:   releaseValidateParams.CommitsFile,
+		ConfigFile:    releaseValidateParams.Config,
+		DefaultConfig: releaseValidateParams.Default,
 	})
 	if err != nil {
 		// The workflows read failures from the same JSON as results.
@@ -94,4 +102,7 @@ func init() {
 	f := releaseValidateCmd.Flags()
 	f.StringVar(&releaseValidateParams.RepoRoot, "repo-root", "", "Repository to read commits and the release config from (default: current directory)")
 	f.StringVar(&releaseValidateParams.CommitsFile, "commits-file", "", "JSON array of commit messages to validate instead of the git history")
+	f.StringVar(&releaseValidateParams.Config, "config", "", "Release config file to follow instead of the one in --repo-root")
+	f.BoolVar(&releaseValidateParams.Default, "default-config", false, "Follow the shared addon rules, ignoring the config in --repo-root")
+	releaseValidateCmd.MarkFlagsMutuallyExclusive("config", "default-config")
 }
