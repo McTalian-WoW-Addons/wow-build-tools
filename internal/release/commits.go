@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"regexp"
 	"strings"
 
 	"github.com/McTalian/wow-build-tools/internal/commitlint"
@@ -11,26 +12,41 @@ import (
 
 var bumpPrecedences = map[string]int{"patch": 1, "minor": 2, "major": 3}
 
+// revertRe matches the message of a revert as semantic-release detects one,
+// capturing the reverted header and commit hash.
+var revertRe = regexp.MustCompile(`(?i)^(?:Revert|revert:)\s"?([\s\S]+?)"?\s*This reverts commit (\w*)\.`)
+
+func isRevert(msg string) bool { return revertRe.MatchString(strings.TrimSpace(msg)) }
+
 // parseMessage turns a full commit message into an Entry, reading it as the
-// commit linter does. It reports false for a message that has neither a
-// conventional header nor a breaking change marker.
+// commit linter does. It reports false for a message that has no conventional
+// header or breaking change marker and is not a revert.
 func parseMessage(msg string) (Entry, bool) {
 	m := commitlint.Parse(msg)
 	e := Entry{Message: msg, Breaking: m.Breaking()}
 	if m.Type == "" {
 		e.Description = strings.TrimSpace(m.Header)
-		return e, e.Breaking
+		return e, e.Breaking || isRevert(msg)
 	}
 	e.Type, e.Scope, e.Description = m.Type, m.Scope, strings.TrimSpace(m.Subject)
 	return e, true
 }
 
-// level returns the bump an entry triggers under rules, or "".
+// level returns the bump an entry triggers under rules, or "". As in
+// semantic-release, a revert is recognised by its message and releases at least
+// a patch; the "revert" commit type releases nothing, whatever rules say.
 func (e Entry) level(rules map[string]string) string {
 	if e.Breaking {
 		return "major"
 	}
-	return rules[e.Type]
+	level := ""
+	if e.Type != "revert" {
+		level = rules[e.Type]
+	}
+	if level == "" && isRevert(e.Message) {
+		return "patch"
+	}
+	return level
 }
 
 func highestBump(rules map[string]string, entries []Entry) string {

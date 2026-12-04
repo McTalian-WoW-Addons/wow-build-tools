@@ -3,15 +3,12 @@ package release
 import (
 	"fmt"
 	"os/exec"
-	"regexp"
 	"strings"
 )
 
 // firstVersion is the version of a repository's first release, whatever the
 // bump, as in semantic-release.
 var firstVersion = Version{1, 0, 0}
-
-var revertRe = regexp.MustCompile(`(?i)^(?:Revert|revert:)\s"?([\s\S]+?)"?\s*This reverts commit (\w*)\.`)
 
 // Trigger is a change that on its own would cause a release.
 type Trigger struct {
