@@ -1,7 +1,6 @@
 package repo
 
 import (
-	"cmp"
 	"fmt"
 	"os"
 	"slices"
@@ -13,7 +12,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/format/gitignore"
 	"github.com/go-git/go-git/v5/plumbing/object"
-	"github.com/hashicorp/go-version"
 
 	"github.com/McTalian/wow-build-tools/internal/logger"
 	"github.com/McTalian/wow-build-tools/internal/tokens"
@@ -249,61 +247,71 @@ func withoutMovingAliases(tags []tagNameHash, keep string) []tagNameHash {
 	return kept
 }
 
-func compareTagNames(i, j string) int {
-	// Compare tag names using version semantics, ignoring any "v" prefix.
-	verI, errI := version.NewVersion(strings.TrimPrefix(i, "v"))
-	verJ, errJ := version.NewVersion(strings.TrimPrefix(j, "v"))
-	if errI == nil && errJ == nil {
-		return verI.Compare(verJ)
-	}
-
-	// Fallback: lexicographical order if version parsing fails.
-	return strings.Compare(i, j)
-}
-
-// pickHeadTag chooses the project tag among the tags on HEAD: moving aliases
-// give way to the more specific tag, then the lowest version wins.
+// pickHeadTag chooses the project tag among the tags on HEAD: moving aliases and
+// tags that are not versions give way, then the lowest version wins.
 func pickHeadTag(tags []tagNameHash) string {
 	candidates := withoutMovingAliases(tags, "")
+	versions := filterTags(candidates, func(t tagNameHash) bool { return isVersionTag(t.Name) })
+	if len(versions) > 0 {
+		candidates = versions
+	}
 	return slices.MinFunc(candidates, func(i, j tagNameHash) int {
 		return compareTagNames(i.Name, j.Name)
 	}).Name
 }
 
+// sortTagNameHashes orders tags from newest to oldest.
 func sortTagNameHashes(tagNameHashes []tagNameHash) {
 	slices.SortFunc(tagNameHashes, func(e1, e2 tagNameHash) int {
-		tag1 := e1.Name
-		tag2 := e2.Name
-		tag1 = strings.TrimPrefix(tag1, "v")
-		tag2 = strings.TrimPrefix(tag2, "v")
-
-		tag1Parts := strings.Split(tag1, ".")
-		tag2Parts := strings.Split(tag2, ".")
-
-		for i := 0; i < len(tag1Parts) && i < len(tag2Parts); i++ {
-			tag1Part, err := strconv.Atoi(tag1Parts[i])
-			if err != nil {
-				logger.Verbose("Failed to parse tag part %s: %v", tag1Parts[i], err)
-				panic(err)
-			}
-
-			tag2Part, err := strconv.Atoi(tag2Parts[i])
-			if err != nil {
-				logger.Verbose("Failed to parse tag part %s: %v", tag2Parts[i], err)
-				panic(err)
-			}
-
-			if tag1Part < tag2Part {
-				return 1
-			} else if tag1Part > tag2Part {
-				return -1
-			}
-		}
-
-		// "v2" is older than "v2.0.0", so that tags with the same leading parts
-		// order consistently.
-		return cmp.Compare(len(tag2Parts), len(tag1Parts))
+		return compareTagNames(e2.Name, e1.Name)
 	})
+}
+
+func filterTags(tags []tagNameHash, keep func(tagNameHash) bool) []tagNameHash {
+	return slices.DeleteFunc(slices.Clone(tags), func(t tagNameHash) bool { return !keep(t) })
+}
+
+func isAlphaTag(name string) bool {
+	return strings.Contains(name, "alpha")
+}
+
+func isPreReleaseTag(name string) bool {
+	return isAlphaTag(name) || strings.Contains(name, "beta")
+}
+
+// previousTag finds the tag that the changelog of current, a tag on head, starts
+// from. A release follows the last release. As in the BigWigs packager, an alpha
+// or beta follows the last beta or release on an earlier commit.
+func previousTag(all []tagNameHash, current string, head plumbing.Hash) (tagNameHash, bool) {
+	preRelease := isPreReleaseTag(current)
+	candidates := filterTags(all, func(t tagNameHash) bool {
+		if t.Name == current {
+			return true
+		}
+		if preRelease {
+			return !isAlphaTag(t.Name) && t.Hash != head
+		}
+		return !isPreReleaseTag(t.Name)
+	})
+	candidates = withoutMovingAliases(candidates, current)
+	sortTagNameHashes(candidates)
+
+	// A tag that is not a version has no place among the versions, so it follows
+	// the newest one.
+	if !isVersionTag(current) {
+		newest := slices.IndexFunc(candidates, func(t tagNameHash) bool {
+			return t.Hash != head && isVersionTag(t.Name)
+		})
+		if newest != -1 {
+			return candidates[newest], true
+		}
+	}
+
+	index := slices.IndexFunc(candidates, func(t tagNameHash) bool { return t.Name == current })
+	if index == -1 || index == len(candidates)-1 {
+		return tagNameHash{}, false
+	}
+	return candidates[index+1], true
 }
 
 type tagNameHash struct {
@@ -343,7 +351,7 @@ func (gR *GitRepo) getProjectTag() (tag7 string, tag0 string, tagCount int, err 
 
 	matchingTags := make([]tagNameHash, 0)
 	tagCount = 0
-	tagNameHashes := make([]tagNameHash, 0)
+	allTags := make([]tagNameHash, 0)
 	err = refIter.ForEach(func(t *plumbing.Reference) error {
 		tagCount++
 		commitHash := gR.tagCommitHash(t.Hash())
@@ -367,13 +375,7 @@ func (gR *GitRepo) getProjectTag() (tag7 string, tag0 string, tagCount int, err 
 			githubTag0 = tagName
 		}
 
-		if strings.Contains(tagName, "alpha") || strings.Contains(tagName, "beta") {
-			// logger.Verbose("Skipping alpha or beta tag %s", tagName)
-			return nil
-		}
-
-		tag7 = tagName
-		tagNameHashes = append(tagNameHashes, newTagNameHash(tagName, commitHash))
+		allTags = append(allTags, newTagNameHash(tagName, commitHash))
 		return nil
 	})
 	if err != nil {
@@ -396,25 +398,20 @@ func (gR *GitRepo) getProjectTag() (tag7 string, tag0 string, tagCount int, err 
 			tag0 = tag7
 		}
 
-		tagNameHashes = withoutMovingAliases(tagNameHashes, tag7)
-		sortTagNameHashes(tagNameHashes)
-
-		matchingTagHashIndex := slices.IndexFunc(tagNameHashes, func(e tagNameHash) bool {
-			return e.Name == tag7
-		})
-		if matchingTagHashIndex != -1 && matchingTagHashIndex < len(tagNameHashes)-1 {
-			gR.PreviousVersion = tagNameHashes[matchingTagHashIndex+1].Name
-			gR.previousVersionHash = tagNameHashes[matchingTagHashIndex+1].Hash.String()
+		if previous, ok := previousTag(allTags, tag7, gR.headRef.Hash()); ok {
+			gR.PreviousVersion = previous.Name
+			gR.previousVersionHash = previous.Hash.String()
 		}
 
 		return tag7, tag0, tagCount, nil
 	}
 
-	sortTagNameHashes(tagNameHashes)
+	releases := filterTags(allTags, func(t tagNameHash) bool { return !isPreReleaseTag(t.Name) })
+	sortTagNameHashes(releases)
 
 	var latestTag tagNameHash
-	if len(tagNameHashes) > 0 {
-		latestTag = tagNameHashes[0]
+	if len(releases) > 0 {
+		latestTag = releases[0]
 	}
 
 	// Get the number of commits since the latest tag.
