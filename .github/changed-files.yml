@@ -4,6 +4,7 @@ py:
   - .github/workflows/wbt-pr.yml
 consumerRelease:
   - tests/test-consumer-release.sh
+  - tests/release-step.sh
   - go.mod
   - go.sum
   - main.go

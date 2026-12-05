@@ -10,28 +10,9 @@ wbt=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "${tmp}"' EXIT
 
-# step_script prints the "run" block of a step in the release job.
-step_script() {
-	python3 -I - "${wbt}/.github/workflows/ci.yml" "$1" <<'PY'
-import sys
-import yaml
-
-with open(sys.argv[1]) as workflow:
-    steps = yaml.safe_load(workflow)["jobs"]["release"]["steps"]
-scripts = [step["run"] for step in steps if step.get("name") == sys.argv[2]]
-if len(scripts) != 1:
-    sys.exit(f"expected one release step named {sys.argv[2]!r}, found {len(scripts)}")
-print(scripts[0].rstrip())
-PY
-}
-
-publish=$(step_script "Run wbt release publish")
-
-# shellcheck disable=SC2016 # the step's text is matched, so nothing expands
-if [[ ${publish} != *'release publish "${args[@]}"' ]]; then
-	echo "the wbt release step must end with the publish command" >&2
-	exit 1
-fi
+# shellcheck source=tests/release-step.sh
+source "${wbt}/tests/release-step.sh"
+publish=$(release_publish_step "${wbt}")
 
 # Built outside the consumer, as the binary in .wbt/dist is.
 (cd "${wbt}" && go build -o "${tmp}/wow-build-tools" .)

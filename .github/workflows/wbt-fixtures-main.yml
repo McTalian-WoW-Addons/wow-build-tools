@@ -18,3 +18,27 @@ jobs:
       issues: write
       actions: write
     uses: ./.github/workflows/wbt-fixtures.yml
+
+  # The release step of ci.yml's release job, dry run on the merged commit. The
+  # job itself needs a token that can write, so only its publish step runs here,
+  # with no secrets, no stored credential and a local origin.
+  release-step-dry-run:
+    name: Release Step Dry Run
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      - name: Dry run the ci.yml release step
+        run: tests/test-release-dry-run.sh
