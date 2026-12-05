@@ -1,6 +1,9 @@
 /**
  * Post a PR comment with package download links and size comparison.
  *
+ * Sizes come from a release-type build so they compare like for like with the
+ * latest release; the download links point at the alpha build.
+ *
  * The size table is always written to the job summary. The PR comment is only
  * posted when `postComment` is true (fork PRs have a read-only token).
  *
@@ -86,6 +89,7 @@ module.exports = async ({
     }
 
     commentBody += `\n`;
+    commentBody += `Sizes are from a release build of this PR. The linked downloads are alpha builds, so their sizes can differ.\n\n`;
   }
 
   commentBody += `*Last Updated: ${lastUpdated} (UTC)*`;
