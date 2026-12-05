@@ -115,5 +115,7 @@ func TestWowiContractLookupErrors(t *testing.T) {
 		{"500 with HTML", reply{500, "<html>Server Error</html>"}, "could not fetch game versions: 500 Internal Server Error"},
 		{"truncated JSON", reply{200, `[{"id": "12.1.7",`}, "unexpected EOF"},
 		{"wrong JSON shape", reply{200, `{"id": "12.1.7"}`}, "cannot unmarshal object"},
+		{"no matching version", reply{200, `[]`}, "no game versions found"},
+		{"only other versions", reply{200, `[{"id": "1.15.9"}]`}, "no game versions found"},
 	})
 }

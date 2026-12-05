@@ -142,6 +142,11 @@ func (w *wowiUpload) validateGameVersions(gameVersions []string) error {
 		}
 	}
 
+	if len(w.compatible) == 0 {
+		w.logGroup.Error("Could not find any game versions from interface version(s) in toc file(s)")
+		return fmt.Errorf("no game versions found")
+	}
+
 	return nil
 }
 
