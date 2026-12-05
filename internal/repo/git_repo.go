@@ -333,6 +333,18 @@ func newTagNameHash(name string, hash plumbing.Hash) tagNameHash {
 	return tagNameHash{Name: name, Hash: hash}
 }
 
+// tagCommitHash follows annotated tags, including tags of tags, to the object
+// they point at. A lightweight tag's hash is returned unchanged.
+func (gR *GitRepo) tagCommitHash(hash plumbing.Hash) plumbing.Hash {
+	for {
+		tag, err := gR.gitRepo.TagObject(hash)
+		if err != nil {
+			return hash
+		}
+		hash = tag.Target
+	}
+}
+
 // GetProjectTag retrieves a tag associated with HEAD and provides both an "always" (fallback) and the most recent tag.
 // It returns two values: siTag (for the exact tag) and siTagAbbrev (for the abbreviated form).
 func (gR *GitRepo) getProjectTag() (tag7 string, tag0 string, tagCount int, err error) {
@@ -352,8 +364,9 @@ func (gR *GitRepo) getProjectTag() (tag7 string, tag0 string, tagCount int, err 
 	tagNameHashes := make([]tagNameHash, 0)
 	err = refIter.ForEach(func(t *plumbing.Reference) error {
 		tagCount++
-		if t.Hash() == gR.headRef.Hash() {
-			matchingTags = append(matchingTags, t)
+		commitHash := gR.tagCommitHash(t.Hash())
+		if commitHash == gR.headRef.Hash() {
+			matchingTags = append(matchingTags, plumbing.NewHashReference(t.Name(), commitHash))
 		}
 
 		if t.Type() != plumbing.HashReference {
@@ -378,7 +391,7 @@ func (gR *GitRepo) getProjectTag() (tag7 string, tag0 string, tagCount int, err 
 		}
 
 		tag7 = tagName
-		tagNameHashes = append(tagNameHashes, newTagNameHash(tagName, t.Hash()))
+		tagNameHashes = append(tagNameHashes, newTagNameHash(tagName, commitHash))
 		return nil
 	})
 	if err != nil {
