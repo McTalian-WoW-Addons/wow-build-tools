@@ -349,6 +349,7 @@ Behavior:
 
 - The pending version is the highest `MAJOR.MINOR.PATCH` tag (optional `v` prefix) plus the bump.
 - `--bump auto` derives the bump from the commits since `--base`, following the [release config](#release-config). A commit and its revert count for nothing when both are in that range.
+- Without `--tag`, warns when `origin` has a newer version tag than the local clone (run `git fetch --tags`). The result and exit code do not change; an unreachable or missing `origin` is ignored.
 - `--#region next` is rewritten to `--#region <version>` in every `*.lua` file in `--dir`, including the commented stub translations.
 - Idempotent: files without a `next` region are left alone, so re-running is a no-op.
 - Refuses (non-zero exit, message naming the file, nothing written) if a region for the pending version already exists with different content. If the existing region has identical content, the `next` region is dropped.

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/McTalian/wow-build-tools/internal/github"
 	"github.com/McTalian/wow-build-tools/internal/locale"
 	"github.com/McTalian/wow-build-tools/internal/release"
 	"github.com/spf13/cobra"
@@ -51,7 +52,10 @@ top versioned region was added by this branch (absent at the merge base) but is
 no longer the pending version, that region is renamed to the pending version.
 
 --check writes nothing and exits non-zero if any region this branch added is
-not the pending version.`,
+not the pending version.
+
+Without --tag, a warning is printed when origin has a newer version tag than the
+local clone. It changes neither the result nor the exit code.`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		p := localeResolveParams
@@ -73,6 +77,9 @@ not the pending version.`,
 		v, err := release.PendingVersion(p.Dir, bump, p.Tag)
 		if err != nil {
 			return err
+		}
+		if p.Tag == "" {
+			warnStaleTags(cmd, p.Dir, v)
 		}
 		opts := locale.Options{RewriteUnreleased: p.RewriteUnreleased}
 		if p.RewriteUnreleased || p.Check {
@@ -119,6 +126,21 @@ func init() {
 	f.BoolVar(&localeResolveParams.RewriteUnreleased, "rewrite-unreleased", false, "Rename a drifted unreleased top region to the pending version")
 	f.BoolVar(&localeResolveParams.Check, "check", false, "Write nothing; fail if regions added by this branch are not the pending version")
 	_ = localeResolveCmd.MarkFlagRequired("bump")
+}
+
+// warnStaleTags warns when origin has a newer version tag than the local clone,
+// which the pending version v was computed from.
+func warnStaleTags(cmd *cobra.Command, dir string, v release.Version) {
+	tag, ok := release.NewerOriginTag(dir)
+	if !ok {
+		return
+	}
+	prefix := "warning: "
+	if github.IsGitHubAction() {
+		prefix = "::warning::"
+	}
+	_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "%sorigin has tag %s, newer than any local tag, so pending version %s may already be released; run: git fetch --tags\n",
+		prefix, tag, v)
 }
 
 // checkNoRelease handles --check when no commit triggers a release: that is
