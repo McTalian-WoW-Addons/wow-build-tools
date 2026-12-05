@@ -54,7 +54,8 @@ func (t *Toc) addGameVersionsFromToc() map[GameFlavor][]string {
 func (t *Toc) GetTocEntriesTree(addonDir string, ignoredFiles []string, l *logger.Logger) (*TocTree, error) {
 	var tocTree TocTree
 	for _, file := range t.Files {
-		if slices.Contains(ignoredFiles, file) {
+		file = normalizeSeparators(file)
+		if isIgnored(ignoredFiles, file) {
 			l.Verbose("Ignoring file in TOC tree: %s", file)
 			continue
 		}

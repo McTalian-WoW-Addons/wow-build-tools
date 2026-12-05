@@ -213,6 +213,12 @@ func parse(filePath, tocContents string) (*Toc, error) {
 	return toc, nil
 }
 
+// normalizeSeparators converts a path written in a TOC or XML file, or given to
+// match one, to the OS separator. WoW accepts "\" and "/" alike.
+func normalizeSeparators(path string) string {
+	return filepath.FromSlash(strings.ReplaceAll(path, "\\", "/"))
+}
+
 func GetTocFileTree(path string) ([]string, error) {
 	tocFiles, err := FindTocFiles(path)
 	if err != nil {
@@ -226,7 +232,7 @@ func GetTocFileTree(path string) ([]string, error) {
 			return nil, fmt.Errorf("error creating TOC object: %v", err)
 		}
 		for _, file := range toc.Files {
-			coveredFilesSet[filepath.Join(path, file)] = true
+			coveredFilesSet[filepath.Join(path, normalizeSeparators(file))] = true
 		}
 	}
 
@@ -255,9 +261,7 @@ func WalkXmlFile(xmlFile string, l *logger.Logger) ([]string, error) {
 	for _, includeFile := range filesReferenced {
 		entries = append(entries, includeFile)
 		if strings.Contains(includeFile, ".xml") {
-			withFixedPathSep := strings.ReplaceAll(includeFile, "/", string(os.PathSeparator))
-			withFixedPathSep = strings.ReplaceAll(withFixedPathSep, "\\", string(os.PathSeparator))
-			recursiveEntries, err := WalkXmlFile(withFixedPathSep, l)
+			recursiveEntries, err := WalkXmlFile(includeFile, l)
 			if err != nil {
 				return nil, fmt.Errorf("error walking XML file: %v", err)
 			}
@@ -284,10 +288,7 @@ func readFilesFromXmlFile(xmlFile string) ([]string, error) {
 		if strings.Contains(line, "file=") {
 			includeFile := strings.Split(line, "file=\"")[1]
 			includeFile = strings.Split(includeFile, "\"")[0]
-			// WoW accepts either separator; normalize so nested includes
-			// written with backslashes resolve on Linux and macOS too.
-			includeFile = filepath.FromSlash(strings.ReplaceAll(includeFile, "\\", "/"))
-			includeFile = filepath.Join(filepath.Dir(xmlFile), includeFile)
+			includeFile = filepath.Join(filepath.Dir(xmlFile), normalizeSeparators(includeFile))
 			files = append(files, includeFile)
 		}
 	}
