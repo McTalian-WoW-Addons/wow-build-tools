@@ -1,0 +1,14 @@
+{
+  "guardPaths": [
+    "cmd/",
+    "internal/",
+    "go.mod",
+    "go.sum",
+    "main.go",
+    "action.yml",
+    "boot-sim-action/",
+    "scripts/i18n/",
+    ".github/workflows/",
+    ".github/scripts/"
+  ]
+}
