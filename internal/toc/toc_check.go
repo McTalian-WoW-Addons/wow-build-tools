@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/McTalian/wow-build-tools/internal/logger"
 )
@@ -74,12 +73,6 @@ func RunTocCheck() (err error) {
 
 			for _, f := range includedFiles {
 				if filepath.Ext(f) == ".lua" {
-					// detect windows path separators and convert to unix style for comparison
-					if os.PathSeparator == '\\' {
-						f = filepath.ToSlash(f)
-					} else {
-						f = strings.ReplaceAll(f, "\\", "/")
-					}
 					luaFilesInTocs = append(luaFilesInTocs, f)
 				}
 			}

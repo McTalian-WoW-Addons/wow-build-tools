@@ -21,7 +21,7 @@ func (e *TocEntry) populateEntries(ignoredFiles []string, l *logger.Logger) erro
 		}
 
 		for _, f := range files {
-			if slices.Contains(ignoredFiles, f) {
+			if isIgnored(ignoredFiles, f) {
 				if l != nil {
 					l.Verbose("Ignoring file in XML: %s", f)
 				}
@@ -40,4 +40,12 @@ func (e *TocEntry) populateEntries(ignoredFiles []string, l *logger.Logger) erro
 	}
 
 	return nil
+}
+
+// isIgnored reports whether path, already normalized, matches an ignored value
+// written with either separator.
+func isIgnored(ignoredFiles []string, path string) bool {
+	return slices.ContainsFunc(ignoredFiles, func(ignored string) bool {
+		return normalizeSeparators(ignored) == path
+	})
 }
