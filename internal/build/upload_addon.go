@@ -13,9 +13,13 @@ import (
 )
 
 type uploadToDistrosArgs struct {
-	zipFilePath    string
-	fileLabel      string
-	tocFiles       []*toc.Toc
+	zipFilePath string
+	fileLabel   string
+	tocFiles    []*toc.Toc
+	// The project ID flags: empty means the TOC's ID, "0" means no upload.
+	curseId        string
+	wowiId         string
+	wagoId         string
 	pkgMeta        *pkg.PkgMeta
 	cl             *changelog.Changelog
 	releaseDir     string
@@ -58,6 +62,7 @@ func uploadToDistros(args uploadToDistrosArgs) (err error) {
 			ZipPath:     zipFilePath,
 			FileLabel:   fileLabel,
 			TocFiles:    tocFiles,
+			CurseId:     args.curseId,
 			PkgMeta:     pkgMeta,
 			Changelog:   cl,
 			ReleaseType: releaseType,
@@ -69,6 +74,7 @@ func uploadToDistros(args uploadToDistrosArgs) (err error) {
 		defer uploadWGroup.Done()
 		wowiArgs := upload.UploadWowiArgs{
 			TocFiles:       tocFiles,
+			WowiId:         args.wowiId,
 			ProjectVersion: projectVersion,
 			ZipPath:        zipFilePath,
 			FileLabel:      fileLabel,
@@ -84,6 +90,7 @@ func uploadToDistros(args uploadToDistrosArgs) (err error) {
 			ZipPath:     zipFilePath,
 			FileLabel:   fileLabel,
 			TocFiles:    tocFiles,
+			WagoId:      args.wagoId,
 			Changelog:   cl,
 			ReleaseType: releaseType,
 		}

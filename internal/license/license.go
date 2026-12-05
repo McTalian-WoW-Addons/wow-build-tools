@@ -64,7 +64,8 @@ func EnsureLicensePresent(pkgMetaLicense string, topDir string, pkgDir string, c
 		return nil
 	}
 
-	if curseProjectId == "" {
+	// "0" is how a caller unsets the CurseForge project.
+	if curseProjectId == "" || curseProjectId == "0" {
 		return nil
 	}
 
