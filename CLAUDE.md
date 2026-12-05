@@ -6,7 +6,7 @@ The caveman response-style directive lives in `AGENTS.md` at repo root (also loa
 
 ## What this repo is
 
-Go CLI (`github.com/McTalian/wow-build-tools`, Cobra commands in `cmd/`, implementation in `internal/`) that packages and uploads WoW addons to CurseForge/WoWInterface/Wago, and ships as a reusable GitHub Action (`action.yml`) other addon repos in this workspace depend on for CI. Also hosts the shared i18n Python scripts (`scripts/i18n/`) those repos clone at build time. See `~/code/CLAUDE.md` for how this fits into the wider workspace.
+Go CLI (`github.com/McTalian/wow-build-tools`, Cobra commands in `cmd/`, implementation in `internal/`) that packages and uploads WoW addons to CurseForge/WoWInterface/Wago, and ships as a reusable GitHub Action (`action.yml`) other addon repos in this workspace depend on for CI. Also hosts the shared i18n Python scripts (`scripts/i18n/`) those repos clone at build time.
 
 ## Commands
 
@@ -17,9 +17,18 @@ make tools    # install Go tools from go.tools; requires jq
 make release  # copy built binaries onto PATH (~/bin and the Windows-side bin)
 ```
 
+## Workflow
+
+`.claude/settings.json` enables the `wow-dev` plugin, whose hook gates `git commit`.
+
+1. Before branching, committing or opening a PR, load `/wow-dev:git-workflow`.
+2. Stage files with `git add` as its own command, new files included.
+3. Run `/wow-dev:run-checks`; the hook only accepts a check result it recorded.
+4. Run `git commit` as its own command.
+
 ## Before committing
 
-Run `make test` and `./trunk check` before every commit — don't rely on git hooks alone. `trunk git-hooks sync` installs a local pre-commit hook (points `core.hooksPath` at `~/.cache/trunk/...`, scoped to this repo only — a fresh clone needs it re-run), but it only runs `trunk fmt` (autofixers). Non-autofixable issues — e.g. a markdownlint content rule like `MD041` — pass silently through commit and only surface at `trunk-check-pre-push` or CI. Nothing runs the Go test suite on commit or push at all.
+Without the plugin, run `make test` and `./trunk check` before every commit — don't rely on git hooks alone. `trunk git-hooks sync` installs a local pre-commit hook (points `core.hooksPath` at `~/.cache/trunk/...`, scoped to this repo only — a fresh clone needs it re-run), but it only runs `trunk fmt` (autofixers). Non-autofixable issues — e.g. a markdownlint content rule like `MD041` — pass silently through commit and only surface at `trunk-check-pre-push` or CI. Nothing runs the Go test suite on commit or push at all.
 
 ## Dependency swaps
 
