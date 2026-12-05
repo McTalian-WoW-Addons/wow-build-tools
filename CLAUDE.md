@@ -19,7 +19,7 @@ make release  # copy built binaries onto PATH (~/bin and the Windows-side bin)
 
 ## Workflow
 
-`.claude/settings.json` enables the `wow-dev` plugin, whose hook gates `git commit`.
+`.claude/settings.json` enables the `wow-dev` plugin, whose hook gates `git commit` and needs `uv`. The hook runs before the whole command, so combining `git add` and `git commit` makes it judge the files staged beforehand: it can wrongly block `feat` or `fix`, or skip the check-result requirement. `.claude/repo.json` lists the paths it treats as shipped.
 
 1. Before branching, committing or opening a PR, load `/wow-dev:git-workflow`.
 2. Stage files with `git add` as its own command, new files included.
