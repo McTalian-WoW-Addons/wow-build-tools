@@ -1,0 +1,20 @@
+# Every fixture on each commit merged to main, whatever it changed. Kept apart
+# from wbt-push-main.yml, whose concurrency group would drop queued runs.
+
+name: WBT Fixtures (main)
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  fixtures:
+    name: Fixtures
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    uses: ./.github/workflows/wbt-fixtures.yml

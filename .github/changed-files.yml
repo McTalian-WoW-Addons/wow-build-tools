@@ -26,3 +26,28 @@ go:
   - internal/bootsim/*.lua
   - cmd/testdata/**
   - .github/workflows/wbt-pr.yml
+# What every fixture job reaches: the action, the Go binary built from this
+# commit with its embedded files, the fixture addon and the gating itself.
+fixtureShared: &fixtureShared
+  - action.yml
+  - go.mod
+  - go.sum
+  - "**/*.go"
+  - internal/bootsim/*.lua
+  - internal/github/*.json
+  - tests/fixtures/addon/**
+  - .github/changed-files.yml
+  - .github/workflows/wbt-pr.yml
+  - .github/workflows/wbt-fixtures.yml
+# A fixture group lists its workflow and everything that workflow calls.
+fixtureCi:
+  - *fixtureShared
+  - .github/workflows/ci.yml
+  - .github/workflows/boot-sim.yml
+  - boot-sim-action/**
+  - scripts/i18n/**
+  - scripts/addons/**
+fixturePackage:
+  - *fixtureShared
+  - .github/workflows/package-and-distribute.yml
+  - tests/fixtures/assert-package.py
