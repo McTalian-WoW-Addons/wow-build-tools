@@ -118,8 +118,8 @@ func (w *wowiUpload) validateGameVersions(gameVersions []string) error {
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
-		w.logGroup.Error("Could not fetch game versions: %v", err)
-		return fmt.Errorf("could not fetch game versions: %v", err)
+		w.logGroup.Error("Could not fetch game versions: %v", resp.Status)
+		return fmt.Errorf("could not fetch game versions: %v", resp.Status)
 	}
 
 	var versionResp []wowiGameVersionsEntry

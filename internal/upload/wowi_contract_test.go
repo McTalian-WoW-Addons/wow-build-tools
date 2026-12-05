@@ -111,8 +111,8 @@ func TestWowiContractUploadErrors(t *testing.T) {
 func TestWowiContractLookupErrors(t *testing.T) {
 	setWowiCommand(t)
 	runLookupFailures(t, wowiLookup, RunUploadWowi, []lookupFailure{
-		{"403", fixture(t, 403, "wowinterface/error_unauthorized.json"), "could not fetch game versions"},
-		{"500 with HTML", reply{500, "<html>Server Error</html>"}, "could not fetch game versions"},
+		{"403", fixture(t, 403, "wowinterface/error_unauthorized.json"), "could not fetch game versions: 403 Forbidden"},
+		{"500 with HTML", reply{500, "<html>Server Error</html>"}, "could not fetch game versions: 500 Internal Server Error"},
 		{"truncated JSON", reply{200, `[{"id": "12.1.7",`}, "unexpected EOF"},
 		{"wrong JSON shape", reply{200, `{"id": "12.1.7"}`}, "cannot unmarshal object"},
 	})

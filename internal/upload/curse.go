@@ -233,6 +233,7 @@ func (c *curseUpload) validateGameVersions(gameVersions []string) (err error) {
 
 	if resp.StatusCode != http.StatusOK {
 		c.logGroup.Error("Could not fetch game versions: %v", resp.Status)
+		return fmt.Errorf("could not fetch game versions: %v", resp.Status)
 	}
 
 	var versions curseGameVersionResponse
