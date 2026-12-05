@@ -139,7 +139,7 @@ func warnStaleTags(cmd *cobra.Command, dir string, v release.Version) {
 	if github.IsGitHubAction() {
 		prefix = "::warning::"
 	}
-	_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "%sorigin has tag %s, newer than any local tag, so pending version %s may already be released; run: git fetch --tags\n",
+	_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "%sorigin has tag %s, newer than any local tag, so pending version %s may be out of date; run: git fetch --tags\n",
 		prefix, tag, v)
 }
 

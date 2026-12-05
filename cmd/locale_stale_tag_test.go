@@ -49,7 +49,7 @@ func TestLocaleResolveStaleTagWarning(t *testing.T) {
 		}
 		return out.String(), errOut.String()
 	}
-	const message = "origin has tag v1.0.1, newer than any local tag, so pending version 1.0.1 may already be released; run: git fetch --tags"
+	const message = "origin has tag v1.0.1, newer than any local tag, so pending version 1.0.1 may be out of date; run: git fetch --tags"
 
 	t.Setenv("GITHUB_ACTIONS", "")
 	out, warning := run("")
