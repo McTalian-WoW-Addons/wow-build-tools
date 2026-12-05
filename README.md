@@ -131,6 +131,24 @@ jobs:
 | TOC updates        | Every folder, in one pull request                                             |
 | Tests              | `make test-ci` is unchanged and must cover every folder                       |
 
+### Reusable workflows: subfolder addons and runs that publish nothing
+
+| Input           | Workflows                                              | Default | Meaning                                                     |
+| --------------- | ------------------------------------------------------ | ------- | ----------------------------------------------------------- |
+| `project-root`  | `ci.yml`, `boot-sim.yml`, `package-and-distribute.yml` | root    | Directory holding the addon folder, rockspec and `Makefile` |
+| `skip-upload`   | `package-and-distribute.yml`                           | `false` | Package only: no upload, no GitHub release, no announcement |
+| `validate-only` | `ci.yml`                                               | `false` | Test and check only: no release job, no translation issues  |
+| `artifact-name` | `package-and-distribute.yml`                           | none    | Upload the built zips as a workflow artifact of this name   |
+
+With `project-root`, the `rockspec-name`, `locale-dir` and `boot-sim-mocks`
+paths are relative to it. The release job of `ci.yml` releases the whole
+repository either way.
+
+`skip-upload` and `validate-only` need no secrets, but GitHub still requires the
+caller to grant every permission the called jobs declare.
+
+`tests/fixtures/addon/` is the addon this repository runs these workflows on.
+
 ### Reusable workflows: running another wow-build-tools ref
 
 `pr-checks.yml`, `ci.yml`, `boot-sim.yml`, `package-and-distribute.yml` and

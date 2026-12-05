@@ -16,6 +16,12 @@
 #               to every workflow. The build and announcement always use
 #               addon-name; the other folders ship in its zip through
 #               `move-folders` in its .pkgmeta (verified by pr-checks.yml)
+#   project-root: Directory holding the addon folder(s), relative to the
+#               repository root (default the root)
+#   skip-upload: Package only (default false): passes --skipUpload, withholds the
+#               GitHub token from the build and the checkout, and skips the
+#               announcement. The caller still has to grant contents: write
+#   artifact-name: When set, upload the built zips as a workflow artifact
 #   avatar-url:  Discord embed avatar URL
 #   wbt-ref:     wow-build-tools ref whose action packages the addon (default v2)
 #   build-from-source: Build wow-build-tools from wbt-ref instead of using its
@@ -44,6 +50,21 @@ on:
         required: false
         type: boolean
         default: false
+      project-root:
+        description: Directory holding the addon folder and its project files, relative to the repository root (default the root)
+        required: false
+        type: string
+        default: ""
+      skip-upload:
+        description: Package only. Nothing is uploaded, no GitHub release is touched and nothing is announced
+        required: false
+        type: boolean
+        default: false
+      artifact-name:
+        description: When set, upload the built zip files as a workflow artifact of this name
+        required: false
+        type: string
+        default: ""
       avatar-url:
         description: Discord embed avatar image URL
         required: true
@@ -76,6 +97,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: ${{ !inputs.skip-upload }}
 
       # After the project checkout, which would otherwise wipe it. It must stay
       # until the job ends: the action's post steps read it. Packaging skips
@@ -105,12 +127,23 @@ jobs:
 
       - name: Package and distribute
         env:
-          GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_OAUTH: ${{ !inputs.skip-upload && secrets.GITHUB_TOKEN || '' }}
         uses: ./.wbt
         with:
-          args: -t ./${{ inputs.addon-name }} -r ./.release
+          args: -t ./${{ inputs.project-root && format('{0}/', inputs.project-root) || '' }}${{ inputs.addon-name }} -r ./.release ${{ inputs.skip-upload && '--skipUpload' || '' }}
+
+      - name: Upload the package as a workflow artifact
+        if: inputs.artifact-name != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: .release/*.zip
+          # .release is a hidden directory.
+          include-hidden-files: true
+          if-no-files-found: error
 
   announce:
+    if: ${{ !inputs.skip-upload }}
     needs: release
     runs-on: ubuntu-latest
     permissions:
@@ -123,7 +156,7 @@ jobs:
       - name: Parse TOC for distribution IDs
         id: toc
         run: |
-          TOC_FILE="${{ inputs.addon-name }}/${{ inputs.addon-name }}.toc"
+          TOC_FILE="${{ inputs.project-root && format('{0}/', inputs.project-root) || '' }}${{ inputs.addon-name }}/${{ inputs.addon-name }}.toc"
           if [[ ! -f "$TOC_FILE" ]]; then
             echo "::warning::TOC file not found: $TOC_FILE"
             exit 0

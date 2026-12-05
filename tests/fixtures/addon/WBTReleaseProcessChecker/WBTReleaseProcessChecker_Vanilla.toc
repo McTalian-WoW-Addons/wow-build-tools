@@ -1,0 +1,9 @@
+## Interface: 11509
+## Title: WBT Release Process Checker
+## Notes: Fixture addon for the wow-build-tools reusable workflows. Not for players.
+## Version: @project-version@
+
+Libs/LibDeflate/LibDeflate.lua
+locale/index.xml
+Core.lua
+DebugTools/Dump.lua

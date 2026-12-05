@@ -13,6 +13,10 @@
 #                        every folder. Issues for the others are titled
 #                        "i18n: <addon> <locale> Translations"
 #   discover-addons:     Also cover every top-level <Name>/ with <Name>/<Name>.toc
+#   project-root:        Directory holding the addon folder(s), rockspec and
+#                        Makefile, relative to the repository root (default the
+#                        root). rockspec-name, locale-dir and boot-sim-mocks are
+#                        relative to it. The release job is not affected
 #   rockspec-name:       Rockspec filename (e.g., endeavoring-1-1.rockspec)
 #   lua-version:         Lua version for tests (default 5.4.4)
 #   i18n-enabled:        Whether to run i18n translation checks
@@ -26,6 +30,11 @@
 #   build-from-source:   Build wow-build-tools from wbt-ref instead of using its
 #                        committed release binary, for boot-sim and the release
 #                        (default false)
+#   validate-only:       Only test and check (default false): skips the release
+#                        job and the translation issue step, and keeps no
+#                        credentials in the test and translation checkouts. No
+#                        secrets are needed, but the caller still has to grant
+#                        every permission the jobs declare
 #   release-dry-run:     Only print what "release publish" would do and check
 #                        push access (default false)
 #   externals-cache-ttl: How long a cached svn/git external checkout is considered
@@ -63,6 +72,11 @@ on:
         required: false
         type: boolean
         default: false
+      project-root:
+        description: Directory holding the addon folder and its project files, relative to the repository root (default the root)
+        required: false
+        type: string
+        default: ""
       rockspec-name:
         description: Rockspec filename (e.g., endeavoring-1-1.rockspec)
         required: true
@@ -107,6 +121,11 @@ on:
         required: false
         type: string
         default: ""
+      validate-only:
+        description: Only test and check. The release job is skipped, translation issues are not created or updated, and the test and translation checkouts keep no credentials
+        required: false
+        type: boolean
+        default: false
       release-dry-run:
         description: Only print what "release publish" would do and check push access
         required: false
@@ -131,6 +150,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: ${{ !inputs.validate-only }}
 
       - name: Checkout wow-build-tools (i18n scripts)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -138,6 +159,7 @@ jobs:
           repository: McTalian-WoW-Addons/wow-build-tools
           ref: ${{ inputs.wbt-ref }}
           path: .wbt
+          persist-credentials: ${{ !inputs.validate-only }}
 
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -156,7 +178,7 @@ jobs:
       - name: Run translation check script
         if: inputs.addon-names == '' && !inputs.discover-addons
         run: |
-          LOCALE_DIR="${{ inputs.locale-dir || format('{0}/locale', inputs.addon-name) }}"
+          LOCALE_DIR="${{ inputs.project-root && format('{0}/', inputs.project-root) || '' }}${{ inputs.locale-dir || format('{0}/locale', inputs.addon-name) }}"
           uv run --project .wbt/scripts/i18n \
             .wbt/scripts/i18n/missing_translation_check.py \
             --locale-dir "$LOCALE_DIR" \
@@ -173,15 +195,19 @@ jobs:
           LOCALE_DIR: ${{ inputs.locale-dir }}
           LOCALE_XML: ${{ inputs.locale-xml }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+        working-directory: ${{ inputs.project-root || '.' }}
         run: |
-          uv run --project .wbt/scripts/i18n .wbt/scripts/addons/multi_addon.py \
+          uv run --project "$GITHUB_WORKSPACE/.wbt/scripts/i18n" "$GITHUB_WORKSPACE/.wbt/scripts/addons/multi_addon.py" \
             translations --locale-xml "$LOCALE_XML"
 
+      # The single-addon check writes its reports at the repository root, the
+      # multi-addon one under project-root.
       - name: Create or Update Issues
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: ${{ !inputs.validate-only && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        working-directory: ${{ (inputs.addon-names != '' || inputs.discover-addons) && inputs.project-root || '.' }}
         run: |
-          uv run --project .wbt/scripts/i18n \
-            .wbt/scripts/i18n/create_or_update_i18n_issues.py
+          uv run --project "$GITHUB_WORKSPACE/.wbt/scripts/i18n" \
+            "$GITHUB_WORKSPACE/.wbt/scripts/i18n/create_or_update_i18n_issues.py"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -197,6 +223,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: ${{ !inputs.validate-only }}
 
       - uses: McTalian-WoW-Addons/gh-actions-lua@ff6eeef8bc502bfe3dbdd3d87dc0a4766f8c9fb0 # v1.0.2
         with:
@@ -207,15 +235,17 @@ jobs:
           luaRocksVersion: 3.11.1
 
       - name: Install luarock dependencies
+        working-directory: ${{ inputs.project-root || '.' }}
         run: luarocks make --local ${{ inputs.rockspec-name }}
 
       - name: Run Tests
+        working-directory: ${{ inputs.project-root || '.' }}
         run: make test-ci
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: luacov-html
-          path: luacov-html/
+          path: ${{ inputs.project-root && format('{0}/', inputs.project-root) || '' }}luacov-html/
 
   boot_sim:
     if: ${{ inputs.boot-sim-enabled }}
@@ -226,6 +256,7 @@ jobs:
       addon-name: ${{ inputs.addon-name }}
       addon-names: ${{ inputs.addon-names }}
       discover-addons: ${{ inputs.discover-addons }}
+      project-root: ${{ inputs.project-root }}
       mocks: ${{ inputs.boot-sim-mocks }}
       wbt-ref: ${{ inputs.wbt-ref }}
       build-from-source: ${{ inputs.build-from-source }}
@@ -233,7 +264,7 @@ jobs:
 
   release:
     needs: [run_tests, i18n_translations, boot_sim]
-    if: ${{ !cancelled() && needs.run_tests.result == 'success' && (needs.i18n_translations.result == 'success' || needs.i18n_translations.result == 'skipped') && (needs.boot_sim.result == 'success' || needs.boot_sim.result == 'skipped') }}
+    if: ${{ !inputs.validate-only && !cancelled() && needs.run_tests.result == 'success' && (needs.i18n_translations.result == 'success' || needs.i18n_translations.result == 'skipped') && (needs.boot_sim.result == 'success' || needs.boot_sim.result == 'skipped') }}
     runs-on: ubuntu-latest
     # One release at a time per branch. A running release is left to finish.
     concurrency:
