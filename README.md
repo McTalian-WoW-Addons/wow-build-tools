@@ -7,7 +7,13 @@ This repository aims to be a collection of tools to help with the development of
 
 ## Installation
 
-The installation process is a one-time thing as the tool is written to self update on stable versions.
+The installation process is a one-time thing as the tool is written to self update on stable versions. When a newer release is available, an installed release binary asks whether to update (except when `CI=true`). To update at any time, run:
+
+```bash
+wow-build-tools update
+```
+
+New versions are published to [GitHub releases](https://github.com/McTalian-WoW-Addons/wow-build-tools/releases) only, not to CurseForge, WoWInterface or Wago.
 
 ### Local
 
