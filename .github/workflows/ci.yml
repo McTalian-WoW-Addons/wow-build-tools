@@ -21,6 +21,11 @@
 #   locale-xml:          XML file listing locale scripts (default: index.xml)
 #   boot-sim-enabled:    Whether to run the boot-order smoke test (see boot-sim.yml)
 #   boot-sim-mocks:      Optional path to a Lua mocks file for boot-sim
+#   wbt-ref:             wow-build-tools ref providing the action, binary and
+#                        scripts (default v2)
+#   build-from-source:   Build wow-build-tools from wbt-ref instead of using its
+#                        committed release binary, for boot-sim and the release
+#                        (default false)
 #   release-dry-run:     Only print what "release publish" would do and check
 #                        push access (default false)
 #   externals-cache-ttl: How long a cached svn/git external checkout is considered
@@ -83,10 +88,15 @@ on:
         type: string
         default: index.xml
       wbt-ref:
-        description: wow-build-tools ref to use for configs/deps (default v2)
+        description: wow-build-tools ref providing the action, binary and scripts (default v2)
         required: false
         type: string
         default: v2
+      build-from-source:
+        description: Build wow-build-tools from the wbt-ref checkout instead of using its committed release binary
+        required: false
+        type: boolean
+        default: false
       boot-sim-enabled:
         description: Whether to run the boot-order smoke test (wow-build-tools boot-sim)
         required: false
@@ -218,6 +228,7 @@ jobs:
       discover-addons: ${{ inputs.discover-addons }}
       mocks: ${{ inputs.boot-sim-mocks }}
       wbt-ref: ${{ inputs.wbt-ref }}
+      build-from-source: ${{ inputs.build-from-source }}
       externals-cache-ttl: ${{ inputs.externals-cache-ttl }}
 
   release:
@@ -254,6 +265,21 @@ jobs:
           repository: McTalian-WoW-Addons/wow-build-tools
           ref: ${{ inputs.wbt-ref }}
           path: .wbt
+
+      - name: Set up Go
+        if: inputs.build-from-source
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: .wbt/go.mod
+          cache-dependency-path: .wbt/go.sum
+
+      # The committed binary is removed first so it is never mistaken for the build.
+      - name: Build wow-build-tools from source
+        if: inputs.build-from-source
+        working-directory: .wbt
+        run: |
+          rm -f dist/wow-build-tools
+          go build -o dist/wow-build-tools .
 
       # tests/test-consumer-release.sh runs this step.
       - name: Run wbt release publish
