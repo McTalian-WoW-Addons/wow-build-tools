@@ -77,7 +77,7 @@ jobs:
         # `github`/`needs`/`strategy`/`matrix` are available there), so this
         # can't be parameterized by wbt-ref the way the checkout below is —
         # matches the existing hardcoded @v2 in package-and-distribute.yml.
-        # trunk-ignore(pinact)
+        # trunk-ignore(pinact/unpinned-action)
         uses: McTalian-WoW-Addons/wow-build-tools@v2
         with:
           args: -t ./${{ inputs.addon-name }} -r ./.release --skipZip --skipUpload --skipChangelog --force-release
