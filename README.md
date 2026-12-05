@@ -478,6 +478,8 @@ wbt release migrate
 
 It writes `.wbt-release.yaml`, never overwrites, and lists every setting it could not map. Use `--output <path>` for another path, or `--output -` to print to stdout.
 
+To check that the file loads, run `wbt release check-config` (`--dir` for another repository). It prints `ok`, or that the defaults apply when there is no file, and otherwise exits non-zero with the error. It also rejects a symlinked file, which cannot be read from the base commit. The reusable `release-checks.yml` workflow runs it on the pull request's copy and fails with either `release-validator`, so a file that does not load cannot pass; titles and labels still follow the base commit's file. It is skipped, with a notice, when the binary at `wbt-ref` does not have the command.
+
 ## Inspiration and acknowledgements
 
 My main inspiration comes from my desire to always make developer experience as smooth as possible. I've had a few different roles across different companies and industries that have focused on developer experience, and I've always found it to be a rewarding challenge and a force multiplier for teams. What better way to give back to the WoW community than to align my passions and expertise to help make the development process easier for addon authors?

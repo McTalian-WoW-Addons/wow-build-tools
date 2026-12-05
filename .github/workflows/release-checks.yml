@@ -9,6 +9,9 @@
 # rules when it has none), never the PR's copy, so a PR that changes the file is
 # validated under the old rules until it merges.
 #
+# The PR's copy is only checked to load ("release check-config"), whichever the
+# validator, so that a file which would fail every later run cannot merge.
+#
 # Inputs:
 #   wbt-ref:             wow-build-tools ref to use for configs (default v1)
 #   squash_allowed:      Whether to validate PR title for squash merge (default true)
@@ -233,6 +236,20 @@ jobs:
             echo "ERROR: Validation failed"
             exit 1
           fi
+
+      # Whether the checked-out (PR or merge group) .wbt-release.yaml loads;
+      # validation above follows the base commit's. Runs even when validation
+      # fails, so that both problems show at once.
+      - name: Check the release config loads
+        if: ${{ !cancelled() && steps.validate.outcome != 'skipped' }}
+        working-directory: .wbt
+        run: |
+          # An unknown subcommand also exits 0 on --help, printing its parent's.
+          if ! dist/wow-build-tools release check-config --help 2>/dev/null | grep -- 'release check-config' >/dev/null; then
+            echo "::notice::release config check skipped: no wow-build-tools binary with 'release check-config' at this wbt-ref"
+            exit 0
+          fi
+          dist/wow-build-tools release check-config --dir "$GITHUB_WORKSPACE"
 
       # Fork PRs get a read-only GITHUB_TOKEN under `pull_request`, so labeling
       # is skipped there. The job's pass/fail result is the gate for forks, and
