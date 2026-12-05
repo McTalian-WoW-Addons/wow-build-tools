@@ -1,6 +1,7 @@
 package repo
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"slices"
@@ -226,68 +227,47 @@ func (gR *GitRepo) getProjectRevision() (int, error) {
 	return count, nil
 }
 
-func (gR *GitRepo) sortReferences(references []*plumbing.Reference) {
-	slices.SortFunc(references, func(i, j *plumbing.Reference) int {
-		iCommit, err := gR.gitRepo.CommitObject(i.Hash())
-		if err != nil {
-			return 1
-		}
-		jCommit, err := gR.gitRepo.CommitObject(j.Hash())
-		if err != nil {
-			return -1
-		}
+// isMovingAlias reports whether short is a less specific name for long, as the
+// moving tag "v2" is for "v2.1.0" when both point at the same commit.
+func isMovingAlias(short, long tagNameHash) bool {
+	return short.Hash == long.Hash &&
+		strings.HasPrefix(strings.TrimPrefix(long.Name, "v"), strings.TrimPrefix(short.Name, "v")+".")
+}
 
-		if iCommit.Committer.When.Before(jCommit.Committer.When) {
-			return -1
+// withoutMovingAliases drops every tag that has a more specific tag on the same
+// commit. The tag named keep is never dropped.
+func withoutMovingAliases(tags []tagNameHash, keep string) []tagNameHash {
+	kept := make([]tagNameHash, 0, len(tags))
+	for _, tag := range tags {
+		hasLonger := slices.ContainsFunc(tags, func(other tagNameHash) bool {
+			return isMovingAlias(tag, other)
+		})
+		if tag.Name == keep || !hasLonger {
+			kept = append(kept, tag)
 		}
-		if iCommit.Committer.When.After(jCommit.Committer.When) {
-			return 1
-		}
+	}
+	return kept
+}
 
-		// If committer dates are equal, sort by tag values.
-		// Secondary sort: Compare tag names using version semantics.
-		// Remove the "v" prefix if present.
-		nameI := strings.TrimPrefix(i.Name().Short(), "v")
-		nameJ := strings.TrimPrefix(j.Name().Short(), "v")
+func compareTagNames(i, j string) int {
+	// Compare tag names using version semantics, ignoring any "v" prefix.
+	verI, errI := version.NewVersion(strings.TrimPrefix(i, "v"))
+	verJ, errJ := version.NewVersion(strings.TrimPrefix(j, "v"))
+	if errI == nil && errJ == nil {
+		return verI.Compare(verJ)
+	}
 
-		// Attempt to parse the tag names as versions.
-		verI, errI := version.NewVersion(nameI)
-		verJ, errJ := version.NewVersion(nameJ)
-		if errI == nil && errJ == nil {
-			if verI.LessThan(verJ) {
-				return -1
-			}
-			if verJ.LessThan(verI) {
-				return 1
-			}
-			return 0
-		}
+	// Fallback: lexicographical order if version parsing fails.
+	return strings.Compare(i, j)
+}
 
-		// Fallback: lexicographical order if version parsing fails.
-		if i.Name().Short() < j.Name().Short() {
-			return -1
-		}
-		if i.Name().Short() > j.Name().Short() {
-			return 1
-		}
-
-		iTag, err := object.GetTag(gR.gitRepo.Storer, i.Hash())
-		if err != nil {
-			return 1
-		}
-		jTag, err := object.GetTag(gR.gitRepo.Storer, j.Hash())
-		if err != nil {
-			return -1
-		}
-		// If committer dates are equal and the tag values are equal, sort by tagger date descending.
-		if iTag.Tagger.When.After(jTag.Tagger.When) {
-			return -1
-		}
-		if iTag.Tagger.When.Before(jTag.Tagger.When) {
-			return 1
-		}
-		return 0
-	})
+// pickHeadTag chooses the project tag among the tags on HEAD: moving aliases
+// give way to the more specific tag, then the lowest version wins.
+func pickHeadTag(tags []tagNameHash) string {
+	candidates := withoutMovingAliases(tags, "")
+	return slices.MinFunc(candidates, func(i, j tagNameHash) int {
+		return compareTagNames(i.Name, j.Name)
+	}).Name
 }
 
 func sortTagNameHashes(tagNameHashes []tagNameHash) {
@@ -320,7 +300,9 @@ func sortTagNameHashes(tagNameHashes []tagNameHash) {
 			}
 		}
 
-		return 0
+		// "v2" is older than "v2.0.0", so that tags with the same leading parts
+		// order consistently.
+		return cmp.Compare(len(tag2Parts), len(tag1Parts))
 	})
 }
 
@@ -359,14 +341,14 @@ func (gR *GitRepo) getProjectTag() (tag7 string, tag0 string, tagCount int, err 
 	}
 	defer refIter.Close()
 
-	matchingTags := make([]*plumbing.Reference, 0)
+	matchingTags := make([]tagNameHash, 0)
 	tagCount = 0
 	tagNameHashes := make([]tagNameHash, 0)
 	err = refIter.ForEach(func(t *plumbing.Reference) error {
 		tagCount++
 		commitHash := gR.tagCommitHash(t.Hash())
 		if commitHash == gR.headRef.Hash() {
-			matchingTags = append(matchingTags, plumbing.NewHashReference(t.Name(), commitHash))
+			matchingTags = append(matchingTags, newTagNameHash(t.Name().Short(), commitHash))
 		}
 
 		if t.Type() != plumbing.HashReference {
@@ -405,20 +387,17 @@ func (gR *GitRepo) getProjectTag() (tag7 string, tag0 string, tagCount int, err 
 		return
 	}
 
-	sortTagNameHashes(tagNameHashes)
-
 	if githubTag7 != "" || len(matchingTags) > 0 {
 		if githubTag7 != "" {
 			tag7 = githubTag7
 			tag0 = githubTag0
-		} else if len(matchingTags) == 1 {
-			tag7 = matchingTags[0].Name().Short()
-			tag0 = tag7
 		} else {
-			gR.sortReferences(matchingTags)
-			tag7 = matchingTags[0].Name().Short()
+			tag7 = pickHeadTag(matchingTags)
 			tag0 = tag7
 		}
+
+		tagNameHashes = withoutMovingAliases(tagNameHashes, tag7)
+		sortTagNameHashes(tagNameHashes)
 
 		matchingTagHashIndex := slices.IndexFunc(tagNameHashes, func(e tagNameHash) bool {
 			return e.Name == tag7
@@ -430,6 +409,8 @@ func (gR *GitRepo) getProjectTag() (tag7 string, tag0 string, tagCount int, err 
 
 		return tag7, tag0, tagCount, nil
 	}
+
+	sortTagNameHashes(tagNameHashes)
 
 	var latestTag tagNameHash
 	if len(tagNameHashes) > 0 {

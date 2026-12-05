@@ -3,6 +3,7 @@ package repo
 import (
 	"os"
 	"os/exec"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -181,4 +182,142 @@ func TestGitRepo_TagKinds_SeveralTagsOnHead(t *testing.T) {
 
 	assert.Equal(t, got.version, got.current)
 	assert.Contains(t, []string{"v1.0.0", "v1.0.1"}, got.version)
+}
+
+func TestSortTagNameHashes_MovingMajor(t *testing.T) {
+	expected := []string{"v3.0.0", "v2.1.0", "v2.0.1", "v2.0.0", "v2", "v1.9.0", "v1"}
+	inputs := [][]string{
+		{"v1", "v1.9.0", "v2", "v2.0.0", "v2.0.1", "v2.1.0", "v3.0.0"},
+		{"v2", "v3.0.0", "v2.0.0", "v1", "v2.1.0", "v1.9.0", "v2.0.1"},
+		{"v2.0.0", "v2", "v2.1.0", "v1.9.0", "v3.0.0", "v2.0.1", "v1"},
+	}
+
+	for _, input := range inputs {
+		tags := make([]tagNameHash, len(input))
+		for i, name := range input {
+			tags[i] = tagNameHash{Name: name}
+		}
+
+		sortTagNameHashes(tags)
+
+		result := make([]string, len(tags))
+		for i, tag := range tags {
+			result[i] = tag.Name
+		}
+		assert.Equal(t, expected, result, "input %v", input)
+	}
+}
+
+// movingMajorHistory builds v1.9.0, then v2.0.0, then v2.1.0 with the moving
+// v2 tag beside it, one commit each.
+func movingMajorHistory(t *testing.T, tag func(f *tagFixture, names ...string)) *tagFixture {
+	t.Helper()
+	f := newTagFixture(t)
+	f.commit("first")
+	tag(f, "v1.9.0")
+	f.commit("second")
+	tag(f, "v2.0.0")
+	f.commit("third")
+	tag(f, "v2", "v2.1.0")
+	return f
+}
+
+func TestGitRepo_MovingTag_OnHead(t *testing.T) {
+	for _, kind := range tagKinds {
+		t.Run(kind.name, func(t *testing.T) {
+			f := movingMajorHistory(t, kind.tag)
+
+			got := f.resolve()
+
+			assert.Equal(t, "v2.1.0", got.version)
+			assert.Equal(t, "v2.1.0", got.current)
+			assert.Equal(t, "v2.0.0", got.previous)
+			assertCommits(t, got.changelog, []string{"third"}, []string{"first", "second"})
+		})
+	}
+}
+
+func TestGitRepo_MovingTag_HeadAfterTag(t *testing.T) {
+	for _, kind := range tagKinds {
+		t.Run(kind.name, func(t *testing.T) {
+			f := movingMajorHistory(t, kind.tag)
+			f.commit("fourth")
+
+			got := f.resolve()
+
+			assert.Regexp(t, `^v2\.1\.0-1-g[0-9a-f]{7}$`, got.version)
+			assert.Equal(t, "v2.1.0", got.previous)
+			assertCommits(t, got.changelog, []string{"fourth"}, []string{"first", "second", "third"})
+		})
+	}
+}
+
+// The first release of a major has no older version of that major, so the
+// moving tag beside it must not become its own previous version.
+func TestGitRepo_MovingTag_FirstReleaseOfMajor(t *testing.T) {
+	for _, moving := range [][]string{{"v2"}, {"v2", "v2.0"}} {
+		t.Run(strings.Join(moving, " "), func(t *testing.T) {
+			f := newTagFixture(t)
+			f.commit("first")
+			f.lightweight("v1.9.0")
+			f.commit("second")
+			f.commit("third")
+			f.lightweight("v2.0.0")
+			f.lightweight(moving...)
+
+			got := f.resolve()
+
+			assert.Equal(t, "v2.0.0", got.version)
+			assert.Equal(t, "v1.9.0", got.previous)
+			assertCommits(t, got.changelog, []string{"second", "third"}, []string{"first"})
+		})
+	}
+}
+
+func TestGitRepo_MovingTag_MovedPastCheckedOutRelease(t *testing.T) {
+	f := movingMajorHistory(t, (*tagFixture).lightweight)
+	f.git("checkout", "-q", "v2.0.0")
+
+	got := f.resolve()
+
+	assert.Equal(t, "v2.0.0", got.version)
+	assert.Equal(t, "v1.9.0", got.previous)
+}
+
+func TestGitRepo_MovingTag_PushedItself(t *testing.T) {
+	f := movingMajorHistory(t, (*tagFixture).lightweight)
+	t.Setenv("GITHUB_REF", "refs/tags/v2")
+	t.Setenv("GITHUB_REF_NAME", "v2")
+
+	got := f.resolve()
+
+	assert.Equal(t, "v2", got.version)
+	assert.Equal(t, "v1.9.0", got.previous)
+}
+
+// A repo that releases "v2" and later "v2.0.1" has no moving tag: both are
+// versions of their own.
+func TestGitRepo_ShortTagAsRelease(t *testing.T) {
+	f := newTagFixture(t)
+	f.commit("first")
+	f.lightweight("v1.0.0")
+	f.commit("second")
+	f.lightweight("v2")
+
+	got := f.resolve()
+	assert.Equal(t, "v2", got.version)
+	assert.Equal(t, "v1.0.0", got.previous)
+
+	f.commit("third")
+	f.lightweight("v2.0.1")
+
+	got = f.resolve()
+	assert.Equal(t, "v2.0.1", got.version)
+	assert.Equal(t, "v2", got.previous)
+	assertCommits(t, got.changelog, []string{"third"}, []string{"first", "second"})
+
+	f.commit("fourth")
+
+	got = f.resolve()
+	assert.Regexp(t, `^v2\.0\.1-1-g[0-9a-f]{7}$`, got.version)
 }

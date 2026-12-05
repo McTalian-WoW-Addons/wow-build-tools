@@ -31,9 +31,9 @@ OWN_FILES = {
 # The external may add files of its own; these have to be among them.
 EXTERNAL_FILES = {"Libs/LibDeflate/LibDeflate.lua"}
 
-# The version is a release tag, or "<tag>-<commits since>-g<hash>". The tag is
-# "v2" when the moving major tag sits on the same commit as the version tag.
-ZIP_NAME = re.compile(rf"{ADDON}-(v\d+(?:\.\d+\.\d+)?(?:-\d+-g[0-9a-f]+)?)\.zip")
+# The version is a release tag, or "<tag>-<commits since>-g<hash>". The moving
+# major tag ("v2") must never be picked.
+ZIP_NAME = re.compile(rf"{ADDON}-(v\d+\.\d+\.\d+(?:-\d+-g[0-9a-f]+)?)\.zip")
 
 
 def find_zip(release_dir):
