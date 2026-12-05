@@ -148,6 +148,9 @@ repository either way.
 caller to grant every permission the called jobs declare.
 
 `tests/fixtures/addon/` is the addon this repository runs these workflows on.
+A pull request and the merge queue run the fixtures whose files changed, as
+grouped in `.github/changed-files.yml`; every commit merged to `main` runs all
+of them.
 
 ### Reusable workflows: running another wow-build-tools ref
 

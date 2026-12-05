@@ -1,0 +1,84 @@
+# WBT fixture checks
+#
+# Runs the reusable workflows on tests/fixtures/addon with this commit's
+# workflows, action and Go code. They publish nothing and get no secrets.
+# wbt-pr.yml runs the fixtures whose files changed (.github/changed-files.yml);
+# wbt-fixtures-main.yml runs all of them after a merge.
+
+name: WBT Fixtures
+
+on:
+  workflow_call:
+    inputs:
+      ci:
+        description: Run the ci.yml fixture
+        required: false
+        type: boolean
+        default: true
+      package:
+        description: Run the package-and-distribute.yml fixture
+        required: false
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  # GitHub requires the caller to grant every permission a called job declares,
+  # skipped jobs included.
+  fixture-ci:
+    name: Fixture CI
+    if: inputs.ci
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    uses: ./.github/workflows/ci.yml
+    with:
+      addon-name: WBTReleaseProcessChecker
+      project-root: tests/fixtures/addon
+      rockspec-name: wbtreleaseprocesschecker-1-1.rockspec
+      i18n-enabled: true
+      boot-sim-enabled: true
+      validate-only: true
+      # Takes effect should the release job ever run despite validate-only.
+      release-dry-run: true
+      wbt-ref: ${{ github.sha }}
+      build-from-source: true
+
+  fixture-package:
+    name: Fixture Package
+    if: inputs.package
+    permissions:
+      contents: write
+    uses: ./.github/workflows/package-and-distribute.yml
+    with:
+      addon-name: WBTReleaseProcessChecker
+      project-root: tests/fixtures/addon
+      avatar-url: unused-while-skip-upload
+      skip-upload: true
+      artifact-name: fixture-package
+      wbt-ref: ${{ github.sha }}
+      build-from-source: true
+
+  fixture-package-contents:
+    name: Fixture Package Contents
+    needs: fixture-package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixture-package
+          path: ${{ runner.temp }}/fixture-package
+
+      - name: Check the zip name and contents
+        run: python3 -I tests/fixtures/assert-package.py "$RUNNER_TEMP/fixture-package"
