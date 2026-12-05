@@ -26,6 +26,9 @@ go:
   - .github/scripts/release-base-config.sh
   - internal/bootsim/*.lua
   - cmd/testdata/**
+  - tests/fixtures/**
+  - .github/workflows/wbt-fixtures.yml
+  - .github/workflows/wbt-fixtures-upload.yml
   - .github/workflows/wbt-pr.yml
 # What every fixture job reaches: the action, the Go binary built from this
 # commit with its embedded files, the fixture addon and the gating itself.
