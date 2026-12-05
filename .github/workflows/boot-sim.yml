@@ -18,7 +18,7 @@
 #   mocks:       Optional path to a Lua file seeding real WoW API globals
 #                (e.g. {addon-name}_spec/_mocks/helper.lua, if it has no
 #                busted-specific dependencies)
-#   wbt-ref:     wow-build-tools ref to use (default v1)
+#   wbt-ref:     wow-build-tools ref to use (default v2)
 #   externals-cache-ttl: How long a cached svn/git external checkout is considered
 #                        fresh (Go duration, e.g. 168h). Defaults to 168h (a week)
 #                        rather than wow-build-tools' own 24h default, since this
@@ -49,10 +49,10 @@ on:
         type: string
         default: ""
       wbt-ref:
-        description: wow-build-tools ref to use (default v1)
+        description: wow-build-tools ref to use (default v2)
         required: false
         type: string
-        default: v1
+        default: v2
       externals-cache-ttl:
         description: How long a cached svn/git external checkout is considered fresh before an update is attempted (Go duration, e.g. 24h, 168h). Defaults to 168h since this workflow never uploads a package.
         required: false
@@ -76,9 +76,9 @@ jobs:
         # A step's `uses:` can't reference the `inputs` context (only
         # `github`/`needs`/`strategy`/`matrix` are available there), so this
         # can't be parameterized by wbt-ref the way the checkout below is —
-        # matches the existing hardcoded @v1 in package-and-distribute.yml.
-        # trunk-ignore(pinact/unpinned-action)
-        uses: McTalian-WoW-Addons/wow-build-tools@v1
+        # matches the existing hardcoded @v2 in package-and-distribute.yml.
+        # trunk-ignore(pinact)
+        uses: McTalian-WoW-Addons/wow-build-tools@v2
         with:
           args: -t ./${{ inputs.addon-name }} -r ./.release --skipZip --skipUpload --skipChangelog --force-release
           externals-cache-ttl: ${{ inputs.externals-cache-ttl }}

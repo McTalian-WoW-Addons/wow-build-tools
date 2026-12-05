@@ -2,13 +2,8 @@ name: Release
 on:
   workflow_call:
     inputs:
-      release-engine:
-        description: 'What releases: "semantic-release" or "wbt" (release publish from the binary built here)'
-        required: false
-        type: string
-        default: semantic-release
       release-dry-run:
-        description: Only print what "release publish" would do and check push access. Needs release-engine wbt
+        description: Only print what "release publish" would do and check push access
         required: false
         type: boolean
         default: false
@@ -27,21 +22,6 @@ jobs:
       contents: write
     runs-on: ubuntu-latest
     steps:
-      - name: Check inputs
-        env:
-          ENGINE: ${{ inputs.release-engine }}
-          DRY_RUN: ${{ inputs.release-dry-run }}
-        run: |
-          if [[ "$ENGINE" != "semantic-release" && "$ENGINE" != "wbt" ]]; then
-            echo "::error::release-engine must be 'semantic-release' or 'wbt', not '${ENGINE}'"
-            exit 1
-          fi
-          # Ignoring it would publish a release that was meant to be a rehearsal.
-          if [[ "$DRY_RUN" == "true" && "$ENGINE" != "wbt" ]]; then
-            echo "::error::release-dry-run needs release-engine: wbt"
-            exit 1
-          fi
-
       - name: Create GitHub App token
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -76,25 +56,9 @@ jobs:
         run: |
           ./dist/wow-build-tools --help
 
-      - name: Setup Node.js
-        if: ${{ inputs.release-engine == 'semantic-release' }}
-        uses: volta-cli/action@615a78f6c83e116339c53b94f3f82b4d6c0b7d18 # v5.0.0
-
-      - name: Install Node dependencies
-        if: ${{ inputs.release-engine == 'semantic-release' }}
-        run: npm install
-
-      - name: Run semantic-release
-        id: release
-        if: ${{ inputs.release-engine == 'semantic-release' }}
-        env:
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: npx semantic-release
-
       # The binary built above is both what releases and, per .wbt-release.yaml,
       # the asset of the release commit.
       - name: Run wbt release publish
-        if: ${{ inputs.release-engine == 'wbt' }}
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           DRY_RUN: ${{ inputs.release-dry-run }}

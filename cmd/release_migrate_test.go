@@ -33,7 +33,7 @@ func runReleaseMigrate(t *testing.T, args ...string) (string, error) {
 }
 
 func TestReleaseMigratePrintsConfig(t *testing.T) {
-	out, err := runReleaseMigrate(t, "--config", filepath.Join("..", ".releaserc.json"), "--output", "-")
+	out, err := runReleaseMigrate(t, "--config", filepath.Join("..", "internal", "release", "testdata", "shared.releaserc.json"), "--output", "-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,8 +51,18 @@ func TestReleaseMigratePrintsConfig(t *testing.T) {
 }
 
 func TestReleaseMigrateWritesNewFile(t *testing.T) {
+	dir := t.TempDir()
+	for name, fixture := range map[string]string{".releaserc": "own.releaserc", ".releaserc.json": "shared.releaserc.json"} {
+		data, err := os.ReadFile(filepath.Join("..", "internal", "release", "testdata", fixture))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
 	dest := filepath.Join(t.TempDir(), "release.yaml")
-	out, err := runReleaseMigrate(t, "--dir", "..", "--output", dest)
+	out, err := runReleaseMigrate(t, "--dir", dir, "--output", dest)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +77,7 @@ func TestReleaseMigrateWritesNewFile(t *testing.T) {
 	if !strings.Contains(string(data), "dist/wow-build-tools") {
 		t.Errorf("file:\n%s", data)
 	}
-	if _, err := runReleaseMigrate(t, "--dir", "..", "--output", dest); err == nil {
+	if _, err := runReleaseMigrate(t, "--dir", dir, "--output", dest); err == nil {
 		t.Error("expected an error rather than overwriting")
 	}
 }
@@ -94,7 +104,7 @@ func TestReleaseMigrateKeepsSplashOffStdout(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	rootCmd.SetOut(&stdout)
 	rootCmd.SetErr(&stderr)
-	rootCmd.SetArgs([]string{"release", "migrate", "--config", filepath.Join("..", ".releaserc.json"), "--output", "-"})
+	rootCmd.SetArgs([]string{"release", "migrate", "--config", filepath.Join("..", "internal", "release", "testdata", "shared.releaserc.json"), "--output", "-"})
 	defer func() {
 		rootCmd.SetOut(nil)
 		rootCmd.SetErr(nil)

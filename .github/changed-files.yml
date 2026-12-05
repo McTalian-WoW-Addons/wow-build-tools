@@ -1,40 +1,8 @@
-relNotes:
-  - package.json
-  - package-lock.json
-  - .releaserc.json
-  - tests/test-release-notes.mjs
-  - .github/changed-files.yml
-  - .github/workflows/wbt-pr.yml
-relValidate:
-  - .wbt-release.yaml
-  - package.json
-  - package-lock.json
-  - .releaserc.json
-  - commitlint.config.js
-  - .github/scripts/release-validate.mjs
-  - .github/scripts/release-base-config.sh
-  - .github/scripts/release-validate-parity.sh
-  - .github/scripts/release-validate-shadow.sh
-  - go.mod
-  - go.sum
-  - main.go
-  - cmd/root.go
-  - cmd/release*.go
-  - internal/prcheck/**
-  - internal/commitlint/**
-  - internal/release/**
-  - .github/changed-files.yml
-  - .github/workflows/release-checks.yml
-  - .github/workflows/release-labels.yml
-  - .github/workflows/wbt-pr.yml
 py:
   - scripts/**
   - toc/update/**
   - .github/workflows/wbt-pr.yml
 consumerRelease:
-  - package.json
-  - package-lock.json
-  - .releaserc.json
   - tests/test-consumer-release.sh
   - go.mod
   - go.sum
@@ -47,11 +15,13 @@ consumerRelease:
   - .github/workflows/ci.yml
   - .github/workflows/wbt-pr.yml
 go:
-  - .releaserc
   - .wbt-release.yaml
   - go.mod
   - go.sum
   - "**/*.go"
+  - internal/release/testdata/**
+  - internal/commitlint/testdata/**
+  - .github/scripts/release-base-config.sh
   - internal/bootsim/*.lua
   - cmd/testdata/**
   - .github/workflows/wbt-pr.yml

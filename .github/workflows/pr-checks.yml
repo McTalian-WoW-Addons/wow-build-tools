@@ -105,10 +105,10 @@ on:
         type: string
         default: ""
       wbt-ref:
-        description: wow-build-tools ref to use for configs/scripts (default v1)
+        description: wow-build-tools ref to use for configs/scripts (default v2)
         required: false
         type: string
-        default: v1
+        default: v2
       boot-sim-enabled:
         description: Whether to run the boot-order smoke test (wow-build-tools boot-sim)
         required: false
@@ -409,8 +409,8 @@ jobs:
           fi
 
       - name: Package
-        # trunk-ignore(pinact/unpinned-action)
-        uses: McTalian-WoW-Addons/wow-build-tools@v1
+        # trunk-ignore(pinact)
+        uses: McTalian-WoW-Addons/wow-build-tools@v2
         with:
           args: -d -t ./${{ inputs.addon-name }} -r ./.release --skipChangelog -n {package-name}-pr${{github.event.number}}-{nolib}{classic}
           externals-cache-ttl: ${{ inputs.externals-cache-ttl }}
@@ -419,8 +419,8 @@ jobs:
       # latest release stripped. Sizes are compared on a second, release-type
       # build; the uploaded artifacts stay alpha.
       - name: Package (release build, for size comparison)
-        # trunk-ignore(pinact/unpinned-action)
-        uses: McTalian-WoW-Addons/wow-build-tools@v1
+        # trunk-ignore(pinact)
+        uses: McTalian-WoW-Addons/wow-build-tools@v2
         with:
           args: -d --force-release -t ./${{ inputs.addon-name }} -r ./.release-size --skipChangelog -n {package-name}-pr${{github.event.number}}-{nolib}{classic}
           externals-cache-ttl: ${{ inputs.externals-cache-ttl }}

@@ -9,7 +9,7 @@
 #   addon-names: Extra addon folders (space/newline separated); all of them are
 #               updated in the same PR
 #   discover-addons: Also update every top-level <Name>/ with <Name>/<Name>.toc
-#   wbt-ref:    wow-build-tools ref for the folder resolver (default v1)
+#   wbt-ref:    wow-build-tools ref for the folder resolver (default v2)
 #   pr-body:    The PR body markdown (checklist of test requirements)
 #
 # Auth for PR creation (secrets passed via `secrets: inherit`):
@@ -41,10 +41,10 @@ on:
         required: true
         type: string
       wbt-ref:
-        description: wow-build-tools ref providing the addon folder resolver (default v1); only used with addon-names or discover-addons
+        description: wow-build-tools ref providing the addon folder resolver (default v2); only used with addon-names or discover-addons
         required: false
         type: string
-        default: v1
+        default: v2
       beta:
         description: Include beta versions in the TOC update
         required: false
@@ -97,8 +97,8 @@ jobs:
 
       - name: Update TOC Interface version
         id: update-toc
-        # trunk-ignore(pinact/unpinned-action)
-        uses: McTalian-WoW-Addons/wow-build-tools/toc/update@v1
+        # trunk-ignore(pinact)
+        uses: McTalian-WoW-Addons/wow-build-tools/toc/update@v2
         with:
           addon-dir: ${{ steps.addons.outputs.folders || inputs.addon-name }}
           beta: ${{ inputs.beta }}

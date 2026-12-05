@@ -83,7 +83,7 @@ func TestLocaleResolveAutoFollowsTheRepositoryConfig(t *testing.T) {
 
 func TestReleaseMigrateWritesTheRepositoryConfig(t *testing.T) {
 	dir := releaseTestRepo(t)
-	data, err := os.ReadFile(filepath.Join("..", ".releaserc.json"))
+	data, err := os.ReadFile(filepath.Join("..", "internal", "release", "testdata", "shared.releaserc.json"))
 	require.NoError(t, err)
 	sub := filepath.Join(dir, "tools")
 	require.NoError(t, os.Mkdir(sub, 0o755))
@@ -112,6 +112,6 @@ func TestReleaseMigrateWritesTheRepositoryConfig(t *testing.T) {
 }
 
 func TestReleaseMigrateOutsideARepository(t *testing.T) {
-	_, err := runReleaseMigrate(t, "--dir", t.TempDir(), "--config", filepath.Join("..", ".releaserc.json"))
+	_, err := runReleaseMigrate(t, "--dir", t.TempDir(), "--config", filepath.Join("..", "internal", "release", "testdata", "shared.releaserc.json"))
 	assert.ErrorContains(t, err, "pass --output")
 }

@@ -63,7 +63,7 @@ jobs:
         env:
           # GitHub Token, required for creating releases
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
-        uses: McTalian-WoW-Addons/wow-build-tools@v1
+        uses: McTalian-WoW-Addons/wow-build-tools@v2
 ```
 
 ### Reusable PR checks: locale changes
@@ -84,7 +84,7 @@ runs on `pull_request` only, and is part of `Passing PR Checks`.
 ```yaml
 jobs:
   pr-checks:
-    uses: McTalian-WoW-Addons/wow-build-tools/.github/workflows/pr-checks.yml@v1
+    uses: McTalian-WoW-Addons/wow-build-tools/.github/workflows/pr-checks.yml@v2
     with:
       addon-name: MyAddon
       rockspec-name: myaddon-1-1.rockspec
@@ -107,7 +107,7 @@ the reusable workflows (`pr-checks.yml`, `ci.yml`, `boot-sim.yml`,
 ```yaml
 jobs:
   pr-checks:
-    uses: McTalian-WoW-Addons/wow-build-tools/.github/workflows/pr-checks.yml@v1
+    uses: McTalian-WoW-Addons/wow-build-tools/.github/workflows/pr-checks.yml@v2
     with:
       addon-name: MyAddon
       discover-addons: true
@@ -383,7 +383,27 @@ The allowed commit types and release rules come from the [release config](#relea
 
 `release-checks.yml` and `release-labels.yml` use them to validate against the base commit's `.wbt-release.yaml`, or the shared rules when it has none. A pull request that changes the file is validated under the old rules until it merges.
 
-The reusable `release-checks.yml` and `release-labels.yml` workflows still validate with Node by default and run this command alongside it, reporting any label difference in the job summary. Set the `release-validator: wbt` input to use this command instead; it needs a `wbt-ref` whose binary includes it.
+The reusable `release-checks.yml` and `release-labels.yml` workflows validate with this command.
+
+## Upgrading from v1
+
+v2 releases and validates pull requests with `wow-build-tools` itself. The reusable workflows no longer use Node or semantic-release.
+
+1. Change every `McTalian-WoW-Addons/wow-build-tools...@v1` reference to `@v2`, and any `wbt-ref: v1` to `v2`.
+2. Remove the `release-engine`, `release-shadow` (`ci.yml`) and `release-validator` (`release-checks.yml`, `release-labels.yml`) inputs. A workflow that still passes one fails to start.
+3. v1's `ci.yml` overwrote `.releaserc.json` with the shared one, so delete yours; migrating it would change your release rules. If you release from your own `.releaserc`, run `wbt release migrate --config .releaserc`, review what it could not map, and commit `.wbt-release.yaml`. A `release` key in `package.json` also took precedence in v1, but `migrate` does not read it, so translate it into `.wbt-release.yaml` by hand. v2 does not read semantic-release configs.
+4. If you pass `args` to the `toc/update` action, switch to its [individual inputs](DEPRECATION.md). v2 ignores `args`.
+
+| Change                                       | v2 behavior                                                                      |
+| -------------------------------------------- | -------------------------------------------------------------------------------- |
+| Breaking changes                             | A `!` after the type is accepted and always releases a major, `locale!` included |
+| Commit subjects                              | Must not start with an uppercase letter                                          |
+| Maintenance (`N.x`) branches and prereleases | Not supported                                                                    |
+| `toc/update` `args` input                    | Removed                                                                          |
+| `github.assets`                              | `release publish` rejects it                                                     |
+| Release follow-ups                           | semantic-release's failure issues are not opened                                 |
+
+Stay on `@v1` if you need something in this table that v2 lacks. v1 gets no backports for now.
 
 ## Release Commands
 
@@ -397,9 +417,7 @@ wbt release notes
 - The range runs from the latest `MAJOR.MINOR.PATCH` tag to `HEAD`. Use `--from` and `--to` to replay a past release.
 - `next` prints the version, the bump and the commits behind it, and sets the `version`, `bump` and `released` outputs in GitHub Actions.
 - `notes` prints markdown in the style of semantic-release's `conventionalcommits` preset. Links point at the `origin` remote unless you pass `--repo-url`.
-- Both follow the [release config](#release-config) in your working tree, also when replaying an older range. They do not read your `.releaserc`.
-
-To compare them with semantic-release on each push, set `release-shadow: true` on the reusable `ci.yml` workflow. The comparison appears in the job summary and never fails the job.
+- Both follow the [release config](#release-config) in your working tree, also when replaying an older range.
 
 ### Publishing
 
@@ -422,13 +440,13 @@ wbt release publish
 - `GITHUB_TOKEN` (or `GH_TOKEN`) creates the release and authenticates git over https. Use a GitHub App or personal token if `release: published` must trigger other workflows.
 - `github.assets` and prerelease and maintenance branches are not supported.
 
-On the reusable `ci.yml` workflow, set `release-engine: wbt` to release this way instead of with semantic-release (the default). It needs a `wbt-ref` whose binary has `release publish`. Add `release-dry-run: true` to rehearse: it prints the release and checks push access without publishing. With semantic-release that input fails the job.
+The reusable `ci.yml` workflow releases this way. Set `release-dry-run: true` on it to rehearse: it prints the release and checks push access without publishing.
 
 After creating the GitHub release, `publish` does what `@semantic-release/github` does on success. It comments once on each merged pull request of the released commits ("This PR is included in version X") and on each issue that those commits or pull requests close with a keyword such as `closes #1` or `fixes #2` ("This issue has been resolved in version X"), and adds the `released` label to them, creating it if needed. Set `github.successComment` to `false` for no comment, or to a template using `${nextRelease.version}`, `${nextRelease.gitTag}`, `${lastRelease.version}`, `${lastRelease.gitTag}`, `${branch}`, `${release.url}` and `${issue.number}`. `github.releasedLabels` lists the labels (default `[released]`, `[]` for none). A hidden marker in each comment keeps a release from being announced twice on the same item. A failure here only warns (`::warning::` in Actions), and running `publish` again does not retry it once the release exists. The token needs `issues: write` and `pull-requests: write`. `--dry-run` lists what it would comment on and label.
 
 ## Release Config
 
-`.wbt-release.yaml` at the top of your git repository configures `release next`, `release notes`, `release publish`, `release validate-pr` and `locale resolve --bump auto`. It is optional: without it the shared addon rules apply, which match the `.releaserc.json` in this repository. semantic-release does not read it.
+`.wbt-release.yaml` at the top of your git repository configures `release next`, `release notes`, `release publish`, `release validate-pr` and `locale resolve --bump auto`. It is optional: without it the shared addon rules apply, which are the ones v1 applied through its shared `.releaserc.json`.
 
 ```yaml
 source: commits
