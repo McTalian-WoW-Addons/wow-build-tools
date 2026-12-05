@@ -415,6 +415,16 @@ jobs:
           args: -d -t ./${{ inputs.addon-name }} -r ./.release --skipChangelog -n {package-name}-pr${{github.event.number}}-{nolib}{classic}
           externals-cache-ttl: ${{ inputs.externals-cache-ttl }}
 
+      # The untagged PR head packages as alpha, which keeps files and blocks the
+      # latest release stripped. Sizes are compared on a second, release-type
+      # build; the uploaded artifacts stay alpha.
+      - name: Package (release build, for size comparison)
+        # trunk-ignore(pinact/unpinned-action)
+        uses: McTalian-WoW-Addons/wow-build-tools@v1
+        with:
+          args: -d --force-release -t ./${{ inputs.addon-name }} -r ./.release-size --skipChangelog -n {package-name}-pr${{github.event.number}}-{nolib}{classic}
+          externals-cache-ttl: ${{ inputs.externals-cache-ttl }}
+
       - name: Capture Filenames
         id: capture-filenames
         run: |
@@ -422,7 +432,8 @@ jobs:
           if ls .release/*-nolib.zip 1> /dev/null 2>&1; then
             FILE1=$(ls .release/*-nolib.zip | head -n1)
             echo "NOLIBZIP=$FILE1" >> $GITHUB_OUTPUT
-            echo "TEST_NOLIB_SIZE=$(stat -c%s "$FILE1")" >> $GITHUB_OUTPUT
+            SIZE_FILE1=$(ls .release-size/*-nolib.zip | head -n1)
+            echo "TEST_NOLIB_SIZE=$(stat -c%s "$SIZE_FILE1")" >> $GITHUB_OUTPUT
             echo "HAS_NOLIB=true" >> $GITHUB_OUTPUT
           else
             echo "HAS_NOLIB=false" >> $GITHUB_OUTPUT
@@ -433,7 +444,8 @@ jobs:
           if ls .release/*.zip 2>/dev/null | grep -v 'nolib' 1> /dev/null 2>&1; then
             FILE2=$(ls .release/*.zip | grep -v 'nolib' | head -n1)
             echo "ZIP=$FILE2" >> $GITHUB_OUTPUT
-            echo "TEST_LIBS_SIZE=$(stat -c%s "$FILE2")" >> $GITHUB_OUTPUT
+            SIZE_FILE2=$(ls .release-size/*.zip | grep -v 'nolib' | head -n1)
+            echo "TEST_LIBS_SIZE=$(stat -c%s "$SIZE_FILE2")" >> $GITHUB_OUTPUT
             echo "HAS_STANDARD=true" >> $GITHUB_OUTPUT
           else
             echo "HAS_STANDARD=false" >> $GITHUB_OUTPUT
