@@ -15,6 +15,8 @@
 #                discover-addons, addon-name is the primary addon whose build
 #                (via .pkgmeta move-folders) must put every folder in .release
 #   discover-addons: Also cover every top-level <Name>/ with <Name>/<Name>.toc
+#   project-root: Directory holding the addon folder(s), relative to the
+#                repository root (default the root); mocks is relative to it
 #   mocks:       Optional path to a Lua file seeding real WoW API globals
 #                (e.g. {addon-name}_spec/_mocks/helper.lua, if it has no
 #                busted-specific dependencies)
@@ -45,6 +47,11 @@ on:
         required: false
         type: boolean
         default: false
+      project-root:
+        description: Directory holding the addon folder and its project files, relative to the repository root (default the root)
+        required: false
+        type: string
+        default: ""
       mocks:
         description: Path to a Lua file that seeds real WoW API globals before simulation
         required: false
@@ -108,7 +115,7 @@ jobs:
       - name: Build release package (resolve externals, skip packaging)
         uses: ./.wbt
         with:
-          args: -t ./${{ inputs.addon-name }} -r ./.release --skipZip --skipUpload --skipChangelog --force-release
+          args: -t ./${{ inputs.project-root && format('{0}/', inputs.project-root) || '' }}${{ inputs.addon-name }} -r ./.release --skipZip --skipUpload --skipChangelog --force-release
           externals-cache-ttl: ${{ inputs.externals-cache-ttl }}
 
       # Fails if a TOC or XML include in the release package points at a file
@@ -125,14 +132,15 @@ jobs:
           ADDON_NAME: ${{ inputs.addon-name }}
           ADDON_NAMES: ${{ inputs.addon-names }}
           DISCOVER_ADDONS: ${{ inputs.discover-addons }}
-        run: python3 .wbt/scripts/addons/multi_addon.py toc-check --binary .wbt/dist/wow-build-tools --release-dir ./.release
+        working-directory: ${{ inputs.project-root || '.' }}
+        run: python3 "$GITHUB_WORKSPACE/.wbt/scripts/addons/multi_addon.py" toc-check --binary "$GITHUB_WORKSPACE/.wbt/dist/wow-build-tools" --release-dir "$GITHUB_WORKSPACE/.release"
 
       - name: Run boot sim
         if: inputs.addon-names == '' && !inputs.discover-addons
         uses: ./.wbt/boot-sim-action
         with:
           topDir: ./.release/${{ inputs.addon-name }}
-          mocks: ${{ inputs.mocks }}
+          mocks: ${{ inputs.mocks && format('{0}{1}', inputs.project-root && format('{0}/', inputs.project-root) || '', inputs.mocks) || '' }}
 
       # Given the release dir, boot-sim loads every addon folder in it, in
       # dependency order.
@@ -141,4 +149,4 @@ jobs:
         uses: ./.wbt/boot-sim-action
         with:
           topDir: ./.release
-          mocks: ${{ inputs.mocks }}
+          mocks: ${{ inputs.mocks && format('{0}{1}', inputs.project-root && format('{0}/', inputs.project-root) || '', inputs.mocks) || '' }}

@@ -1,0 +1,1 @@
+Ignored by the "ignore" rule for this folder; must never be packaged.

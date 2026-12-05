@@ -182,11 +182,77 @@ jobs:
             uv run --project scripts/i18n python -m unittest discover -s "$dir"
           done
 
+  # The fixture jobs run the reusable workflows on tests/fixtures/addon with this
+  # commit's workflows, action and Go code. They publish nothing and get no
+  # secrets. GitHub requires the caller to grant every permission a called job
+  # declares, skipped jobs included; fork PRs get a read-only token regardless.
+  fixture-ci:
+    name: Fixture CI
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    uses: ./.github/workflows/ci.yml
+    with:
+      addon-name: WBTReleaseProcessChecker
+      project-root: tests/fixtures/addon
+      rockspec-name: wbtreleaseprocesschecker-1-1.rockspec
+      i18n-enabled: true
+      boot-sim-enabled: true
+      validate-only: true
+      # Takes effect should the release job ever run despite validate-only.
+      release-dry-run: true
+      wbt-ref: ${{ github.sha }}
+      build-from-source: true
+
+  fixture-package:
+    name: Fixture Package
+    permissions:
+      contents: write
+    uses: ./.github/workflows/package-and-distribute.yml
+    with:
+      addon-name: WBTReleaseProcessChecker
+      project-root: tests/fixtures/addon
+      avatar-url: unused-while-skip-upload
+      skip-upload: true
+      artifact-name: fixture-package
+      wbt-ref: ${{ github.sha }}
+      build-from-source: true
+
+  fixture-package-contents:
+    name: Fixture Package Contents
+    needs: fixture-package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixture-package
+          path: ${{ runner.temp }}/fixture-package
+
+      - name: Check the zip name and contents
+        run: python3 -I tests/fixtures/assert-package.py "$RUNNER_TEMP/fixture-package"
+
   all_pr_checks:
     name: Passing PR Checks
     runs-on: ubuntu-latest
     if: always()
-    needs: [trunk-check, test, test-scripts, test-consumer-release]
+    needs:
+      - trunk-check
+      - test
+      - test-scripts
+      - test-consumer-release
+      - fixture-ci
+      - fixture-package
+      - fixture-package-contents
     steps:
       - name: Export needs results as JSON
         id: export-needs
