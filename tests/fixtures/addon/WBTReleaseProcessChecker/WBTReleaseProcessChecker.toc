@@ -4,6 +4,6 @@
 ## Version: @project-version@
 
 Libs/LibDeflate/LibDeflate.lua
-locale/index.xml
+locale\index.xml
 Core.lua
 DebugTools/Dump.lua

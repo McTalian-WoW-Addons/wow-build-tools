@@ -79,6 +79,10 @@ def check_contents(read, version):
         expect(name, f"## Interface: {interface}" in lines, "wrong Interface line")
         expect(name, f"## Version: {version}" in lines, f"Version is not {version}")
         expect(name, "Core.lua" in lines, "Core.lua is not listed")
+        # The base TOC uses a backslash path, which WoW accepts; packaging
+        # keeps it as written.
+        locale_index = "locale/index.xml" if suffix else "locale\\index.xml"
+        expect(name, locale_index in lines, f"{locale_index} is not listed")
         expect(
             name,
             not any("DebugTools" in line for line in lines),
