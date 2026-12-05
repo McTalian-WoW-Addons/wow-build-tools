@@ -67,10 +67,9 @@ type Config struct {
 	Types []string `yaml:"types"`
 }
 
-// DefaultConfig mirrors .releaserc.json (conventionalcommits preset bumps plus
-// the locale and toc release rules); tests keep the two in step. Each call
-// returns a new value that the caller may modify. The file mirrored is the
-// shared addon .releaserc.json, not wow-build-tools' own .releaserc.
+// DefaultConfig is the shared addon rules: the conventionalcommits preset bumps
+// plus the locale and toc release rules, as in the .releaserc.json that v1
+// shared with addons. Each call returns a new value that the caller may modify.
 func DefaultConfig() Config {
 	return Config{
 		Source: SourceCommits,

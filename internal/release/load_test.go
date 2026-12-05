@@ -108,7 +108,7 @@ func TestLoadConfigUnreadableFileIsAnError(t *testing.T) {
 // What "release migrate" prints loads back as the same config.
 func TestLoadConfigRoundTrip(t *testing.T) {
 	minimalConfig, _ := mustParse(t, minimal(notesPlugin))
-	own, _, err := ReadReleaserc(filepath.Join("..", "..", ".releaserc"))
+	own, _, err := ReadReleaserc(filepath.Join("testdata", "own.releaserc"))
 	require.NoError(t, err)
 	assets := DefaultConfig()
 	assets.GitHub.Assets = []Asset{{Path: "a.zip", Name: "n", Label: "l"}}
@@ -146,9 +146,9 @@ func TestReleasercAllowsTypesWithRules(t *testing.T) {
 	assert.NoError(t, err)
 }
 
-// This repository's .wbt-release.yaml is what migrating its .releaserc gives.
+// This repository's .wbt-release.yaml is what migrating its v1 .releaserc gave.
 func TestOwnReleaseConfigMatchesReleaserc(t *testing.T) {
-	want, _, err := ReadReleaserc(filepath.Join("..", "..", ".releaserc"))
+	want, _, err := ReadReleaserc(filepath.Join("testdata", "own.releaserc"))
 	require.NoError(t, err)
 	got, err := LoadConfig(".")
 	require.NoError(t, err)

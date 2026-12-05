@@ -7,8 +7,6 @@
   ],
   "schedule": ["* 0-6 * * *"],
   "timezone": "America/Denver",
-  "npmrc": "allow-remote=all",
-  "npmrcMerge": true,
   "lockFileMaintenance": {
     "enabled": true,
     "automerge": true
@@ -17,8 +15,6 @@
     {
       "description": "Auto-merge minor and patch updates for all packages (actions are already digest-pinned via config:best-practices)",
       "matchDatasources": [
-        "npm",
-        "node-version",
         "go",
         "golang-version",
         "github-tags",
@@ -30,19 +26,13 @@
       "automergeType": "pr",
       "automergeStrategy": "squash",
       "minimumReleaseAge": "14 days",
-      "postUpdateOptions": ["gomodTidy", "npmDedupe", "npmInstallTwice"]
+      "postUpdateOptions": ["gomodTidy"]
     },
     {
       "description": "Group Go module updates",
       "matchDatasources": ["go"],
       "groupName": "go dependencies",
       "groupSlug": "go-deps"
-    },
-    {
-      "description": "Group npm updates",
-      "matchDatasources": ["npm"],
-      "groupName": "npm dependencies",
-      "groupSlug": "npm-deps"
     },
     {
       "description": "Group python updates",
@@ -60,12 +50,6 @@
       "description": "Ignore own action (self) updates",
       "matchDatasources": ["github-tags", "github-digest"],
       "matchPackageNames": ["McTalian-WoW-Addons/wow-build-tools"],
-      "enabled": false
-    },
-    {
-      "description": "conventional-changelog-conventionalcommits >=10 needs conventional-changelog-writer@9; @semantic-release/release-notes-generator 14.x bundles writer@8 (v10.2.1 shipped empty release notes). Lift once release-notes-generator 15.x is stable.",
-      "matchPackageNames": ["conventional-changelog-conventionalcommits"],
-      "matchUpdateTypes": ["major"],
       "enabled": false
     },
     {

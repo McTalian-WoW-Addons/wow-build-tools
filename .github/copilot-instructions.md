@@ -134,6 +134,5 @@ go test ./...   # Run all tests
 
 ## Release
 
-- Releases managed via semantic-release (`.releaserc`) with `conventionalcommits` preset
+- Releases made with `wow-build-tools release publish`, configured in `.wbt-release.yaml` (`conventionalcommits` preset)
 - Branches: `main` (stable releases)
-- Plugins: `@semantic-release/commit-analyzer`, `@semantic-release/release-notes-generator`, `@semantic-release/github`

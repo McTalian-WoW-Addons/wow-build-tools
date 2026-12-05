@@ -8,7 +8,7 @@ GitHub Action to automatically update the interface version(s) in your World of 
 
 ```yaml
 - name: Update TOC files
-  uses: McTalian-WoW-Addons/wow-build-tools/toc/update@v1
+  uses: McTalian-WoW-Addons/wow-build-tools/toc/update@v2
 ```
 
 ## What It Does
@@ -25,16 +25,17 @@ This action updates your addon TOC files with the latest interface versions base
 
 **Default**: `"."`
 
-### `args`
+### `beta`, `ptr`
 
-**Optional** - Additional arguments to pass to `wow-build-tools toc update`.
+**Optional** - Set to `true` to include Beta or PTR interface versions.
 
-**Default**: `""`
+**Default**: `"false"`
 
-## Available Arguments
+### `debug`, `verbose`, `no-color`, `no-emoji`
 
-- `--ptr` / `-p`: Update to PTR interface versions
-- `--beta` / `-b`: Update to Beta interface versions
+**Optional** - Set to `true` to control the output.
+
+**Default**: `"false"`
 
 ## Examples
 
@@ -42,25 +43,25 @@ This action updates your addon TOC files with the latest interface versions base
 
 ```yaml
 - name: Update TOC files
-  uses: McTalian-WoW-Addons/wow-build-tools/toc/update@v1
+  uses: McTalian-WoW-Addons/wow-build-tools/toc/update@v2
 ```
 
 ### Update for PTR versions
 
 ```yaml
 - name: Update TOC files
-  uses: McTalian-WoW-Addons/wow-build-tools/toc/update@v1
+  uses: McTalian-WoW-Addons/wow-build-tools/toc/update@v2
   with:
-    args: "--ptr"
+    ptr: true
 ```
 
 ### Update for Beta versions
 
 ```yaml
 - name: Update TOC files
-  uses: McTalian-WoW-Addons/wow-build-tools/toc/update@v1
+  uses: McTalian-WoW-Addons/wow-build-tools/toc/update@v2
   with:
-    args: "--beta"
+    beta: true
 ```
 
 ### Automatic updates with pull request
@@ -80,7 +81,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Update TOC files
-        uses: McTalian-WoW-Addons/wow-build-tools/toc/update@v1
+        uses: McTalian-WoW-Addons/wow-build-tools/toc/update@v2
 
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v5

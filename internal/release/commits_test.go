@@ -57,7 +57,7 @@ func TestBumpBreakingNotes(t *testing.T) {
 	}
 }
 
-// releasercPlugin returns the options of a plugin in .releaserc.json.
+// releasercPlugin returns the options of a plugin in the shared .releaserc.json.
 func releasercPlugin(t *testing.T, raw []byte, plugin string) json.RawMessage {
 	t.Helper()
 	var cfg struct {
@@ -83,14 +83,14 @@ func releasercPlugin(t *testing.T, raw []byte, plugin string) json.RawMessage {
 
 func readReleaserc(t *testing.T) []byte {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "..", ".releaserc.json"))
+	raw, err := os.ReadFile(filepath.Join("testdata", "shared.releaserc.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	return raw
 }
 
-// The custom release rules must stay in step with .releaserc.json.
+// The default rules match the .releaserc.json that v1 shared with addons.
 func TestReleaseRulesMatchReleaserc(t *testing.T) {
 	var opts struct {
 		ReleaseRules []struct{ Type, Release string } `json:"releaseRules"`

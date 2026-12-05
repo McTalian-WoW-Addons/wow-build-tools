@@ -35,7 +35,7 @@ func minimal(plugins string) string {
 const notesPlugin = `"@semantic-release/release-notes-generator"`
 
 func TestMigrateSharedAddonReleaserc(t *testing.T) {
-	cfg, findings, err := ReadReleaserc(filepath.Join("..", "..", ".releaserc.json"))
+	cfg, findings, err := ReadReleaserc(filepath.Join("testdata", "shared.releaserc.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +50,7 @@ func TestMigrateSharedAddonReleaserc(t *testing.T) {
 }
 
 func TestMigrateOwnReleaserc(t *testing.T) {
-	cfg, findings, err := ReadReleaserc(filepath.Join("..", "..", ".releaserc"))
+	cfg, findings, err := ReadReleaserc(filepath.Join("testdata", "own.releaserc"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestMigrateOwnReleaserc(t *testing.T) {
 }
 
 func TestRevertTypeDoesNotRelease(t *testing.T) {
-	own, _, err := ReadReleaserc(filepath.Join("..", "..", ".releaserc"))
+	own, _, err := ReadReleaserc(filepath.Join("testdata", "own.releaserc"))
 	if err != nil {
 		t.Fatal(err)
 	}
