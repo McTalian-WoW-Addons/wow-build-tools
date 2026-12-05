@@ -91,9 +91,7 @@ func TestWowiContractArchiveOld(t *testing.T) {
 func TestWowiContractUploadErrors(t *testing.T) {
 	errorBody := fixture(t, 405, "wowinterface/error_missing_fields.json").body
 	failures := append(uploadFailures(wowiAccepted, errorBody),
-		uploadFailure{"405 missing fields is retried", []reply{{405, errorBody}}, 3, "status code 405"},
-		uploadFailure{"415 bad file type is retried", []reply{{415, errorBody}}, 3, "status code 415"},
-		uploadFailure{"recorded 403", []reply{fixture(t, 403, "wowinterface/error_unauthorized.json")}, 3, "status code 403"},
+		uploadFailure{"recorded 403", []reply{fixture(t, 403, "wowinterface/error_unauthorized.json")}, 1, "upload failed: 403 Forbidden"},
 	)
 
 	for _, failure := range failures {

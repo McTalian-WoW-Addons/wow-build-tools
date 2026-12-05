@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,14 +20,25 @@ var (
 	uploadRetryBaseWait = 2 * time.Second
 )
 
+// terminalUploadStatuses reject the request itself (its content, credentials,
+// fields or file type), so sending it again cannot succeed.
+var terminalUploadStatuses = []int{
+	http.StatusBadRequest,
+	http.StatusUnauthorized,
+	http.StatusForbidden,
+	http.StatusMethodNotAllowed,     // WoWInterface: missing fields
+	http.StatusUnsupportedMediaType, // WoWInterface: bad file type
+	http.StatusUnprocessableEntity,
+}
+
 // uploadWithRetry sends an HTTP request built by newReq, retrying transient
 // failures with exponential backoff. newReq is called once per attempt so
 // each attempt gets a fresh, unconsumed request body -- reusing a single
 // *http.Request across retries silently sends a truncated body on any
 // attempt after the first, since client.Do drains the body reader.
 //
-// 400 and 422 responses are treated as terminal (request-shape errors that
-// won't succeed on retry) rather than transient.
+// Statuses in terminalUploadStatuses fail at once. Everything else, including
+// 5xx, is treated as transient.
 func uploadWithRetry(logGroup *logger.LogGroup, successMsg string, newReq func() (*http.Request, error)) error {
 	client := &http.Client{}
 	delay := uploadRetryBaseWait
@@ -59,7 +71,7 @@ func uploadWithRetry(logGroup *logger.LogGroup, successMsg string, newReq func()
 			status, statusCode := resp.Status, resp.StatusCode
 			_ = resp.Body.Close()
 
-			if statusCode == http.StatusUnprocessableEntity || statusCode == http.StatusBadRequest {
+			if slices.Contains(terminalUploadStatuses, statusCode) {
 				return fmt.Errorf("upload failed: %s", status)
 			}
 			lastErr = fmt.Errorf("upload failed with status code %d", statusCode)
