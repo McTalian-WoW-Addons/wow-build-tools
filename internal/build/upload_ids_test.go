@@ -120,28 +120,41 @@ func fakeNetwork(t *testing.T) *fakeDistros {
 	return fake
 }
 
-// isolateEnv replaces every credential a build could pick up with a fake one.
-// Build reads no .env file; only the cobra root command does.
-func isolateEnv(t *testing.T) {
+func setEnv(t *testing.T, env map[string]string) {
 	t.Helper()
-	for name, value := range map[string]string{
-		"CF_API_KEY":          "fake-cf-token",
-		"WAGO_API_TOKEN":      "fake-wago-token",
-		"WOWI_API_TOKEN":      "fake-wowi-token",
-		"GITHUB_OAUTH":        "",
-		"GITHUB_TOKEN":        "",
-		"GITHUB_OUTPUT":       "",
-		"GITHUB_ACTIONS":      "",
-		"HOME":                t.TempDir(),
+	for name, value := range env {
+		t.Setenv(name, value)
+	}
+}
+
+// isolateGit hides the machine's git config and supplies an identity, so that
+// commits behave the same with or without one configured.
+func isolateGit(t *testing.T) {
+	t.Helper()
+	setEnv(t, map[string]string{
 		"GIT_CONFIG_GLOBAL":   os.DevNull,
 		"GIT_CONFIG_NOSYSTEM": "1",
 		"GIT_AUTHOR_NAME":     "Test",
 		"GIT_AUTHOR_EMAIL":    "test@example.com",
 		"GIT_COMMITTER_NAME":  "Test",
 		"GIT_COMMITTER_EMAIL": "test@example.com",
-	} {
-		t.Setenv(name, value)
-	}
+	})
+}
+
+// isolateEnv replaces every credential a build could pick up with a fake one.
+// Build reads no .env file; only the cobra root command does.
+func isolateEnv(t *testing.T) {
+	t.Helper()
+	setEnv(t, map[string]string{
+		"CF_API_KEY":     "fake-cf-token",
+		"WAGO_API_TOKEN": "fake-wago-token",
+		"WOWI_API_TOKEN": "fake-wowi-token",
+		"GITHUB_OAUTH":   "",
+		"GITHUB_TOKEN":   "",
+		"GITHUB_OUTPUT":  "",
+		"GITHUB_ACTIONS": "",
+		"HOME":           t.TempDir(),
+	})
 }
 
 const addonName = "IdAddon"
@@ -156,6 +169,7 @@ func idLines(suffix string) string {
 // newAddon commits an addon with the given TOC files, keyed by file name suffix.
 func newAddon(t *testing.T, pkgmeta string, tocs map[string]string) string {
 	t.Helper()
+	isolateGit(t)
 	dir := filepath.Join(t.TempDir(), addonName)
 	require.NoError(t, os.MkdirAll(dir, 0o755))
 	files := map[string]string{".pkgmeta": "package-as: " + addonName + "\n" + pkgmeta, "Core.lua": "-- core\n"}
