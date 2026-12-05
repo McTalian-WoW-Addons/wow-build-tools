@@ -335,25 +335,23 @@ func (gR *GitRepo) tagCommitHash(hash plumbing.Hash) plumbing.Hash {
 	}
 }
 
-// GetProjectTag retrieves a tag associated with HEAD and provides both an "always" (fallback) and the most recent tag.
-// It returns two values: siTag (for the exact tag) and siTagAbbrev (for the abbreviated form).
-func (gR *GitRepo) getProjectTag() (tag7 string, tag0 string, tagCount int, err error) {
-	var githubRefName, githubTag7, githubTag0 string
+// getProjectTag returns the version of HEAD and the tag it is on, which is empty
+// when HEAD is not tagged. It also records the previous version.
+func (gR *GitRepo) getProjectTag() (version string, currentTag string, err error) {
+	var githubRefName, githubTag string
 	if githubRef := os.Getenv("GITHUB_REF"); strings.HasPrefix(githubRef, "refs/tags/") {
 		githubRefName = os.Getenv("GITHUB_REF_NAME")
 	}
 
 	refIter, err := gR.gitRepo.Tags()
 	if err != nil {
-		return "", "", 0, fmt.Errorf("failed to get tag objects: %w", err)
+		return "", "", fmt.Errorf("failed to get tag objects: %w", err)
 	}
 	defer refIter.Close()
 
 	matchingTags := make([]tagNameHash, 0)
-	tagCount = 0
 	allTags := make([]tagNameHash, 0)
 	err = refIter.ForEach(func(t *plumbing.Reference) error {
-		tagCount++
 		commitHash := gR.tagCommitHash(t.Hash())
 		if commitHash == gR.headRef.Hash() {
 			matchingTags = append(matchingTags, newTagNameHash(t.Name().Short(), commitHash))
@@ -371,77 +369,33 @@ func (gR *GitRepo) getProjectTag() (tag7 string, tag0 string, tagCount int, err 
 		}
 
 		if t.Name().Short() == plumbing.ReferenceName(githubRefName).String() {
-			githubTag7 = tagName
-			githubTag0 = tagName
+			githubTag = tagName
 		}
 
 		allTags = append(allTags, newTagNameHash(tagName, commitHash))
 		return nil
 	})
 	if err != nil {
-		return "", "", tagCount, fmt.Errorf("failed to iterate tags: %w", err)
+		return "", "", fmt.Errorf("failed to iterate tags: %w", err)
 	}
 
-	if tagCount == 0 {
-		// No tags found.
-		tag0 = gR.headRef.Hash().String()[:7]
-		tag7 = tag0
-		return
+	if githubTag == "" && len(matchingTags) == 0 {
+		version, err = gR.describeUntagged(allTags)
+		return version, "", err
 	}
 
-	if githubTag7 != "" || len(matchingTags) > 0 {
-		if githubTag7 != "" {
-			tag7 = githubTag7
-			tag0 = githubTag0
-		} else {
-			tag7 = pickHeadTag(matchingTags)
-			tag0 = tag7
-		}
-
-		if previous, ok := previousTag(allTags, tag7, gR.headRef.Hash()); ok {
-			gR.PreviousVersion = previous.Name
-			gR.previousVersionHash = previous.Hash.String()
-		}
-
-		return tag7, tag0, tagCount, nil
+	if githubTag != "" {
+		currentTag = githubTag
+	} else {
+		currentTag = pickHeadTag(matchingTags)
 	}
 
-	releases := filterTags(allTags, func(t tagNameHash) bool { return !isPreReleaseTag(t.Name) })
-	sortTagNameHashes(releases)
-
-	var latestTag tagNameHash
-	if len(releases) > 0 {
-		latestTag = releases[0]
+	if previous, ok := previousTag(allTags, currentTag, gR.headRef.Hash()); ok {
+		gR.PreviousVersion = previous.Name
+		gR.previousVersionHash = previous.Hash.String()
 	}
 
-	// Get the number of commits since the latest tag.
-	opts := &git.LogOptions{
-		From: gR.headRef.Hash(),
-	}
-	cIter, err := gR.gitRepo.Log(opts)
-	if err != nil {
-		return "", "", tagCount, fmt.Errorf("failed to get commit log: %w", err)
-	}
-	defer cIter.Close()
-
-	commitCount := 0
-	ErrFoundLatestTag := fmt.Errorf("found latest tag")
-	if err = cIter.ForEach(func(c *object.Commit) error {
-		if c.Hash == latestTag.Hash {
-			return ErrFoundLatestTag
-		}
-		commitCount++
-		return nil
-	}); err != nil && err != ErrFoundLatestTag {
-		return "", "", tagCount, fmt.Errorf("failed to count commits: %w", err)
-	}
-
-	tag7 = fmt.Sprintf("%s-%d-g%s", latestTag.Name, commitCount, gR.headRef.Hash().String()[:7])
-	tag0 = latestTag.Name
-	gR.PreviousVersion = latestTag.Name
-	gR.previousVersionHash = latestTag.Hash.String()
-
-	return tag7, tag0, tagCount, nil
+	return currentTag, currentTag, nil
 }
 
 func (gR *GitRepo) buildChangelogHeader(title string) string {
@@ -549,19 +503,13 @@ func (gR *GitRepo) GetInjectionValues(stm *tokens.SimpleTokenMap) error {
 	}
 	stm.Add(tokens.ProjectRevision, strconv.Itoa(projectRevision))
 
-	tag7, tag0, tagCount, err := gR.getProjectTag()
+	version, currentTag, err := gR.getProjectTag()
 	if err != nil {
 		return err
 	}
-	stm.Add(tokens.ProjectVersion, tag7)
-	if tagCount == 0 {
-		gR.CurrentTag = ""
-		return nil
-	}
-	if tag7 == tag0 {
-		gR.CurrentTag = tag0
-	}
-	gR.ProjectVersion = tag7
+	stm.Add(tokens.ProjectVersion, version)
+	gR.CurrentTag = currentTag
+	gR.ProjectVersion = version
 
 	return nil
 }
