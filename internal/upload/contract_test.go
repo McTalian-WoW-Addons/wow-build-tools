@@ -224,8 +224,10 @@ func uploadFailures(success reply, errorBody string) []uploadFailure {
 	return []uploadFailure{
 		{"400 is terminal", []reply{fail(400)}, 1, "upload failed: 400 Bad Request"},
 		{"422 is terminal", []reply{fail(422)}, 1, "upload failed: 422 Unprocessable Entity"},
-		{"401 is retried", []reply{fail(401)}, 3, "upload failed after 3 attempts: upload failed with status code 401"},
-		{"403 is retried", []reply{fail(403)}, 3, "upload failed after 3 attempts: upload failed with status code 403"},
+		{"401 is terminal", []reply{fail(401)}, 1, "upload failed: 401 Unauthorized"},
+		{"403 is terminal", []reply{fail(403)}, 1, "upload failed: 403 Forbidden"},
+		{"405 is terminal", []reply{fail(405)}, 1, "upload failed: 405 Method Not Allowed"},
+		{"415 is terminal", []reply{fail(415)}, 1, "upload failed: 415 Unsupported Media Type"},
 		{"500 exhausts attempts", []reply{fail(500)}, 3, "upload failed after 3 attempts: upload failed with status code 500"},
 		{"503 then success", []reply{fail(503), success}, 2, ""},
 		{"error body that is not JSON", []reply{{502, "<html>Bad Gateway</html>"}}, 3, "status code 502"},

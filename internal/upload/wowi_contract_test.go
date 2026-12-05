@@ -91,9 +91,7 @@ func TestWowiContractArchiveOld(t *testing.T) {
 func TestWowiContractUploadErrors(t *testing.T) {
 	errorBody := fixture(t, 405, "wowinterface/error_missing_fields.json").body
 	failures := append(uploadFailures(wowiAccepted, errorBody),
-		uploadFailure{"405 missing fields is retried", []reply{{405, errorBody}}, 3, "status code 405"},
-		uploadFailure{"415 bad file type is retried", []reply{{415, errorBody}}, 3, "status code 415"},
-		uploadFailure{"recorded 403", []reply{fixture(t, 403, "wowinterface/error_unauthorized.json")}, 3, "status code 403"},
+		uploadFailure{"recorded 403", []reply{fixture(t, 403, "wowinterface/error_unauthorized.json")}, 1, "upload failed: 403 Forbidden"},
 	)
 
 	for _, failure := range failures {
@@ -111,9 +109,11 @@ func TestWowiContractUploadErrors(t *testing.T) {
 func TestWowiContractLookupErrors(t *testing.T) {
 	setWowiCommand(t)
 	runLookupFailures(t, wowiLookup, RunUploadWowi, []lookupFailure{
-		{"403", fixture(t, 403, "wowinterface/error_unauthorized.json"), "could not fetch game versions"},
-		{"500 with HTML", reply{500, "<html>Server Error</html>"}, "could not fetch game versions"},
+		{"403", fixture(t, 403, "wowinterface/error_unauthorized.json"), "could not fetch game versions: 403 Forbidden"},
+		{"500 with HTML", reply{500, "<html>Server Error</html>"}, "could not fetch game versions: 500 Internal Server Error"},
 		{"truncated JSON", reply{200, `[{"id": "12.1.7",`}, "unexpected EOF"},
 		{"wrong JSON shape", reply{200, `{"id": "12.1.7"}`}, "cannot unmarshal object"},
+		{"no matching version", reply{200, `[]`}, "no game versions found"},
+		{"only other versions", reply{200, `[{"id": "1.15.9"}]`}, "no game versions found"},
 	})
 }

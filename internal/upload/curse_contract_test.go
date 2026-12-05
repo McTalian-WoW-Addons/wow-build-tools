@@ -140,11 +140,9 @@ func TestCurseContractUploadErrors(t *testing.T) {
 
 func TestCurseContractLookupErrors(t *testing.T) {
 	setCurseCommand(t)
-	// A non-200 status is only logged; the client fails when it then cannot
-	// decode the error object as a version list.
 	runLookupFailures(t, curseLookup, RunUploadCurse, []lookupFailure{
-		{"401", fixture(t, 401, "curseforge/error_unauthorized.json"), "cannot unmarshal object"},
-		{"500 with HTML", reply{500, "<html>Server Error</html>"}, "invalid character"},
+		{"401", fixture(t, 401, "curseforge/error_unauthorized.json"), "could not fetch game versions: 401 Unauthorized"},
+		{"500 with HTML", reply{500, "<html>Server Error</html>"}, "could not fetch game versions: 500 Internal Server Error"},
 		{"truncated JSON", reply{200, `[{"id": 1001,`}, "unexpected EOF"},
 		{"wrong JSON shape", reply{200, `{"id": 1001}`}, "cannot unmarshal object"},
 		{"no matching version", reply{200, `[]`}, "no game versions found"},

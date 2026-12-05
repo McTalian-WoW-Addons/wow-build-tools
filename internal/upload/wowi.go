@@ -118,8 +118,8 @@ func (w *wowiUpload) validateGameVersions(gameVersions []string) error {
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
-		w.logGroup.Error("Could not fetch game versions: %v", err)
-		return fmt.Errorf("could not fetch game versions: %v", err)
+		w.logGroup.Error("Could not fetch game versions: %v", resp.Status)
+		return fmt.Errorf("could not fetch game versions: %v", resp.Status)
 	}
 
 	var versionResp []wowiGameVersionsEntry
@@ -140,6 +140,11 @@ func (w *wowiUpload) validateGameVersions(gameVersions []string) error {
 		} else {
 			w.compatible = append(w.compatible, gameVersion)
 		}
+	}
+
+	if len(w.compatible) == 0 {
+		w.logGroup.Error("Could not find any game versions from interface version(s) in toc file(s)")
+		return fmt.Errorf("no game versions found")
 	}
 
 	return nil
