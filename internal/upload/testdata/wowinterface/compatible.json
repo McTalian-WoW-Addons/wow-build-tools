@@ -1,0 +1,681 @@
+[
+  {
+    "id": "9.2.7",
+    "name": "Shadowlands patch",
+    "game": "Retail",
+    "interface": "90207",
+    "default": false
+  },
+  {
+    "id": "9.2.5",
+    "name": "Eternity's End patch",
+    "game": "Retail",
+    "interface": "90205",
+    "default": false
+  },
+  {
+    "id": "9.2.0",
+    "name": "Eternity's End",
+    "game": "Retail",
+    "interface": "90200",
+    "default": false
+  },
+  {
+    "id": "9.1.5",
+    "name": "Shadowlands patch",
+    "game": "Retail",
+    "interface": "90105",
+    "default": false
+  },
+  {
+    "id": "9.1.0",
+    "name": "Chains of Domination",
+    "game": "Retail",
+    "interface": "90100",
+    "default": false
+  },
+  {
+    "id": "9.0.5",
+    "name": "Shadowlands patch",
+    "game": "Retail",
+    "interface": "90005",
+    "default": false
+  },
+  {
+    "id": "9.0.2",
+    "name": "Shadowlands patch",
+    "game": "Retail",
+    "interface": "90002",
+    "default": false
+  },
+  {
+    "id": "9.0.1",
+    "name": "Shadowlands pre-patch",
+    "game": "Retail",
+    "interface": "90001",
+    "default": false
+  },
+  {
+    "id": "8.3.0",
+    "name": "Visions of N'Zoth",
+    "game": "Retail",
+    "interface": "80300",
+    "default": false
+  },
+  {
+    "id": "8.2.5",
+    "name": "BfA content patch",
+    "game": "Retail",
+    "interface": "80205",
+    "default": false
+  },
+  {
+    "id": "8.2.0",
+    "name": "Rise of Azshara",
+    "game": "Retail",
+    "interface": "80200",
+    "default": false
+  },
+  {
+    "id": "8.1.5",
+    "name": "Zandalari and Kul Tiran",
+    "game": "Retail",
+    "interface": "80100",
+    "default": false
+  },
+  {
+    "id": "8.1.0",
+    "name": "Tides of Vengeance",
+    "game": "Retail",
+    "interface": "80100",
+    "default": false
+  },
+  {
+    "id": "8.0.1",
+    "name": "Battle for Azeroth",
+    "game": "Retail",
+    "interface": "80000",
+    "default": false
+  },
+  {
+    "id": "7.3.0",
+    "name": "Shadows of Argus",
+    "game": "Retail",
+    "interface": "70300",
+    "default": false
+  },
+  {
+    "id": "7.2.0",
+    "name": "Tomb of Sargeras",
+    "game": "Retail",
+    "interface": "70200",
+    "default": false
+  },
+  {
+    "id": "7.1.5",
+    "name": "Return to Karazhan",
+    "game": "Retail",
+    "interface": "70100",
+    "default": false
+  },
+  {
+    "id": "7.0.3",
+    "name": "Legion",
+    "game": "Retail",
+    "interface": "70000",
+    "default": false
+  },
+  {
+    "id": "6.2.4",
+    "name": "Minor patch",
+    "game": "Retail",
+    "interface": null,
+    "default": false
+  },
+  {
+    "id": "6.2.3",
+    "name": "Minor patch",
+    "game": "Retail",
+    "interface": null,
+    "default": false
+  },
+  {
+    "id": "6.2",
+    "name": "Fury of Hellfire",
+    "game": "Retail",
+    "interface": null,
+    "default": false
+  },
+  {
+    "id": "6.1",
+    "name": "The Adventure Continues",
+    "game": "Retail",
+    "interface": null,
+    "default": false
+  },
+  {
+    "id": "6.0.3",
+    "name": "Warlords of Draenor",
+    "game": "Retail",
+    "interface": null,
+    "default": false
+  },
+  {
+    "id": "6.0.2",
+    "name": "Warlords of Draenor Pre-Patch",
+    "game": "Retail",
+    "interface": null,
+    "default": false
+  },
+  {
+    "id": "5.5.4",
+    "name": "MoP Classic Patch",
+    "game": "Mists-Classic",
+    "interface": "50504",
+    "default": false
+  },
+  {
+    "id": "5.5.3",
+    "name": "MoP Classic Patch",
+    "game": "Mists-Classic",
+    "interface": "50503",
+    "default": false
+  },
+  {
+    "id": "5.5.2",
+    "name": "MoP Classic Patch",
+    "game": "Mists-Classic",
+    "interface": "50502",
+    "default": false
+  },
+  {
+    "id": "5.5.1",
+    "name": "MoP Classic Patch",
+    "game": "Mists-Classic",
+    "interface": "50501",
+    "default": false
+  },
+  {
+    "id": "5.5.0",
+    "name": "Mists of Pandaria Classic",
+    "game": "Mists-Classic",
+    "interface": "50500",
+    "default": false
+  },
+  {
+    "id": "4.4.2",
+    "name": "Cataclysm Classic",
+    "game": "Cata-Classic",
+    "interface": "40402",
+    "default": false
+  },
+  {
+    "id": "4.4.1",
+    "name": "Cataclysm Classic",
+    "game": "Cata-Classic",
+    "interface": "40401",
+    "default": false
+  },
+  {
+    "id": "4.4.0",
+    "name": "Cataclysm Classic",
+    "game": "Cata-Classic",
+    "interface": "40400",
+    "default": false
+  },
+  {
+    "id": "3.80.2",
+    "name": "Titan Reforged Patch",
+    "game": "Titan-Classic",
+    "interface": "38002",
+    "default": false
+  },
+  {
+    "id": "3.80.1",
+    "name": "Titan Reforged Patch",
+    "game": "Titan-Classic",
+    "interface": "38001",
+    "default": false
+  },
+  {
+    "id": "3.80.0",
+    "name": "Titan Reforged",
+    "game": "Titan-Classic",
+    "interface": "38000",
+    "default": false
+  },
+  {
+    "id": "3.4.5",
+    "name": "WotLK Patch",
+    "game": "WOTLK-Classic",
+    "interface": "30405",
+    "default": false
+  },
+  {
+    "id": "3.4.4",
+    "name": "WotLK Patch",
+    "game": "WOTLK-Classic",
+    "interface": "30404",
+    "default": false
+  },
+  {
+    "id": "3.4.3",
+    "name": "WOTLK Patch",
+    "game": "WOTLK-Classic",
+    "interface": "30403",
+    "default": false
+  },
+  {
+    "id": "3.4.2",
+    "name": "WotLK Patch",
+    "game": "WOTLK-Classic",
+    "interface": "30402",
+    "default": false
+  },
+  {
+    "id": "3.4.1",
+    "name": "WOTLK Patch",
+    "game": "WOTLK-Classic",
+    "interface": "30401",
+    "default": false
+  },
+  {
+    "id": "3.4.0",
+    "name": "WOTLK",
+    "game": "WOTLK-Classic",
+    "interface": "30400",
+    "default": false
+  },
+  {
+    "id": "2.5.6",
+    "name": "TBC Anniversary Patch",
+    "game": "TBC-Classic",
+    "interface": "20506",
+    "default": false
+  },
+  {
+    "id": "2.5.5",
+    "name": "TBC Anniversary",
+    "game": "TBC-Classic",
+    "interface": "20505",
+    "default": false
+  },
+  {
+    "id": "2.5.4",
+    "name": "TBC Patch",
+    "game": "TBC-Classic",
+    "interface": "20504",
+    "default": false
+  },
+  {
+    "id": "2.5.3",
+    "name": "TBC Patch",
+    "game": "TBC-Classic",
+    "interface": "20503",
+    "default": false
+  },
+  {
+    "id": "2.5.2",
+    "name": "TBC Patch",
+    "game": "TBC-Classic",
+    "interface": "20502",
+    "default": false
+  },
+  {
+    "id": "2.5.1",
+    "name": "The Burning Crusade Classic",
+    "game": "TBC-Classic",
+    "interface": "20501",
+    "default": false
+  },
+  {
+    "id": "12.1.7",
+    "name": "Midnight Patch",
+    "game": "Retail",
+    "interface": "120107",
+    "default": true
+  },
+  {
+    "id": "12.1.5",
+    "name": "Midnight Patch",
+    "game": "Retail",
+    "interface": "120105",
+    "default": false
+  },
+  {
+    "id": "12.1.0",
+    "name": "Curse of Ulatek",
+    "game": "Retail",
+    "interface": "120100",
+    "default": false
+  },
+  {
+    "id": "12.0.7",
+    "name": "Revelations",
+    "game": "Retail",
+    "interface": "120007",
+    "default": false
+  },
+  {
+    "id": "12.0.5",
+    "name": "Midnight Patch",
+    "game": "Retail",
+    "interface": "120005",
+    "default": false
+  },
+  {
+    "id": "12.0.1",
+    "name": "Midnight Patch",
+    "game": "Retail",
+    "interface": "120001",
+    "default": false
+  },
+  {
+    "id": "12.0.0",
+    "name": "Midnight",
+    "game": "Retail",
+    "interface": "120000",
+    "default": false
+  },
+  {
+    "id": "11.2.7",
+    "name": "War Within Patch",
+    "game": "Retail",
+    "interface": "110207",
+    "default": false
+  },
+  {
+    "id": "11.2.5",
+    "name": "War Within Patch",
+    "game": "Retail",
+    "interface": "110205",
+    "default": false
+  },
+  {
+    "id": "11.2.0",
+    "name": "Ghosts of K'aresh",
+    "game": "Retail",
+    "interface": "110200",
+    "default": false
+  },
+  {
+    "id": "11.1.7",
+    "name": "Nightfall Patch",
+    "game": "Retail",
+    "interface": "110107",
+    "default": false
+  },
+  {
+    "id": "11.1.5",
+    "name": "Nightfall",
+    "game": "Retail",
+    "interface": "110105",
+    "default": false
+  },
+  {
+    "id": "11.1.0",
+    "name": "The War Within",
+    "game": "Retail",
+    "interface": "110100",
+    "default": false
+  },
+  {
+    "id": "11.0.7",
+    "name": "The War Within Patch",
+    "game": "Retail",
+    "interface": "110007",
+    "default": false
+  },
+  {
+    "id": "11.0.5",
+    "name": "20th Anniversary",
+    "game": "Retail",
+    "interface": "110005",
+    "default": false
+  },
+  {
+    "id": "11.0.2",
+    "name": "The War Within",
+    "game": "Retail",
+    "interface": "110002",
+    "default": false
+  },
+  {
+    "id": "11.0.0",
+    "name": "The War Within Beta",
+    "game": "Retail",
+    "interface": "110000",
+    "default": false
+  },
+  {
+    "id": "10.2.7",
+    "name": "Dark Heart",
+    "game": "Retail",
+    "interface": "100207",
+    "default": false
+  },
+  {
+    "id": "10.2.6",
+    "name": "Plunderstorm",
+    "game": "Retail",
+    "interface": "100206",
+    "default": false
+  },
+  {
+    "id": "10.2.5",
+    "name": "Seeds of Renewal",
+    "game": "Retail",
+    "interface": "100205",
+    "default": false
+  },
+  {
+    "id": "10.2.0",
+    "name": "Guardians of the Dream",
+    "game": "Retail",
+    "interface": "100200",
+    "default": false
+  },
+  {
+    "id": "10.1.7",
+    "name": "Hot Fix",
+    "game": "Retail",
+    "interface": "100107",
+    "default": false
+  },
+  {
+    "id": "10.1.5",
+    "name": "Fractures in Time",
+    "game": "Retail",
+    "interface": "100105",
+    "default": false
+  },
+  {
+    "id": "10.1.0",
+    "name": "Embers of Neltharion",
+    "game": "Retail",
+    "interface": "100100",
+    "default": false
+  },
+  {
+    "id": "10.0.7",
+    "name": "Dragonflight patch",
+    "game": "Retail",
+    "interface": "100007",
+    "default": false
+  },
+  {
+    "id": "10.0.5",
+    "name": "Dragonflight patch",
+    "game": "Retail",
+    "interface": "100005",
+    "default": false
+  },
+  {
+    "id": "10.0.2",
+    "name": "Dragonflight\t",
+    "game": "Retail",
+    "interface": "100002",
+    "default": false
+  },
+  {
+    "id": "10.0.0",
+    "name": "Dragonflight Pre-patch",
+    "game": "Retail",
+    "interface": "100000",
+    "default": false
+  },
+  {
+    "id": "1.60.1",
+    "name": "WoW Forever",
+    "game": "Forever",
+    "interface": "16001",
+    "default": false
+  },
+  {
+    "id": "1.15.9",
+    "name": "Classic",
+    "game": "Classic",
+    "interface": "11509",
+    "default": false
+  },
+  {
+    "id": "1.15.8",
+    "name": "Classic",
+    "game": "Classic",
+    "interface": "11508",
+    "default": false
+  },
+  {
+    "id": "1.15.7",
+    "name": "Classic",
+    "game": "Classic",
+    "interface": "11507",
+    "default": false
+  },
+  {
+    "id": "1.15.6",
+    "name": "Classic",
+    "game": "Classic",
+    "interface": "11506",
+    "default": false
+  },
+  {
+    "id": "1.15.5",
+    "name": "Classic",
+    "game": "Classic",
+    "interface": "11505",
+    "default": false
+  },
+  {
+    "id": "1.15.4",
+    "name": "Classic",
+    "game": "Classic",
+    "interface": "11504",
+    "default": false
+  },
+  {
+    "id": "1.15.3",
+    "name": "Classic",
+    "game": "Classic",
+    "interface": "11503",
+    "default": false
+  },
+  {
+    "id": "1.15.2",
+    "name": "Classic",
+    "game": "Classic",
+    "interface": "11502",
+    "default": false
+  },
+  {
+    "id": "1.15.1",
+    "name": "Classic",
+    "game": "Classic",
+    "interface": "11501",
+    "default": false
+  },
+  {
+    "id": "1.15.0",
+    "name": "Classic",
+    "game": "Classic",
+    "interface": "11500",
+    "default": false
+  },
+  {
+    "id": "1.14.4",
+    "name": "Classic",
+    "game": "Classic",
+    "interface": "11404",
+    "default": false
+  },
+  {
+    "id": "1.14.3",
+    "name": "Classic",
+    "game": "Classic",
+    "interface": "11403",
+    "default": false
+  },
+  {
+    "id": "1.14.2",
+    "name": "Classic Patch",
+    "game": "Classic",
+    "interface": "11402",
+    "default": false
+  },
+  {
+    "id": "1.14.1",
+    "name": "Classic Patch",
+    "game": "Classic",
+    "interface": "11401",
+    "default": false
+  },
+  {
+    "id": "1.14.0",
+    "name": "Classic Patch",
+    "game": "Classic",
+    "interface": "11400",
+    "default": false
+  },
+  {
+    "id": "1.13.7",
+    "name": "Classic Patch",
+    "game": "Classic",
+    "interface": "11307",
+    "default": false
+  },
+  {
+    "id": "1.13.6",
+    "name": "Classic Patch",
+    "game": "Classic",
+    "interface": "11306",
+    "default": false
+  },
+  {
+    "id": "1.13.5",
+    "name": "Classic Patch",
+    "game": "Classic",
+    "interface": "11305",
+    "default": false
+  },
+  {
+    "id": "1.13.4",
+    "name": "Classic Patch",
+    "game": "Classic",
+    "interface": "11304",
+    "default": false
+  },
+  {
+    "id": "1.13.3",
+    "name": "Classic Patch",
+    "game": "Classic",
+    "interface": "11303",
+    "default": false
+  },
+  {
+    "id": "1.13.2",
+    "name": "Classic",
+    "game": "Classic",
+    "interface": "11302",
+    "default": false
+  }
+]

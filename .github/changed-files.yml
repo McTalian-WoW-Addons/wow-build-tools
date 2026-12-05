@@ -21,6 +21,7 @@ go:
   - "**/*.go"
   - internal/release/testdata/**
   - internal/commitlint/testdata/**
+  - internal/upload/testdata/**
   - .github/scripts/release-base-config.sh
   - internal/bootsim/*.lua
   - cmd/testdata/**

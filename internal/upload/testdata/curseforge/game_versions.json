@@ -1,0 +1,11 @@
+[
+  { "id": 1001, "gameVersionTypeID": 517, "name": "12.1.7", "slug": "12-1-7" },
+  {
+    "id": 1002,
+    "gameVersionTypeID": 67408,
+    "name": "1.15.9",
+    "slug": "1-15-9"
+  },
+  { "id": 1003, "gameVersionTypeID": 73246, "name": "2.5.6", "slug": "2-5-6" },
+  { "id": 1004, "gameVersionTypeID": 517, "name": "11.2.7", "slug": "11-2-7" }
+]

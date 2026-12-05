@@ -1,0 +1,4 @@
+{
+  "errorCode": 401,
+  "errorMessage": "You must provide an API token using the `X-Api-Token` header, the `token` query string parameter, your email address and an API token using HTTP basic authentication."
+}
