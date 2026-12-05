@@ -131,6 +131,20 @@ jobs:
 | TOC updates        | Every folder, in one pull request                                             |
 | Tests              | `make test-ci` is unchanged and must cover every folder                       |
 
+### Reusable workflows: running another wow-build-tools ref
+
+`pr-checks.yml`, `ci.yml`, `boot-sim.yml`, `package-and-distribute.yml` and
+`toc-updater.yml` check wow-build-tools out into `.wbt/` and run its action,
+binary and scripts from there.
+
+| Input               | Default | Meaning                                                                                                                       |
+| ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `wbt-ref`           | `v2`    | Branch, tag or full commit SHA to check out                                                                                   |
+| `build-from-source` | `false` | `true` builds the binary from that ref with Go; needed for a commit that is not a release, as `dist/` only changes at release |
+
+The ref's code runs with the job's token and secrets, including the upload keys
+in `package-and-distribute.yml`, so pass only refs you trust.
+
 ## Features
 
 I have many plans for this project, and I will communicate those plans at a later date.

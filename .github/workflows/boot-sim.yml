@@ -19,6 +19,8 @@
 #                (e.g. {addon-name}_spec/_mocks/helper.lua, if it has no
 #                busted-specific dependencies)
 #   wbt-ref:     wow-build-tools ref to use (default v2)
+#   build-from-source: Build wow-build-tools from wbt-ref instead of using its
+#                committed release binary (default false)
 #   externals-cache-ttl: How long a cached svn/git external checkout is considered
 #                        fresh (Go duration, e.g. 168h). Defaults to 168h (a week)
 #                        rather than wow-build-tools' own 24h default, since this
@@ -53,6 +55,11 @@ on:
         required: false
         type: string
         default: v2
+      build-from-source:
+        description: Build wow-build-tools from the wbt-ref checkout instead of using its committed release binary
+        required: false
+        type: boolean
+        default: false
       externals-cache-ttl:
         description: How long a cached svn/git external checkout is considered fresh before an update is attempted (Go duration, e.g. 24h, 168h). Defaults to 168h since this workflow never uploads a package.
         required: false
@@ -72,23 +79,37 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Build release package (resolve externals, skip packaging)
-        # A step's `uses:` can't reference the `inputs` context (only
-        # `github`/`needs`/`strategy`/`matrix` are available there), so this
-        # can't be parameterized by wbt-ref the way the checkout below is —
-        # matches the existing hardcoded @v2 in package-and-distribute.yml.
-        # trunk-ignore(pinact/unpinned-action)
-        uses: McTalian-WoW-Addons/wow-build-tools@v2
-        with:
-          args: -t ./${{ inputs.addon-name }} -r ./.release --skipZip --skipUpload --skipChangelog --force-release
-          externals-cache-ttl: ${{ inputs.externals-cache-ttl }}
-
-      - name: Checkout wow-build-tools (boot-sim action)
+      # After the project checkout, which would otherwise wipe it. It must stay
+      # until the job ends: the action's post steps read it. Packaging skips
+      # hidden directories, so it never reaches the package.
+      - name: Checkout wow-build-tools
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: McTalian-WoW-Addons/wow-build-tools
           ref: ${{ inputs.wbt-ref }}
           path: .wbt
+          persist-credentials: false
+
+      - name: Set up Go
+        if: inputs.build-from-source
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: .wbt/go.mod
+          cache-dependency-path: .wbt/go.sum
+
+      # The committed binary is removed first so it is never mistaken for the build.
+      - name: Build wow-build-tools from source
+        if: inputs.build-from-source
+        working-directory: .wbt
+        run: |
+          rm -f dist/wow-build-tools
+          go build -o dist/wow-build-tools .
+
+      - name: Build release package (resolve externals, skip packaging)
+        uses: ./.wbt
+        with:
+          args: -t ./${{ inputs.addon-name }} -r ./.release --skipZip --skipUpload --skipChangelog --force-release
+          externals-cache-ttl: ${{ inputs.externals-cache-ttl }}
 
       # Fails if a TOC or XML include in the release package points at a file
       # the package does not contain (e.g. an over-broad `ignore-unless`).
