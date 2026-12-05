@@ -1,4 +1,6 @@
 # Reusable workflow: Package, distribute, and announce addon releases
+# Canary for the fixture gating in #358. Do not merge.
+#
 #
 # Triggered by release:published. Packages the addon via wow-build-tools,
 # uploads to addon platforms, and announces on Discord.
