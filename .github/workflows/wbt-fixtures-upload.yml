@@ -1,0 +1,166 @@
+# Real uploads of the fixture addon to its test projects on the distros, to catch
+# API drift that the contract tests cannot. WBT releases do not wait for it.
+#
+# CurseForge and Wago get an alpha on every push to main. The WoWInterface test
+# project is public, so it gets one only when tests/fixtures/wowi-changed.sh says
+# so, or on a manual run. A manual run uploads to all three.
+#
+# Each distro has its own job: one failing fails the run without stopping the
+# others, and "Re-run failed jobs" repeats only that upload. There is no
+# concurrency group, which would cancel queued runs: merges close together upload
+# side by side, in no fixed order.
+#
+# Only the upload steps get a token. tests/fixtures/upload_test.go holds this
+# file to that.
+
+name: WBT Fixture Uploads
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  CURSE_PROJECT_ID: "1853737"
+  WAGO_PROJECT_ID: aN0ajQ6j
+  WOWI_PROJECT_ID: "27348"
+
+jobs:
+  package:
+    name: Package Fixture
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      - name: Build wow-build-tools
+        run: go build -o "$RUNNER_TEMP/fixture/wbt" .
+
+      # --force-alpha: HEAD may carry a release tag of this repository, which
+      # would otherwise make the package a release. The version in it is still
+      # that tag, so the file name says what it is.
+      - name: Package the fixture
+        run: |
+          "$RUNNER_TEMP/fixture/wbt" build \
+            -t tests/fixtures/addon/WBTReleaseProcessChecker \
+            -r "$RUNNER_TEMP/fixture/release" \
+            -n '{package-name}-{project-version}-fixture{alpha}' \
+            --force-alpha --skipUpload
+
+      - name: Keep the binary and the package for the upload jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fixture-upload
+          path: |
+            ${{ runner.temp }}/fixture/wbt
+            ${{ runner.temp }}/fixture/release/*.zip
+          if-no-files-found: error
+          # A re-run of every job packages again.
+          overwrite: true
+
+  curseforge:
+    name: Upload to CurseForge
+    needs: package
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the binary and the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixture-upload
+          path: ${{ runner.temp }}/fixture
+
+      - name: Upload the fixture
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+        run: tests/fixtures/upload.sh curse "$RUNNER_TEMP/fixture/wbt" "$RUNNER_TEMP/fixture/release"
+
+  wago:
+    name: Upload to Wago
+    needs: package
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the binary and the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixture-upload
+          path: ${{ runner.temp }}/fixture
+
+      - name: Upload the fixture
+        env:
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+        run: tests/fixtures/upload.sh wago "$RUNNER_TEMP/fixture/wbt" "$RUNNER_TEMP/fixture/release"
+
+  wowi-changes:
+    name: Check the WoWInterface Upload Code
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      upload: ${{ steps.changes.outputs.upload }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Decide whether to upload to WoWInterface
+        id: changes
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: tests/fixtures/wowi-changed.sh
+
+  wowinterface:
+    name: Upload to WoWInterface
+    needs: [package, wowi-changes]
+    if: github.ref == 'refs/heads/main' && needs.wowi-changes.outputs.upload == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the binary and the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixture-upload
+          path: ${{ runner.temp }}/fixture
+
+      - name: Upload the fixture
+        env:
+          WOWI_API_TOKEN: ${{ secrets.WOWI_API_TOKEN }}
+        run: tests/fixtures/upload.sh wowi "$RUNNER_TEMP/fixture/wbt" "$RUNNER_TEMP/fixture/release"
