@@ -11,7 +11,7 @@ import (
 	"github.com/McTalian/wow-build-tools/internal/cmdargs"
 	"github.com/McTalian/wow-build-tools/internal/logger"
 	"github.com/McTalian/wow-build-tools/internal/release"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 )
 
 func runReleaseMigrate(t *testing.T, args ...string) (string, error) {

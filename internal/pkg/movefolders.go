@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // FolderMove is one `move-folders` entry, as written in the pkgmeta file.
@@ -26,7 +26,7 @@ type MoveFolders []FolderMove
 // UnmarshalYAML decodes a `source: target` mapping, preserving its order.
 func (m *MoveFolders) UnmarshalYAML(value *yaml.Node) error {
 	if value.Kind != yaml.MappingNode {
-		return fmt.Errorf("line %d: move-folders must be a mapping of source: target", value.Line)
+		return fmt.Errorf("move-folders must be a mapping of source: target")
 	}
 	moves := make(MoveFolders, 0, len(value.Content)/2)
 	seen := make(map[string]bool, len(value.Content)/2)
@@ -39,7 +39,7 @@ func (m *MoveFolders) UnmarshalYAML(value *yaml.Node) error {
 			return err
 		}
 		if seen[move.Source] {
-			return fmt.Errorf("line %d: move-folders lists %q twice", value.Content[i].Line, move.Source)
+			return fmt.Errorf("move-folders lists %q twice", move.Source)
 		}
 		seen[move.Source] = true
 		moves = append(moves, move)

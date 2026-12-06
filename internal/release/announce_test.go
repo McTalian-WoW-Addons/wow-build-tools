@@ -308,7 +308,7 @@ func TestSuccessCommentConfig(t *testing.T) {
 		`{successComment: "<%= x %>"}`:       "only ${...}",
 		`{releasedLabels: [""]}`:             "a label is empty",
 		`{releasedLabels: ["${branch}"]}`:    "templates are not supported",
-		`{releasedLabels: false}`:            "cannot unmarshal",
+		`{releasedLabels: false}`:            "cannot construct",
 		`{successComments: false}`:           "not found",
 	} {
 		_, err := load(settings)
