@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/McTalian/wow-build-tools/internal/logger"
 )
@@ -14,7 +15,7 @@ type TocEntry struct {
 }
 
 func (e *TocEntry) populateEntries(ignoredFiles []string, l *logger.Logger) error {
-	if filepath.Ext(e.Filepath) == ".xml" {
+	if isXmlFile(e.Filepath) {
 		files, err := readFilesFromXmlFile(e.Filepath)
 		if err != nil {
 			return fmt.Errorf("error parsing XML file '%s': %v", e.Filepath, err)
@@ -48,4 +49,10 @@ func isIgnored(ignoredFiles []string, path string) bool {
 	return slices.ContainsFunc(ignoredFiles, func(ignored string) bool {
 		return normalizeSeparators(ignored) == path
 	})
+}
+
+// isXmlFile reports whether path has an XML extension in any case. The client
+// resolves file names case-insensitively, so Libs.XML is followed like Libs.xml.
+func isXmlFile(path string) bool {
+	return strings.EqualFold(filepath.Ext(path), ".xml")
 }
