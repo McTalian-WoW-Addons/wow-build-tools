@@ -17,18 +17,20 @@ type uploadToDistrosArgs struct {
 	fileLabel   string
 	tocFiles    []*toc.Toc
 	// The project ID flags: empty means the TOC's ID, "0" means no upload.
-	curseId        string
-	wowiId         string
-	wagoId         string
-	pkgMeta        *pkg.PkgMeta
-	cl             *changelog.Changelog
-	releaseDir     string
-	releaseType    string
-	projectName    string
-	projectVersion string
-	vR             repo.VcsRepo
-	isNoLib        bool
-	noLibFileName  string
+	curseId string
+	wowiId  string
+	wagoId  string
+	pkgMeta *pkg.PkgMeta
+	// Skips the CurseForge upload only, as the BigWigs packager's -L does.
+	onlyLocalization bool
+	cl               *changelog.Changelog
+	releaseDir       string
+	releaseType      string
+	projectName      string
+	projectVersion   string
+	vR               repo.VcsRepo
+	isNoLib          bool
+	noLibFileName    string
 }
 
 func uploadToDistros(args uploadToDistrosArgs) (err error) {
@@ -59,13 +61,14 @@ func uploadToDistros(args uploadToDistrosArgs) (err error) {
 	go func() {
 		defer uploadWGroup.Done()
 		curseArgs := upload.UploadCurseArgs{
-			ZipPath:     zipFilePath,
-			FileLabel:   fileLabel,
-			TocFiles:    tocFiles,
-			CurseId:     args.curseId,
-			PkgMeta:     pkgMeta,
-			Changelog:   cl,
-			ReleaseType: releaseType,
+			ZipPath:          zipFilePath,
+			FileLabel:        fileLabel,
+			TocFiles:         tocFiles,
+			CurseId:          args.curseId,
+			PkgMeta:          pkgMeta,
+			Changelog:        cl,
+			ReleaseType:      releaseType,
+			OnlyLocalization: args.onlyLocalization,
 		}
 		uploadErrChan <- upload.UploadToCurse(curseArgs)
 	}()
