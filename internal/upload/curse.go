@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 
 	"github.com/McTalian/wow-build-tools/internal/changelog"
@@ -20,6 +21,7 @@ import (
 
 var ErrNoCurseId = fmt.Errorf("no Curse ID provided")
 var ErrMultipleCurseIds = fmt.Errorf("multiple Curse IDs found")
+var ErrInvalidCurseId = fmt.Errorf("curse ID is not numeric")
 var ErrNoCurseUpload = fmt.Errorf("CurseForge upload is disabled")
 var ErrNoCurseApiKey = fmt.Errorf("CF_API_KEY not set")
 
@@ -120,6 +122,8 @@ type curseGameVersion struct {
 }
 
 type curseGameVersionResponse []curseGameVersion
+
+var curseIdPattern = regexp.MustCompile(`^[0-9]+$`)
 
 func locateCurseId(tocFiles []*toc.Toc) (curseId string, err error) {
 	var foundCurseId string
@@ -325,6 +329,15 @@ func (c *curseUpload) upload() (err error) {
 	})
 }
 
+// curseIdValue is the value getCurseId rejected, for the warning.
+func curseIdValue(flag string, tocFiles []*toc.Toc) string {
+	if flag != "" {
+		return flag
+	}
+	id, _ := locateCurseId(tocFiles)
+	return id
+}
+
 func getCurseId(tocFiles []*toc.Toc, curseIdFlag string) (curseId string, err error) {
 	if curseIdFlag != "" {
 		if curseIdFlag == "0" {
@@ -338,8 +351,17 @@ func getCurseId(tocFiles []*toc.Toc, curseIdFlag string) (curseId string, err er
 			return
 		}
 	}
+	if curseId == "0" {
+		curseId = ""
+	}
 	if curseId == "" {
 		err = ErrNoCurseId
+		return
+	}
+
+	// Like the BigWigs packager, only a numeric project id is uploadable.
+	if !curseIdPattern.MatchString(curseId) {
+		err = ErrInvalidCurseId
 		return
 	}
 
@@ -376,6 +398,10 @@ func UploadToCurse(args UploadCurseArgs) error {
 	if err != nil {
 		if err == ErrNoCurseId || err == ErrNoCurseUpload {
 			logGroup.Verbose("Skipping CurseForge upload")
+			return nil
+		}
+		if err == ErrInvalidCurseId {
+			logGroup.Warn("Skipping CurseForge upload: the Curse project ID must be numeric (got %q)", curseIdValue(args.CurseId, tocFiles))
 			return nil
 		}
 		return err
