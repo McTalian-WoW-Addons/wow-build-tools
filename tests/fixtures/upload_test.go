@@ -32,7 +32,7 @@ type distro struct {
 var distros = []distro{
 	{"curse", "curseforge", "CURSE_PROJECT_ID", "1853737", "CF_API_KEY", "Successfully uploaded to CurseForge!"},
 	{"wago", "wago", "WAGO_PROJECT_ID", "aN0ajQ6j", "WAGO_API_TOKEN", "Successfully uploaded to Wago.io!"},
-	{"wowi", "wowinterface", "WOWI_PROJECT_ID", "27348", "WOWI_API_TOKEN", "Successfully uploaded to WoW Interface!"},
+	{"wowi", "wowinterface", "WOWI_PROJECT_ID", "27365", "WOWI_API_TOKEN", "Successfully uploaded to WoW Interface!"},
 }
 
 // The listings of wow-build-tools itself, which no fixture upload may reach.

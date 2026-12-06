@@ -33,7 +33,7 @@ wago)
 	token_var=WAGO_API_TOKEN success="Successfully uploaded to Wago.io!"
 	;;
 wowi)
-	id_var=WOWI_PROJECT_ID test_id=27348 id_flag=--wowiId
+	id_var=WOWI_PROJECT_ID test_id=27365 id_flag=--wowiId
 	token_var=WOWI_API_TOKEN success="Successfully uploaded to WoW Interface!"
 	;;
 *) fail "unknown distro: ${distro}" ;;
