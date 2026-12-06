@@ -139,6 +139,14 @@ func (p *PkgMeta) FetchExternals(packageDir string, forceExternals bool, cacheTT
 		go func(ext external.Vcs, entry *external.ExternalEntry) {
 			defer entry.LogGroup.Flush()
 			defer checkoutWg.Done()
+			// Held until the copy is done, so no one updates the cache under it.
+			// Taken before Checkout, which can change RepoCacheDir.
+			unlock, err := entry.LockCache()
+			if err != nil {
+				checkoutErrChan <- fmt.Errorf("failed to lock external cache: %w", err)
+				return
+			}
+			defer unlock()
 			if err := ext.Checkout(); err != nil {
 				checkoutErrChan <- fmt.Errorf("failed to checkout external: %w", err)
 				return

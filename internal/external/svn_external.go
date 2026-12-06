@@ -183,6 +183,32 @@ func (s *SvnExternal) getSvnTag() (*svnTagMeta, error) {
 	}, nil
 }
 
+// runSvn runs svn on the cached working copy. A killed svn leaves the working
+// copy locked, so on a lock error it runs `svn cleanup` and retries once. The
+// caller holds the cache lock, so no other build is using the working copy.
+func (s *SvnExternal) runSvn(dir string, args ...string) ([]byte, error) {
+	run := func(args ...string) ([]byte, error) {
+		cmd := exec.Command("svn", args...)
+		cmd.Dir = dir
+		return cmd.CombinedOutput()
+	}
+
+	output, err := run(args...)
+	if err == nil || !isSvnLockError(string(output)) {
+		return output, err
+	}
+
+	s.metadata.LogGroup.Warn("SVN: Locked working copy (output: %s), running svn cleanup and retrying...", output)
+	if cleanupOutput, cleanupErr := run("cleanup", s.getRepoCachePath()); cleanupErr != nil {
+		return cleanupOutput, fmt.Errorf("svn cleanup failed: %w", cleanupErr)
+	}
+	return run(args...)
+}
+
+func isSvnLockError(output string) bool {
+	return strings.Contains(output, "E155004") || strings.Contains(output, "E155037")
+}
+
 // Checkout performs an SVN checkout or update using the cache marker.
 func (s *SvnExternal) Checkout() error {
 	repoCachePath := s.getRepoCachePath()
@@ -258,8 +284,7 @@ func (s *SvnExternal) Checkout() error {
 		args = append(args, checkoutURL, repoCachePath)
 		// Add retry logic to handle transient network issues, specifically if E175002 is in the output string.
 		for i := 0; i < 5; i++ {
-			cmd := exec.Command("svn", args...)
-			output, err := cmd.CombinedOutput()
+			output, err := s.runSvn("", args...)
 			if err != nil {
 				outputStr := string(output)
 				if i < 4 && strings.Contains(outputStr, "E175002") {
@@ -280,6 +305,7 @@ func (s *SvnExternal) Checkout() error {
 				e.LogGroup.Flush()
 				return fmt.Errorf("failed to checkout repository %s: %w, output: %s", e.DestPath, err, outputStr)
 			}
+			break
 		}
 
 		// Write the marker after a successful checkout.
@@ -306,10 +332,8 @@ func (s *SvnExternal) Checkout() error {
 			args = append(args, "-r", e.Tag)
 		}
 		for i := 0; i < 5; i++ {
-			cmd := exec.Command("svn", args...)
-			cmd.Dir = repoCachePath
-			if output, err := cmd.CombinedOutput(); err != nil {
-				if i >= 4 {
+			if output, err := s.runSvn(repoCachePath, args...); err != nil {
+				if i >= 4 || isSvnLockError(string(output)) {
 					return fmt.Errorf("failed to update repository: %w, output: %s", err, string(output))
 				}
 				backoff := time.Duration(500*(1<<uint(i))) * time.Millisecond
