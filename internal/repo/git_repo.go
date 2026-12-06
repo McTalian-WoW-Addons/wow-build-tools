@@ -429,7 +429,36 @@ func (gR *GitRepo) buildChangelogHeader(title string) string {
 	return header.String()
 }
 
+// reachableFromPrevious returns the previous version's commit and its ancestors,
+// which previous..HEAD leaves out. It is empty without a previous version.
+func (gR *GitRepo) reachableFromPrevious() (map[plumbing.Hash]struct{}, error) {
+	reachable := map[plumbing.Hash]struct{}{}
+	if gR.previousVersionHash == "" {
+		return reachable, nil
+	}
+	iter, err := gR.gitRepo.Log(&git.LogOptions{From: plumbing.NewHash(gR.previousVersionHash)})
+	if err != nil {
+		return nil, fmt.Errorf("failed to get commit log of the previous version: %w", err)
+	}
+	defer iter.Close()
+	err = iter.ForEach(func(c *object.Commit) error {
+		reachable[c.Hash] = struct{}{}
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("error iterating commits of the previous version: %w", err)
+	}
+	return reachable, nil
+}
+
+// GetChangelog lists the commits in previous..HEAD, as the BigWigs packager does:
+// those reachable from HEAD and not from the previous version.
 func (gR *GitRepo) GetChangelog(title string) (string, error) {
+	excluded, err := gR.reachableFromPrevious()
+	if err != nil {
+		return "", err
+	}
+
 	commitIter, err := gR.gitRepo.Log(&git.LogOptions{
 		From:  gR.headRef.Hash(),
 		Order: git.LogOrderCommitterTime,
@@ -438,12 +467,11 @@ func (gR *GitRepo) GetChangelog(title string) (string, error) {
 		return "", fmt.Errorf("failed to get commit log: %w", err)
 	}
 
-	ErrFoundPrevVersion := fmt.Errorf("found previous version")
 	var changelog strings.Builder
 	changelog.WriteString(gR.buildChangelogHeader(title))
 	err = commitIter.ForEach(func(c *object.Commit) error {
-		if c.Hash.String() == gR.previousVersionHash {
-			return ErrFoundPrevVersion
+		if _, found := excluded[c.Hash]; found {
+			return nil
 		}
 		if strings.TrimSpace(c.Message) == "" {
 			return nil
@@ -465,7 +493,7 @@ func (gR *GitRepo) GetChangelog(title string) (string, error) {
 		fmt.Fprintf(&changelog, "- %s  \n", normalizedMessage)
 		return nil
 	})
-	if err != nil && err != ErrFoundPrevVersion {
+	if err != nil {
 		return "", fmt.Errorf("failed to iterate commits: %w", err)
 	}
 
