@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -272,6 +273,19 @@ func WalkXmlFile(xmlFile string, l *logger.Logger) ([]string, error) {
 	return entries, nil
 }
 
+var (
+	// An unterminated comment swallows the rest of the file.
+	xmlCommentRe = regexp.MustCompile(`(?s)<!--.*?(?:-->|$)`)
+	// A file attribute, single or double quoted, preceded by whitespace so that
+	// names such as profile= or my_file= do not match.
+	xmlFileAttrRe = regexp.MustCompile(`\sfile\s*=\s*(?:"([^"]*)"|'([^']*)')`)
+)
+
+// readFilesFromXmlFile returns the files named by file="..." or file='...'
+// attributes in document order, joined to the XML file's directory. Comments are
+// ignored and several attributes on one line are all read. Malformed input is
+// tolerated, never an error or a panic: attributes that are unquoted or
+// unterminated are skipped.
 func readFilesFromXmlFile(xmlFile string) ([]string, error) {
 	contents, err := os.ReadFile(xmlFile)
 	if err != nil {
@@ -279,18 +293,16 @@ func readFilesFromXmlFile(xmlFile string) ([]string, error) {
 	}
 
 	files := []string{}
-	for _, line := range strings.Split(string(contents), "\n") {
-		line = strings.TrimSpace(line)
-		// Skip comments
-		if strings.HasPrefix(line, "<!--") {
+	stripped := xmlCommentRe.ReplaceAllString(string(contents), " ")
+	for _, m := range xmlFileAttrRe.FindAllStringSubmatch(stripped, -1) {
+		includeFile := m[1]
+		if includeFile == "" {
+			includeFile = m[2]
+		}
+		if includeFile == "" {
 			continue
 		}
-		if strings.Contains(line, "file=") {
-			includeFile := strings.Split(line, "file=\"")[1]
-			includeFile = strings.Split(includeFile, "\"")[0]
-			includeFile = filepath.Join(filepath.Dir(xmlFile), normalizeSeparators(includeFile))
-			files = append(files, includeFile)
-		}
+		files = append(files, filepath.Join(filepath.Dir(xmlFile), normalizeSeparators(includeFile)))
 	}
 	return files, nil
 }
