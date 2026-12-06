@@ -8,7 +8,7 @@ import (
 	"github.com/McTalian/wow-build-tools/internal/commitlint"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 )
 
 func writeConfig(t *testing.T, dir, content string) {
@@ -77,7 +77,7 @@ func TestLoadConfigErrors(t *testing.T) {
 		{"unknown section key", ok + "sections: [{type: a, title: b}]\n", "field title not found"},
 		{"repeated key", ok + "source: commits\n", `"source" already defined`},
 		{"second document", ok + "---\nsource: commits\n", "only one YAML document"},
-		{"wrong shape", ok + "types: feat\n", "cannot unmarshal"},
+		{"wrong shape", ok + "types: feat\n", "cannot construct"},
 		{"no source", "rules: {}\n", `source: "" is not supported`},
 		{"unknown source", "source: changesets\nrules: {}\n", `source: "changesets" is not supported`},
 		{"unknown preset", ok + "preset: angular\n", `preset: "angular" is not supported`},

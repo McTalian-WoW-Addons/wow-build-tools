@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // defaultReleasedLabel marks released pull requests and issues, as
@@ -40,7 +40,7 @@ func (c *SuccessComment) UnmarshalYAML(node *yaml.Node) error {
 		*c = SuccessComment{Template: node.Value}
 		return nil
 	}
-	return fmt.Errorf("line %d: github.successComment: want true, false or a template", node.Line)
+	return fmt.Errorf("github.successComment: want true, false or a template")
 }
 
 // MarshalYAML implements yaml.Marshaler.
