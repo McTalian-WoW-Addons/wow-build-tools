@@ -13,7 +13,7 @@ type TocEntry struct {
 	Entries  []*TocEntry
 }
 
-func (e *TocEntry) populateEntries(ignoredFiles []string, l *logger.Logger) error {
+func (e *TocEntry) populateEntries(addonDir string, ignoredFiles []string, l *logger.Logger) error {
 	if filepath.Ext(e.Filepath) == ".xml" {
 		files, err := readFilesFromXmlFile(e.Filepath)
 		if err != nil {
@@ -21,7 +21,7 @@ func (e *TocEntry) populateEntries(ignoredFiles []string, l *logger.Logger) erro
 		}
 
 		for _, f := range files {
-			if isIgnored(ignoredFiles, f) {
+			if isIgnored(ignoredFiles, addonRelative(addonDir, f)) {
 				if l != nil {
 					l.Verbose("Ignoring file in XML: %s", f)
 				}
@@ -30,7 +30,7 @@ func (e *TocEntry) populateEntries(ignoredFiles []string, l *logger.Logger) erro
 
 			var tocEntry TocEntry
 			tocEntry.Filepath = f
-			err := tocEntry.populateEntries(ignoredFiles, l)
+			err := tocEntry.populateEntries(addonDir, ignoredFiles, l)
 			if err != nil {
 				return err
 			}
@@ -48,4 +48,15 @@ func isIgnored(ignoredFiles []string, path string) bool {
 	return slices.ContainsFunc(ignoredFiles, func(ignored string) bool {
 		return normalizeSeparators(ignored) == path
 	})
+}
+
+// addonRelative returns path relative to addonDir, the form ignore values are
+// written in. A path that cannot be made relative is returned unchanged.
+func addonRelative(addonDir, path string) string {
+	rel, err := filepath.Rel(addonDir, path)
+	if err != nil {
+		return path
+	}
+
+	return rel
 }

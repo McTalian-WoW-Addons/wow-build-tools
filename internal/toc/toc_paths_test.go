@@ -62,7 +62,6 @@ func TestGetIncludedFilesNormalizesSeparators(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	nested := filepath.Join(addonDir, "locale", "enUS.lua")
 	all := []string{"locale/index.xml", "locale/enUS.lua", "src/Core.lua"}
 
 	tests := []struct {
@@ -74,8 +73,8 @@ func TestGetIncludedFilesNormalizesSeparators(t *testing.T) {
 		{"TOC entry ignored with backslash", []string{`src\Core.lua`}, all[:2]},
 		{"TOC entry ignored with slash", []string{"src/Core.lua"}, all[:2]},
 		{"TOC XML ignored with slash", []string{"locale/index.xml"}, all[2:]},
-		{"XML include ignored with backslash", []string{addonDir + `\locale\enUS.lua`}, []string{all[0], all[2]}},
-		{"XML include ignored with native path", []string{nested}, []string{all[0], all[2]}},
+		{"XML include ignored with backslash", []string{`locale\enUS.lua`}, []string{all[0], all[2]}},
+		{"XML include ignored with slash", []string{"locale/enUS.lua"}, []string{all[0], all[2]}},
 	}
 
 	for _, tt := range tests {
