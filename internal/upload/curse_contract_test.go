@@ -148,3 +148,36 @@ func TestCurseContractLookupErrors(t *testing.T) {
 		{"no matching version", reply{200, `[]`}, "no game versions found"},
 	})
 }
+
+// The BigWigs packager only uploads to CurseForge when the project id is
+// numeric, and otherwise skips the upload without failing.
+func TestCurseContractNonNumericIdSkipsUpload(t *testing.T) {
+	cases := map[string]struct {
+		flag  string
+		tocId string
+	}{
+		"flag":      {flag: "my-addon"},
+		"toc value": {tocId: "my-addon"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			setCurseCommand(t)
+			UploadCurseParams.CurseId = tc.flag
+			setUploadInput(t, "release", 120107)
+			toc.AddGameVersion(toc.Retail, "12.1.7")
+			replay := newReplayServer(t, curseRoutes(t, fixture(t, 200, "curseforge/upload_success.json")))
+
+			require.NoError(t, UploadToCurse(UploadCurseArgs{
+				TocFiles:    []*toc.Toc{{CurseId: tc.tocId}},
+				CurseId:     tc.flag,
+				ZipPath:     UploadParams.Input,
+				FileLabel:   UploadParams.Label,
+				ReleaseType: "release",
+				Changelog:   &changelog.Changelog{PreExistingFilePath: UploadParams.Changelog, MarkupType: changelog.TextMT},
+				PkgMeta:     &pkg.PkgMeta{},
+			}))
+
+			assert.Empty(t, replay.calls())
+		})
+	}
+}

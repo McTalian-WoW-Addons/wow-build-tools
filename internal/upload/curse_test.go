@@ -60,6 +60,24 @@ func TestGetCurseId(t *testing.T) {
 		assert.ErrorIs(t, err, ErrNoCurseId)
 	})
 
+	t.Run("non-numeric flag is not an id", func(t *testing.T) {
+		tocFiles := []*toc.Toc{{CurseId: "12345"}}
+		for _, flag := range []string{"my-addon", "12a", "-5", " 123", "1.5"} {
+			_, err := getCurseId(tocFiles, flag)
+			assert.ErrorIs(t, err, ErrInvalidCurseId, flag)
+		}
+	})
+
+	t.Run("non-numeric toc value is not an id", func(t *testing.T) {
+		_, err := getCurseId([]*toc.Toc{{CurseId: "my-addon"}}, "")
+		assert.ErrorIs(t, err, ErrInvalidCurseId)
+	})
+
+	t.Run("zero toc value clears id", func(t *testing.T) {
+		_, err := getCurseId([]*toc.Toc{{CurseId: "0"}}, "")
+		assert.ErrorIs(t, err, ErrNoCurseId)
+	})
+
 	t.Run("empty flag uses toc", func(t *testing.T) {
 		tocFiles := []*toc.Toc{{CurseId: "12345"}}
 		curseId, err := getCurseId(tocFiles, "")
