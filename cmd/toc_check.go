@@ -53,7 +53,7 @@ func init() {
 	// Cobra supports local flags which will only run when this command
 	// is called directly, e.g.:
 	// checkCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
-	checkCmd.Flags().StringArrayVarP(&toc.TocCheckParams.IgnoreFiles, "ignore", "x", []string{}, "Files to ignore during the check (if XML are provided, their specified includes will also be ignored)")
+	checkCmd.Flags().StringArrayVarP(&toc.TocCheckParams.IgnoreFiles, "ignore", "x", []string{}, "Files to ignore during the check (relative to the addon folder; if XML are provided, their specified includes will also be ignored)")
 
 	checkCmd.Flags().BoolVarP(&toc.TocCheckParams.SkipInterfaceCheck, "skip-interface-check", "", false, "Skip checking the interface version")
 	checkCmd.Flags().BoolVarP(&toc.TocCheckParams.SkipMissingFilesCheck, "skip-missing-files-check", "", false, "Skip checking for missing files")

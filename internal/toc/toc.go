@@ -62,7 +62,7 @@ func (t *Toc) GetTocEntriesTree(addonDir string, ignoredFiles []string, l *logge
 
 		tocEntry := TocEntry{}
 		tocEntry.Filepath = filepath.Join(addonDir, file)
-		err := tocEntry.populateEntries(ignoredFiles, l)
+		err := tocEntry.populateEntries(addonDir, ignoredFiles, l)
 		if err != nil {
 			return nil, err
 		}
