@@ -1,9 +1,9 @@
-## Interface: 120105, 120107
-## Title: WBT Release Process Checker
+## Interface: 20506
+## Title: WBT Distro Checker
 ## Notes: Fixture addon for the wow-build-tools reusable workflows. Not for players.
 ## Version: @project-version@
 
 Libs/LibDeflate/LibDeflate.lua
-locale\index.xml
+locale/index.xml
 Core.lua
 DebugTools/Dump.lua

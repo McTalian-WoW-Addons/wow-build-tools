@@ -56,7 +56,7 @@ jobs:
       - name: Package the fixture
         run: |
           "$RUNNER_TEMP/fixture/wbt" build \
-            -t tests/fixtures/addon/WBTReleaseProcessChecker \
+            -t tests/fixtures/addon/WBTDistroChecker \
             -r "$RUNNER_TEMP/fixture/release" \
             -n '{package-name}-{project-version}-fixture{alpha}' \
             --force-alpha --skipUpload

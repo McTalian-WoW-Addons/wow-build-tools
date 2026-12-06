@@ -1,5 +1,5 @@
 local function load(file, ns)
-	assert(loadfile("WBTReleaseProcessChecker/" .. file))("WBTReleaseProcessChecker", ns)
+	assert(loadfile("WBTDistroChecker/" .. file))("WBTDistroChecker", ns)
 end
 
 describe("Core", function()
@@ -15,6 +15,6 @@ describe("Core", function()
 	end)
 
 	it("greets in English", function()
-		assert.are.equal("The release process works.", ns.Greeting())
+		assert.are.equal("The distro check works.", ns.Greeting())
 	end)
 end)

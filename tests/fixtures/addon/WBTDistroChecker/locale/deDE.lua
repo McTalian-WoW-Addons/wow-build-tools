@@ -6,4 +6,4 @@ end
 
 local L = ns.L
 
-L["Greeting"] = "Der Veröffentlichungsprozess funktioniert."
+L["Greeting"] = "Die Distributionsprüfung funktioniert."

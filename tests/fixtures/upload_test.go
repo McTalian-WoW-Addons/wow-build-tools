@@ -140,10 +140,10 @@ func TestPullRequestFixturesStaySecretFree(t *testing.T) {
 }
 
 func TestFixtureNamesNoDistroProject(t *testing.T) {
-	tocs, err := filepath.Glob("addon/WBTReleaseProcessChecker/*.toc")
+	tocs, err := filepath.Glob("addon/WBTDistroChecker/*.toc")
 	require.NoError(t, err)
 	require.NotEmpty(t, tocs)
-	for _, path := range append(tocs, "addon/WBTReleaseProcessChecker/.pkgmeta") {
+	for _, path := range append(tocs, "addon/WBTDistroChecker/.pkgmeta") {
 		contents, err := os.ReadFile(path)
 		require.NoError(t, err)
 		assert.NotRegexp(t, `X-(Curse-Project|WoWI|Wago)-ID`, string(contents), path)
