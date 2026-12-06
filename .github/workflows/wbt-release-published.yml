@@ -223,6 +223,11 @@ jobs:
 
       - name: Verify self-update
         if: steps.previous.outputs.skip == 'false'
+        env:
+          # The updater's release lookup honors $GITHUB_TOKEN (go-selfupdate);
+          # without it the call is unauthenticated and counts against the
+          # runner's shared IP rate limit (#406). Read-only job token only.
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           bin=./smoke-test/${CMD}_linux_amd64
           expected="${{ github.ref_name }}"
@@ -253,10 +258,15 @@ jobs:
           after="${before}"
           attempt=0
           max_attempts=6
+          update_log="$(mktemp)"
+          rate_limited=false
           while [ "${after}" != "${expected}" ] && [ "${attempt}" -lt "${max_attempts}" ]; do
             attempt=$((attempt + 1))
             echo "Running self-update (attempt ${attempt}/${max_attempts})..."
-            "$bin" update || true
+            "$bin" update 2>&1 | tee "$update_log" || true
+            if grep -qi "rate limit" "$update_log"; then
+              rate_limited=true
+            fi
             after="$("$bin" --version | awk '{print $NF}')"
             if [ "${after}" != "${expected}" ]; then
               echo "Not yet updated (still ${after}), retrying in 20s..."
@@ -265,6 +275,9 @@ jobs:
           done
 
           if [ "${after}" != "${expected}" ]; then
+            if [ "${rate_limited}" = "true" ]; then
+              echo "::error::GitHub API rate limit hit during self-update (output contained \"rate limit\"); expected ${expected}, got ${after} after ${max_attempts} attempts"
+            fi
             echo "::error::expected version ${expected} after self-update, got ${after} (gave up after ${max_attempts} attempts)"
             exit 1
           fi
