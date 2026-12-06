@@ -302,3 +302,25 @@ func TestBuildLicenseCurseId(t *testing.T) {
 		})
 	}
 }
+
+// Like the BigWigs packager's -L, OnlyLocalization skips CurseForge alone.
+func TestBuildOnlyLocalizationSkipsCurseForge(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		args BuildArgs
+		want wantUploads
+	}{
+		{"-L", BuildArgs{OnlyLocalization: true}, wantUploads{"", "221", "wago1"}},
+		{"-L with -p", BuildArgs{OnlyLocalization: true, CurseId: "119"}, wantUploads{"", "221", "wago1"}},
+		{"without -L", BuildArgs{}, wantUploads{"111", "221", "wago1"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			dir := newAddon(t, "", map[string]string{"": idLines("1")})
+
+			fake, err := buildAddon(t, dir, test.args)
+
+			require.NoError(t, err)
+			assertUploads(t, fake, test.want)
+		})
+	}
+}

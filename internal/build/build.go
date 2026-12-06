@@ -233,21 +233,22 @@ func Build(args *BuildArgs) (err error) {
 	}
 
 	uploadToDistrosArgs := uploadToDistrosArgs{
-		zipFilePath:    zipFilePath,
-		fileLabel:      templateTokens.GetLabel(&tokenMap, flags),
-		tocFiles:       tocFiles,
-		curseId:        args.CurseId,
-		wowiId:         args.WowiId,
-		wagoId:         args.WagoId,
-		pkgMeta:        pkgMeta,
-		cl:             cl,
-		releaseDir:     args.ReleaseDir,
-		releaseType:    releaseType,
-		projectName:    projectName,
-		projectVersion: tokenMap[tokens.ProjectVersion],
-		vR:             vR,
-		isNoLib:        isNoLib,
-		noLibFileName:  noLibFileName,
+		zipFilePath:      zipFilePath,
+		fileLabel:        templateTokens.GetLabel(&tokenMap, flags),
+		tocFiles:         tocFiles,
+		curseId:          args.CurseId,
+		onlyLocalization: args.OnlyLocalization,
+		wowiId:           args.WowiId,
+		wagoId:           args.WagoId,
+		pkgMeta:          pkgMeta,
+		cl:               cl,
+		releaseDir:       args.ReleaseDir,
+		releaseType:      releaseType,
+		projectName:      projectName,
+		projectVersion:   tokenMap[tokens.ProjectVersion],
+		vR:               vR,
+		isNoLib:          isNoLib,
+		noLibFileName:    noLibFileName,
 	}
 
 	if !args.SkipUpload && !args.WatchMode {

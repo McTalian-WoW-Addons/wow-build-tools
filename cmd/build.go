@@ -78,7 +78,7 @@ func init() {
 	buildCmd.PersistentFlags().BoolVar(&build.BuildParams.ForceDev, "force-dev", false, "Force dev build type (enables @debug@ tokens) and bypass git/tag auto-detection.")
 	buildCmd.Flags().StringVarP(&build.BuildParams.NameTemplate, "nameTemplate", "n", "", "Set the name template to use for the release file. Use \"-n help\" for more info.")
 	buildCmd.Flags().BoolVarP(&build.BuildParams.SkipLocalization, "skipLocalization", "l", false, "Skip @localization@ keyword replacement.")
-	buildCmd.Flags().BoolVarP(&build.BuildParams.OnlyLocalization, "onlyLocalization", "L", false, "Only do @localization@ keyword replacement (skip upload to CurseForge).")
+	buildCmd.Flags().BoolVarP(&build.BuildParams.OnlyLocalization, "onlyLocalization", "L", false, "Skip the upload to CurseForge. The other uploads still run. build does not do @localization@ keyword replacement.")
 	buildCmd.Flags().BoolVarP(&build.BuildParams.SplitToc, "splitToc", "S", false, "Create a package supporting multiple game types from a single TOC file.")
 	buildCmd.Flags().BoolVarP(&build.BuildParams.UnixLineEndings, "unixLineEndings", "u", false, "Use Unix line endings in TOC and XML files.")
 	buildCmd.Flags().StringVarP(&build.BuildParams.GameVersion, "gameVersion", "g", "", "Set the game version to use for uploading.")
