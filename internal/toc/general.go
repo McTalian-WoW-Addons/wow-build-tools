@@ -261,7 +261,7 @@ func WalkXmlFile(xmlFile string, l *logger.Logger) ([]string, error) {
 	var entries []string
 	for _, includeFile := range filesReferenced {
 		entries = append(entries, includeFile)
-		if strings.Contains(includeFile, ".xml") {
+		if isXmlFile(includeFile) {
 			recursiveEntries, err := WalkXmlFile(includeFile, l)
 			if err != nil {
 				return nil, fmt.Errorf("error walking XML file: %v", err)
