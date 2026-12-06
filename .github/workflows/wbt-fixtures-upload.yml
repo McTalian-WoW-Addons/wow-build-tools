@@ -1,9 +1,9 @@
 # Real uploads of the fixture addon to its test projects on the distros, to catch
 # API drift that the contract tests cannot. WBT releases do not wait for it.
 #
-# CurseForge and Wago get an alpha on every push to main. The WoWInterface test
-# project is public, so it gets one only when tests/fixtures/wowi-changed.sh says
-# so, or on a manual run. A manual run uploads to all three.
+# CurseForge and Wago get an alpha on every push to main. WoWInterface gets one
+# only on a manual run, which uploads to all three, while its test project is
+# missing (#395).
 #
 # Each distro has its own job: one failing fails the run without stopping the
 # others, and "Re-run failed jobs" repeats only that upload. There is no
@@ -120,31 +120,10 @@ jobs:
           WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
         run: tests/fixtures/upload.sh wago "$RUNNER_TEMP/fixture/wbt" "$RUNNER_TEMP/fixture/release"
 
-  wowi-changes:
-    name: Check the WoWInterface Upload Code
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    outputs:
-      upload: ${{ steps.changes.outputs.upload }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Decide whether to upload to WoWInterface
-        id: changes
-        env:
-          BEFORE_SHA: ${{ github.event.before }}
-        run: tests/fixtures/wowi-changed.sh
-
   wowinterface:
     name: Upload to WoWInterface
-    needs: [package, wowi-changes]
-    if: github.ref == 'refs/heads/main' && needs.wowi-changes.outputs.upload == 'true'
+    needs: package
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: read
