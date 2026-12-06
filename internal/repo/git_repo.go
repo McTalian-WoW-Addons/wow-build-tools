@@ -272,11 +272,11 @@ func filterTags(tags []tagNameHash, keep func(tagNameHash) bool) []tagNameHash {
 }
 
 func isAlphaTag(name string) bool {
-	return strings.Contains(name, "alpha")
+	return strings.Contains(strings.ToLower(name), "alpha")
 }
 
 func isPreReleaseTag(name string) bool {
-	return isAlphaTag(name) || strings.Contains(name, "beta")
+	return isAlphaTag(name) || strings.Contains(strings.ToLower(name), "beta")
 }
 
 // previousTag finds the tag that the changelog of current, a tag on head, starts

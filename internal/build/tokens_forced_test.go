@@ -35,6 +35,20 @@ func TestPopulateTokens_ForceBuildType(t *testing.T) {
 			expectedBetaFlag:    "-beta",
 		},
 		{
+			name:                "auto-detect from mixed-case beta tag",
+			tag:                 "v1.2.3-Beta1",
+			expectedReleaseType: "beta",
+			expectBetaToken:     true,
+			expectedBetaFlag:    "-beta",
+		},
+		{
+			name:                "auto-detect from upper-case alpha tag",
+			tag:                 "v1.2.3-ALPHA.1",
+			expectedReleaseType: "alpha",
+			expectAlphaToken:    true,
+			expectedAlphaFlag:   "-alpha",
+		},
+		{
 			name:                "force alpha overrides beta tag",
 			tag:                 "v1.2.3-beta.1",
 			forceAlpha:          true,

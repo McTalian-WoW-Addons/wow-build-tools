@@ -198,3 +198,49 @@ func TestSortTagNameHashes_SuffixesAndNonVersions(t *testing.T) {
 		assert.Equal(t, expected, result, "input %v", input)
 	}
 }
+
+// Alpha and beta are recognized in any case, as the BigWigs packager lowercases
+// the tag before looking for them.
+func TestGitRepo_PreReleaseTag_AnyCase(t *testing.T) {
+	tests := []struct {
+		head     string
+		previous string
+		included []string
+		excluded []string
+	}{
+		{"v1.1.0-Beta.2", "v1.1.0-beta.1", []string{"third", "fourth"}, []string{"first", "second"}},
+		{"v1.1.0-BETA.3-Alpha.1", "v1.1.0-beta.1", []string{"third", "fourth"}, []string{"first", "second"}},
+	}
+	for _, kind := range tagKinds {
+		for _, tt := range tests {
+			t.Run(kind.name+" "+tt.head, func(t *testing.T) {
+				f := preReleaseHistory(t, kind.tag)
+				kind.tag(f, tt.head)
+
+				got := f.resolve()
+
+				assert.Equal(t, tt.previous, got.previous)
+				assertCommits(t, got.changelog, tt.included, tt.excluded)
+			})
+		}
+	}
+}
+
+// A mixed-case pre-release tag on an earlier commit is not a release, so a
+// release does not start its changelog there.
+func TestGitRepo_PreReleaseTag_AnyCaseIsNotPrevious(t *testing.T) {
+	f := newTagFixture(t)
+	f.commit("first")
+	f.lightweight("v1.0.0")
+	f.commit("second")
+	f.lightweight("v1.1.0-Beta1")
+	f.commit("third")
+	f.lightweight("v1.1.0-ALPHA1")
+	f.commit("fourth")
+	f.lightweight("v1.1.0")
+
+	got := f.resolve()
+
+	assert.Equal(t, "v1.0.0", got.previous)
+	assertCommits(t, got.changelog, []string{"second", "third", "fourth"}, []string{"first"})
+}

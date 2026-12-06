@@ -119,12 +119,13 @@ func populateTokens(args populateTokensArgs) (result populateTokensResult, err e
 		tag := args.vR.GetCurrentTag()
 		l.Verbose("Current Tag: %s", tag)
 		if tag != "" {
-			if strings.Contains(tag, "alpha") {
+			lowerTag := strings.ToLower(tag)
+			if strings.Contains(lowerTag, "alpha") {
 				flags[tokens.AlphaFlag] = "-alpha"
 				bTTM[tokens.Alpha] = true
 				bTTM[tokens.Beta] = false
 				releaseType = "alpha"
-			} else if strings.Contains(tag, "beta") {
+			} else if strings.Contains(lowerTag, "beta") {
 				flags[tokens.BetaFlag] = "-beta"
 				bTTM[tokens.Alpha] = false
 				bTTM[tokens.Beta] = true
