@@ -196,7 +196,7 @@ func assertAlpha(t *testing.T, name string, upload request) {
 	t.Helper()
 	fields := formFields(t, upload)
 	if name == "wowi" {
-		assert.Equal(t, "27348", fields["id"])
+		assert.Equal(t, "27365", fields["id"])
 		assert.Equal(t, "alpha-0123456-7.2", fields["version"])
 		assert.Equal(t, "No", fields["archive"])
 		assert.ElementsMatch(t, []string{"12.1.5", "12.1.7", "1.15.9", "2.5.6", "5.5.4"}, strings.Split(fields["compatible"], ","))

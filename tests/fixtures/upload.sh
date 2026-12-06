@@ -21,7 +21,7 @@ fail() {
 [[ $# -eq 3 ]] || fail "usage: $0 <curse|wago|wowi> <wbt binary> <release dir>"
 distro=$1
 
-# The test projects of "WBT Release Process Checker". The workflow names them
+# The test projects of "WBT Distro Checker". The workflow names them
 # too; changing a target takes both.
 case ${distro} in
 curse)
@@ -33,7 +33,7 @@ wago)
 	token_var=WAGO_API_TOKEN success="Successfully uploaded to Wago.io!"
 	;;
 wowi)
-	id_var=WOWI_PROJECT_ID test_id=27348 id_flag=--wowiId
+	id_var=WOWI_PROJECT_ID test_id=27365 id_flag=--wowiId
 	token_var=WOWI_API_TOKEN success="Successfully uploaded to WoW Interface!"
 	;;
 *) fail "unknown distro: ${distro}" ;;
@@ -53,7 +53,7 @@ shopt -s nullglob
 zips=("${release_dir}"/*.zip)
 [[ ${#zips[@]} -eq 1 ]] || fail "expected one zip in ${release_dir}, found ${#zips[@]}"
 
-fixture=$(cd "$(dirname "$0")/addon/WBTReleaseProcessChecker" && pwd)
+fixture=$(cd "$(dirname "$0")/addon/WBTDistroChecker" && pwd)
 interfaces=$(sed -n 's/^## Interface:\(.*\)$/\1/p' "${fixture}"/*.toc |
 	tr -d ' \r' | tr ',' '\n' | sort -un | paste -sd, -)
 [[ ${interfaces} =~ ^[0-9]+(,[0-9]+)*$ ]] || fail "no interface versions in ${fixture}: '${interfaces}'"
@@ -69,7 +69,7 @@ printf 'Automated upload test of wow-build-tools at %s. Not for players.\n' "${G
 
 args=(upload "${distro}" "${id_flag}" "${test_id}"
 	--input "${zips[0]}"
-	--label "WBTReleaseProcessChecker-${version}"
+	--label "WBTDistroChecker-${version}"
 	--interface-versions "${interfaces}"
 	--changelog "${work}/changelog.md")
 if [[ ${distro} == wowi ]]; then

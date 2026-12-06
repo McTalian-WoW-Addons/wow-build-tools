@@ -1,4 +1,4 @@
-package = "wbtreleaseprocesschecker"
+package = "wbtdistrochecker"
 version = "1-1"
 source = {
    url = "git+https://github.com/McTalian-WoW-Addons/wow-build-tools.git"

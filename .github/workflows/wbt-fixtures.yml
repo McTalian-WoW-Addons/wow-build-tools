@@ -36,9 +36,9 @@ jobs:
       actions: write
     uses: ./.github/workflows/ci.yml
     with:
-      addon-name: WBTReleaseProcessChecker
+      addon-name: WBTDistroChecker
       project-root: tests/fixtures/addon
-      rockspec-name: wbtreleaseprocesschecker-1-1.rockspec
+      rockspec-name: wbtdistrochecker-1-1.rockspec
       i18n-enabled: true
       boot-sim-enabled: true
       validate-only: true
@@ -54,7 +54,7 @@ jobs:
       contents: write
     uses: ./.github/workflows/package-and-distribute.yml
     with:
-      addon-name: WBTReleaseProcessChecker
+      addon-name: WBTDistroChecker
       project-root: tests/fixtures/addon
       avatar-url: unused-while-skip-upload
       skip-upload: true

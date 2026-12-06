@@ -1,5 +1,5 @@
 return {
 	statsfile = "luacov.stats.out",
 	reportfile = "luacov-html/report.txt",
-	include = { "WBTReleaseProcessChecker%/.+$" },
+	include = { "WBTDistroChecker%/.+$" },
 }

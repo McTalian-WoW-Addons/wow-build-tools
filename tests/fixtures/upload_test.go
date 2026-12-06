@@ -32,7 +32,7 @@ type distro struct {
 var distros = []distro{
 	{"curse", "curseforge", "CURSE_PROJECT_ID", "1853737", "CF_API_KEY", "Successfully uploaded to CurseForge!"},
 	{"wago", "wago", "WAGO_PROJECT_ID", "aN0ajQ6j", "WAGO_API_TOKEN", "Successfully uploaded to Wago.io!"},
-	{"wowi", "wowinterface", "WOWI_PROJECT_ID", "27348", "WOWI_API_TOKEN", "Successfully uploaded to WoW Interface!"},
+	{"wowi", "wowinterface", "WOWI_PROJECT_ID", "27365", "WOWI_API_TOKEN", "Successfully uploaded to WoW Interface!"},
 }
 
 // The listings of wow-build-tools itself, which no fixture upload may reach.
@@ -147,10 +147,10 @@ func TestPullRequestFixturesStaySecretFree(t *testing.T) {
 }
 
 func TestFixtureNamesNoDistroProject(t *testing.T) {
-	tocs, err := filepath.Glob("addon/WBTReleaseProcessChecker/*.toc")
+	tocs, err := filepath.Glob("addon/WBTDistroChecker/*.toc")
 	require.NoError(t, err)
 	require.NotEmpty(t, tocs)
-	for _, path := range append(tocs, "addon/WBTReleaseProcessChecker/.pkgmeta") {
+	for _, path := range append(tocs, "addon/WBTDistroChecker/.pkgmeta") {
 		contents, err := os.ReadFile(path)
 		require.NoError(t, err)
 		assert.NotRegexp(t, `X-(Curse-Project|WoWI|Wago)-ID`, string(contents), path)

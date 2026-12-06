@@ -8,7 +8,7 @@ import re
 import sys
 import zipfile
 
-ADDON = "WBTReleaseProcessChecker"
+ADDON = "WBTDistroChecker"
 
 # TOC file name suffix -> its "## Interface" value.
 TOCS = {

@@ -1,5 +1,5 @@
 # tests/fixtures/assert-package.py asserts the package these rules produce.
-package-as: WBTReleaseProcessChecker
+package-as: WBTDistroChecker
 
 externals:
   Libs/LibDeflate:
