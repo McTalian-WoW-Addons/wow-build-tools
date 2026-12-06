@@ -97,6 +97,13 @@ func TestUploadWorkflowRunsOnlyOnMain(t *testing.T) {
 	}
 }
 
+// Its test project is missing (#395), so no push may try it.
+func TestWoWInterfaceUploadIsManualOnly(t *testing.T) {
+	parsed, _ := uploadWorkflow(t)
+
+	assert.Equal(t, "github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'", parsed.Jobs["wowinterface"].If)
+}
+
 func assertNoStoredCredential(t *testing.T, name string, j job) {
 	t.Helper()
 	for _, s := range j.Steps {
