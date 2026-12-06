@@ -62,7 +62,7 @@ func init() {
 	buildCmd.Flags().StringVarP(&build.BuildParams.PkgmetaFile, "pkgmetaFile", "m", "", "Set the pkgmeta file to use. (Defaults to {topDir}/pkgmeta.yml, {topDir}/pkgmeta.yaml, or {topDir}/.pkgmeta if one exists.)")
 	buildCmd.Flags().BoolVarP(&build.BuildParams.KeepPackageDir, "keepPackageDir", "o", false, "Keep existing package directory, overwriting its contents.")
 	buildCmd.Flags().BoolVarP(&build.BuildParams.CreateNoLib, "createNoLib", "s", false, "Create a stripped-down \"nolib\" package.")
-	buildCmd.Flags().StringVarP(&build.BuildParams.CurseId, "curseId", "p", "", "Set the CurseForge project ID for localization and uploading. (Use 0 to unset the TOC value)")
+	buildCmd.Flags().StringVarP(&build.BuildParams.CurseId, "curseId", "p", "", "Set the CurseForge project ID for uploading and the license-output download. (Use 0 to unset the TOC value)")
 	buildCmd.Flags().StringVarP(&build.BuildParams.WowiId, "wowiId", "w", "", "Set the WoWInterface project ID for uploading. (Use 0 to unset the TOC value)")
 	buildCmd.Flags().StringVarP(&build.BuildParams.WagoId, "wagoId", "a", "", "Set the Wago project ID for uploading. (Use 0 to unset the TOC value)")
 	buildCmd.Flags().BoolVarP(&build.BuildParams.SkipCopy, "skipCopy", "c", false, "Skip copying the files to the output directory.")
