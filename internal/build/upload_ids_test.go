@@ -285,20 +285,46 @@ func TestBuildUploadDifferingTocIdsWithoutFlags(t *testing.T) {
 }
 
 func TestBuildLicenseCurseId(t *testing.T) {
+	const license = "license-output: LICENSE.txt\n"
+	oneToc := map[string]string{"": idLines("1")}
+	noIds := map[string]string{"": ""}
+	sameIds := map[string]string{"_Mainline": idLines("1"), "_Vanilla": idLines("1")}
+	someIds := map[string]string{"_Mainline": idLines("1"), "_Vanilla": ""}
+	differing := map[string]string{"_Mainline": idLines("1"), "_Vanilla": idLines("2")}
+
 	for _, test := range []struct {
 		name, curseId string
+		tocs          map[string]string
 		want          []string
 	}{
-		{"flag", "119", []string{licenseURL("119")}},
-		{"0 downloads nothing", "0", nil},
+		{"flag", "119", oneToc, []string{licenseURL("119")}},
+		{"flag overrides the TOC", "119", differing, []string{licenseURL("119")}},
+		{"0 downloads nothing", "0", oneToc, nil},
+		{"TOC ID without a flag", "", oneToc, []string{licenseURL("111")}},
+		{"TOC files with the same ID", "", sameIds, []string{licenseURL("111")}},
+		{"TOC ID in only some TOC files", "", someIds, []string{licenseURL("111")}},
+		{"no ID anywhere", "", noIds, nil},
+		{"differing TOC IDs download nothing", "", differing, nil},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			dir := newAddon(t, "license-output: LICENSE.txt\n", map[string]string{"": idLines("1")})
+			dir := newAddon(t, license, test.tocs)
 
 			fake, err := buildAddon(t, dir, BuildArgs{CurseId: test.curseId, SkipUpload: true})
 
 			require.NoError(t, err)
 			assert.Equal(t, test.want, fake.sent("wowace.com"))
+			_, statErr := os.Stat(filepath.Join(dir, ".release", addonName, "LICENSE.txt"))
+			assert.Equal(t, test.want == nil, os.IsNotExist(statErr), "license file in the package")
 		})
 	}
+
+	t.Run("a license in the repo is not downloaded", func(t *testing.T) {
+		dir := newAddon(t, license, oneToc)
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "LICENSE.txt"), []byte("mine"), 0o644))
+
+		fake, err := buildAddon(t, dir, BuildArgs{SkipUpload: true})
+
+		require.NoError(t, err)
+		assert.Empty(t, fake.sent("wowace.com"))
+	})
 }
