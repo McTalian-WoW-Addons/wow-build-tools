@@ -2,7 +2,6 @@ package repo
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -104,7 +103,7 @@ func (gR *GitRepo) describeUntagged(tags []tagNameHash) (string, error) {
 	}
 
 	nonAlpha := filterTags(tags, func(t tagNameHash) bool {
-		return !isAlphaTag(strings.ToLower(t.Name))
+		return !isAlphaTag(t.Name)
 	})
 	if found, ok := graph.describe(nonAlpha); ok {
 		gR.PreviousVersion = found.tag.Name
