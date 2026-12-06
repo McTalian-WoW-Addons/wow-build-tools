@@ -7,9 +7,10 @@ import (
 	"github.com/McTalian/wow-build-tools/internal/logger"
 	"github.com/McTalian/wow-build-tools/internal/pkg"
 	"github.com/McTalian/wow-build-tools/internal/repo"
+	"github.com/McTalian/wow-build-tools/internal/toc"
 )
 
-func initializePkgDir(topDir string, args *BuildArgs, projectName string, pkgMeta *pkg.PkgMeta, vR repo.VcsRepo) (packageDir string, err error) {
+func initializePkgDir(topDir string, args *BuildArgs, projectName string, tocFiles []*toc.Toc, pkgMeta *pkg.PkgMeta, vR repo.VcsRepo) (packageDir string, err error) {
 	defer func() {
 		if err != nil {
 			l.Error("Error initializing package directory: %v", err)
@@ -29,7 +30,7 @@ func initializePkgDir(topDir string, args *BuildArgs, projectName string, pkgMet
 		return
 	}
 
-	err = license.EnsureLicensePresent(pkgMeta.License, topDir, packageDir, args.CurseId)
+	err = license.EnsureLicensePresent(pkgMeta.License, topDir, packageDir, licenseCurseId(args.CurseId, tocFiles))
 	if err != nil {
 		return
 	}
@@ -43,4 +44,28 @@ func initializePkgDir(topDir string, args *BuildArgs, projectName string, pkgMet
 	}
 
 	return
+}
+
+// licenseCurseId is the CurseForge project the license is downloaded from: the
+// flag when given ("0" meaning none), else the TOC's X-Curse-Project-ID. Like the
+// BigWigs packager, TOC files that leave the ID out are ignored. Unlike it, which
+// takes the first ID it finds, differing IDs across TOC files settle nothing here
+// (the upload errors on them too), so no license is downloaded.
+func licenseCurseId(flag string, tocFiles []*toc.Toc) string {
+	if flag != "" {
+		return flag
+	}
+
+	found := ""
+	for _, t := range tocFiles {
+		if t.CurseId == "" {
+			continue
+		}
+		if found != "" && found != t.CurseId {
+			l.Warn("TOC files have differing X-Curse-Project-ID values; not downloading the license (pass --curseId to choose)")
+			return ""
+		}
+		found = t.CurseId
+	}
+	return found
 }

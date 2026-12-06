@@ -140,7 +140,7 @@ func Build(args *BuildArgs) (err error) {
 		return
 	}
 
-	packageDir, err := initializePkgDir(topDir, args, projectName, pkgMeta, vR)
+	packageDir, err := initializePkgDir(topDir, args, projectName, tocFiles, pkgMeta, vR)
 	if err != nil {
 		return
 	}
