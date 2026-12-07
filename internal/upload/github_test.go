@@ -554,7 +554,7 @@ func TestDraftReleases(t *testing.T) {
 	for config, want := range map[string]bool{
 		"source: commits\nrules: {}\ngithub: {draft: true}\n": true,
 		"source: commits\nrules: {}\ngithub: {}\n":            false,
-		"nonsense: true\n": false,
+		"nonsense: true\n": true,
 	} {
 		dir := t.TempDir()
 		require.NoError(t, os.Mkdir(filepath.Join(dir, ".git"), 0o755))

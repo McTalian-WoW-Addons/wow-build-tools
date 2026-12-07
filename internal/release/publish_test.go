@@ -47,6 +47,8 @@ func (f *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch path := strings.TrimPrefix(r.URL.Path, "/repos/o/r/releases"); {
+	case strings.HasPrefix(path, "/assets/"):
+		_, _ = w.Write([]byte(releaseJSON))
 	case r.Method == http.MethodPost && path == "":
 		f.create(w, r)
 	case r.Method == http.MethodPatch:

@@ -42,12 +42,13 @@ func shouldSkip(repo repo.VcsRepo, client github.Client, logGroup *logger.LogGro
 }
 
 // draftReleases reports whether the release config in dir asks for draft
-// releases. An unreadable config counts as no.
+// releases. An unreadable config counts as yes, which keeps an existing draft
+// from being passed over for a second, published release.
 func draftReleases(dir string, logGroup *logger.LogGroup) bool {
 	cfg, err := wbtrelease.LoadConfig(dir)
 	if err != nil {
-		logGroup.Warn("Assuming releases are not drafts: %v", err)
-		return false
+		logGroup.Warn("An existing draft release stays a draft, as the release config is unreadable: %v", err)
+		return true
 	}
 	return cfg.DraftReleases()
 }

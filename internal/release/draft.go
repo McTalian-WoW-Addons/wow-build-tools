@@ -10,6 +10,9 @@ import (
 
 // previewAnnounce lists, in a dry run, what would follow the release of j.
 func (p *publisher) previewAnnounce(j *job) {
+	if p.draftTag != "" {
+		p.say("release %s is waiting as a draft", p.draftTag)
+	}
 	if j == nil || !j.createRelease {
 		return
 	}
@@ -41,7 +44,7 @@ func (p *publisher) noteDraft(j job) {
 		return
 	}
 	if j.commit != p.head {
-		p.warn("release %s is still a draft; finalize or delete it", j.tag)
+		p.warn("release %s is still a draft; finalize it (deleting it would stop later releases while it has the latest tag)", j.tag)
 		return
 	}
 	p.draftTag = j.tag

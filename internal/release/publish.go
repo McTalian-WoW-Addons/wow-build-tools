@@ -18,6 +18,8 @@ type ReleaseHost interface {
 	CreateRelease(payload github.GitHubReleasePayload) (*github.GitHubRelease, error)
 	// PublishRelease publishes a draft release.
 	PublishRelease(id int) (*github.GitHubRelease, error)
+	// AssetContents downloads a release asset.
+	AssetContents(id int) ([]byte, error)
 
 	// The rest comments on and labels what a release includes.
 	CommitPulls(sha string) ([]github.PullRequest, error)

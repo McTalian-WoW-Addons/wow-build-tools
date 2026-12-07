@@ -1,9 +1,9 @@
 package release
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/McTalian/wow-build-tools/internal/github"
 )
@@ -106,15 +106,19 @@ func (g gitRepo) pushedTag(tag string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if local[tag] != commit {
-		return "", fmt.Errorf("tag %s differs between origin and this clone; run: git fetch --tags --force origin", tag)
+	// A missing earlier tag would stretch the release back over older ones,
+	// and their pull requests would be announced again.
+	for name, hash := range remote.tags {
+		if local[name] != hash && (name == tag || g.isAncestor(hash, commit)) {
+			return "", fmt.Errorf("tag %s differs between origin and this clone; run: git fetch --tags --force origin", name)
+		}
 	}
 	return commit, nil
 }
 
 // publishDraft publishes a draft that has its assets and returns its web page.
 func (p *publisher) publishDraft(draft github.GitHubRelease) (string, error) {
-	if err := checkAssets(draft); err != nil {
+	if err := p.checkAssets(draft); err != nil {
 		return "", fmt.Errorf("release %s stays a draft: %w", draft.TagName, err)
 	}
 	if p.opts.DryRun {
@@ -129,19 +133,52 @@ func (p *publisher) publishDraft(draft github.GitHubRelease) (string, error) {
 	return published.HtmlUrl, nil
 }
 
-// checkAssets requires what an addon upload attaches: release.json and a zip,
-// all of them fully uploaded.
-func checkAssets(release github.GitHubRelease) error {
-	var metadata, zip bool
+// checkAssets requires what an addon upload attaches: release.json and every
+// zip it lists, all fully uploaded.
+func (p *publisher) checkAssets(release github.GitHubRelease) error {
+	attached := map[string]int{}
 	for _, a := range release.Assets {
 		if a.State != "uploaded" {
 			return fmt.Errorf("asset %s is not fully uploaded (state %q)", a.Name, a.State)
 		}
-		metadata = metadata || a.Name == releaseMetadataAsset
-		zip = zip || strings.HasSuffix(a.Name, ".zip")
+		attached[a.Name] = a.Id
 	}
-	if !metadata || !zip {
-		return fmt.Errorf("it needs %s and a zip attached", releaseMetadataAsset)
+	id, ok := attached[releaseMetadataAsset]
+	if !ok {
+		return fmt.Errorf("%s is not attached", releaseMetadataAsset)
+	}
+	zips, err := p.listedZips(id)
+	if err != nil {
+		return fmt.Errorf("reading %s: %w", releaseMetadataAsset, err)
+	}
+	for _, name := range zips {
+		if _, ok := attached[name]; !ok {
+			return fmt.Errorf("%s lists %s, which is not attached", releaseMetadataAsset, name)
+		}
 	}
 	return nil
+}
+
+// listedZips returns the files that the release.json asset with id lists.
+func (p *publisher) listedZips(id int) ([]string, error) {
+	data, err := p.opts.Host.AssetContents(id)
+	if err != nil {
+		return nil, err
+	}
+	var metadata struct {
+		Releases []struct {
+			Filename string `json:"filename"`
+		} `json:"releases"`
+	}
+	if err := json.Unmarshal(data, &metadata); err != nil {
+		return nil, err
+	}
+	if len(metadata.Releases) == 0 {
+		return nil, errors.New("it lists no zip")
+	}
+	var names []string
+	for _, r := range metadata.Releases {
+		names = append(names, r.Filename)
+	}
+	return names, nil
 }

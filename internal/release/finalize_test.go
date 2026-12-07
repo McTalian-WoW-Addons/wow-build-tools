@@ -34,6 +34,9 @@ func (f *fakeGitHub) publishDraft(w http.ResponseWriter, path string) {
 	_ = json.NewEncoder(w).Encode(f.release(id - 1))
 }
 
+// releaseJSON is the contents of every release.json asset.
+const releaseJSON = `{"releases":[{"filename":"A-v1.1.0.zip"},{"filename":"A-v1.1.0-nolib.zip"}]}`
+
 func withDrafts() Config {
 	cfg := withAssets()
 	cfg.GitHub = &GitHubConfig{Draft: true}
@@ -41,7 +44,11 @@ func withDrafts() Config {
 }
 
 func addonAssets() []github.GitHubReleaseAsset {
-	return []github.GitHubReleaseAsset{{Name: "release.json", State: "uploaded"}, {Name: "A-v1.1.0.zip", State: "uploaded"}}
+	return []github.GitHubReleaseAsset{
+		{Id: 1, Name: "release.json", State: "uploaded"},
+		{Id: 2, Name: "A-v1.1.0.zip", State: "uploaded"},
+		{Id: 3, Name: "A-v1.1.0-nolib.zip", State: "uploaded"},
+	}
 }
 
 func (r publishRepo) finalize(cfg Config, tag string, dryRun bool) (string, error) {
@@ -165,7 +172,7 @@ func TestFinalizeNeedsTheAssets(t *testing.T) {
 	r := newDraftRepo(t)
 	for name, assets := range map[string][]github.GitHubReleaseAsset{
 		"none":       nil,
-		"no zip":     addonAssets()[:1],
+		"no nolib":   addonAssets()[:2],
 		"no json":    addonAssets()[1:],
 		"unfinished": append(addonAssets(), github.GitHubReleaseAsset{Name: "x.zip", State: "starter"}),
 	} {
@@ -173,6 +180,16 @@ func TestFinalizeNeedsTheAssets(t *testing.T) {
 		_, err := r.finalize(withDrafts(), "v1.1.0", false)
 		assert.ErrorContains(t, err, "stays a draft", name)
 	}
+	assert.Zero(t, r.gh.patches)
+}
+
+func TestFinalizeNeedsEarlierTags(t *testing.T) {
+	r := newDraftRepo(t)
+	r.gh.assets = addonAssets()
+	r.run("tag", "-d", "v1.0.0")
+
+	_, err := r.finalize(withDrafts(), "v1.1.0", false)
+	assert.ErrorContains(t, err, "tag v1.0.0 differs")
 	assert.Zero(t, r.gh.patches)
 }
 

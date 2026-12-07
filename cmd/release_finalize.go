@@ -17,13 +17,15 @@ var releaseFinalizeCmd = &cobra.Command{
 github.draft: true in the release config.
 
 Steps, in order:
-  1. Check that the draft has release.json and a zip, all fully uploaded.
+  1. Check that the draft has release.json and every zip it lists, all fully
+     uploaded.
   2. Publish it, keeping its name and notes.
   3. Comment on and label the pull requests and issues in it, as "release
      publish" does for a release that is not a draft.
 
 Run it again after a failure: a release that is already published is not
-changed, and nothing is commented on twice.
+changed, and nothing is commented on twice. Do not run it on a release made
+before github.draft was set: one announced by another tool is announced again.
 
 It needs the tag and the whole history (fetch-depth: 0) in this clone, and
 GITHUB_TOKEN (or GH_TOKEN).`,
