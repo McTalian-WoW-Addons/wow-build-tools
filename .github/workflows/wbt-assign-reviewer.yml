@@ -1,0 +1,24 @@
+# WBT Assign Reviewer
+#
+# Notifies the maintainer when a PR to WBT itself is marked ready for review.
+# See assign-reviewer.yml for the safety rules; do not check out PR code here.
+
+name: WBT Assign Reviewer
+
+on:
+  pull_request_target:
+    types: [ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: wbt-assign-reviewer-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  assign:
+    permissions:
+      pull-requests: write
+    uses: ./.github/workflows/assign-reviewer.yml
+    with:
+      assignee: McTalian

@@ -1,0 +1,56 @@
+# Assign Reviewer (Reusable)
+#
+# Assigns a pull request to a maintainer, so they are notified when it is ready
+# for review. The Actions bot makes the assignment, so it notifies even when the
+# maintainer's own account opened the PR and marked it ready.
+#
+# Call it from a workflow triggered by `pull_request_target`, so fork PRs are
+# covered too:
+#
+#   on:
+#     pull_request_target:
+#       types: [ready_for_review]
+#   permissions: {}
+#   jobs:
+#     assign:
+#       permissions:
+#         pull-requests: write
+#       uses: McTalian-WoW-Addons/wow-build-tools/.github/workflows/assign-reviewer.yml@v2
+#       with:
+#         assignee: your-github-login
+#
+# SECURITY: the token here can write to the repository, so this workflow checks
+# out nothing and reads only the event payload. Do not add a checkout step.
+#
+# Inputs:
+#   assignee: GitHub login to assign
+
+name: Assign Reviewer
+
+on:
+  workflow_call:
+    inputs:
+      assignee:
+        description: GitHub login to assign
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  assign:
+    name: Assign the reviewer
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: write
+    steps:
+      # Remove first: assigning someone already assigned sends no notification.
+      - name: Assign
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSIGNEE: ${{ inputs.assignee }}
+          ENDPOINT: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/assignees
+        run: |
+          gh api --silent -X DELETE "$ENDPOINT" -f "assignees[]=$ASSIGNEE"
+          gh api --silent -X POST "$ENDPOINT" -f "assignees[]=$ASSIGNEE"
