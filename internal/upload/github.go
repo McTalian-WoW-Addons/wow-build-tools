@@ -9,6 +9,7 @@ import (
 	"github.com/McTalian/wow-build-tools/internal/changelog"
 	"github.com/McTalian/wow-build-tools/internal/github"
 	"github.com/McTalian/wow-build-tools/internal/logger"
+	wbtrelease "github.com/McTalian/wow-build-tools/internal/release"
 	"github.com/McTalian/wow-build-tools/internal/repo"
 	"github.com/McTalian/wow-build-tools/internal/toc"
 )
@@ -40,8 +41,26 @@ func shouldSkip(repo repo.VcsRepo, client github.Client, logGroup *logger.LogGro
 	return false
 }
 
-func GetOrCreateRelease(repo repo.VcsRepo, client github.Client, prerelease bool, changelogContents string, logGroup *logger.LogGroup) (release *github.GitHubRelease, err error) {
-	release, err = client.GetRelease(repo.GetGitHubSlug(), repo.GetCurrentTag())
+// draftReleases reports whether the release config in dir asks for draft
+// releases. An unreadable config counts as no.
+func draftReleases(dir string, logGroup *logger.LogGroup) bool {
+	cfg, err := wbtrelease.LoadConfig(dir)
+	if err != nil {
+		logGroup.Warn("Assuming releases are not drafts: %v", err)
+		return false
+	}
+	return cfg.DraftReleases()
+}
+
+// GetOrCreateRelease updates the release of the current tag, or publishes one
+// when there is none. With drafts, a draft release is found as well and stays a
+// draft.
+func GetOrCreateRelease(repo repo.VcsRepo, client github.Client, drafts, prerelease bool, changelogContents string, logGroup *logger.LogGroup) (release *github.GitHubRelease, err error) {
+	lookUp := client.GetRelease
+	if drafts {
+		lookUp = client.FindRelease
+	}
+	release, err = lookUp(repo.GetGitHubSlug(), repo.GetCurrentTag())
 	if err != nil && err != github.ErrReleaseNotFound {
 		logGroup.Error("Could not get the release: %v", err)
 		return
@@ -65,7 +84,7 @@ func GetOrCreateRelease(repo repo.VcsRepo, client github.Client, prerelease bool
 			Name:       repo.GetCurrentTag(),
 			Prerelease: prerelease,
 			Body:       string(changelogContents),
-			Draft:      false,
+			Draft:      drafts && release.Draft,
 		}
 		err = release.UpdateRelease(payload)
 		if err != nil {
@@ -115,7 +134,8 @@ func UploadToGitHub(args UploadGitHubArgs) error {
 		return err
 	}
 
-	release, err := GetOrCreateRelease(repo, defaultGitHubClient, prerelease, string(changelogContents), logGroup)
+	drafts := draftReleases(repo.GetRepoRoot(), logGroup)
+	release, err := GetOrCreateRelease(repo, defaultGitHubClient, drafts, prerelease, string(changelogContents), logGroup)
 	if err != nil {
 		logGroup.Error("Could not get or create the release: %v", err)
 		return err

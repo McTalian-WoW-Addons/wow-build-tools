@@ -98,3 +98,16 @@ func (a ReleaseAPI) CreateRelease(payload GitHubReleasePayload) (*GitHubRelease,
 	release.Slug = a.Slug
 	return release, nil
 }
+
+// PublishRelease publishes a draft release, leaving its name and notes alone.
+// GitHub picks the latest release by date and version, so that finishing an old
+// draft does not displace a newer release.
+func (a ReleaseAPI) PublishRelease(id int) (*GitHubRelease, error) {
+	release := &GitHubRelease{}
+	body := strings.NewReader(`{"draft":false,"make_latest":"legacy"}`)
+	if _, err := a.do(http.MethodPatch, fmt.Sprintf("releases/%d", id), body, http.StatusOK, release); err != nil {
+		return nil, err
+	}
+	release.Slug = a.Slug
+	return release, nil
+}

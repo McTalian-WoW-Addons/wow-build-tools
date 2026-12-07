@@ -1,7 +1,10 @@
 package upload
 
 import (
+	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
@@ -28,6 +31,14 @@ func (m *MockGitHubClient) IsTokenSet() bool {
 }
 
 func (m *MockGitHubClient) GetRelease(slug, tag string) (*github.GitHubRelease, error) {
+	args := m.Called(slug, tag)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*github.GitHubRelease), args.Error(1)
+}
+
+func (m *MockGitHubClient) FindRelease(slug, tag string) (*github.GitHubRelease, error) {
 	args := m.Called(slug, tag)
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
@@ -195,7 +206,7 @@ func TestGetOrCreateRelease_CreateNewRelease(t *testing.T) {
 			payload.Draft == false
 	})).Return(expectedRelease, nil)
 
-	release, err := GetOrCreateRelease(repo, mockClient, true, "Test changelog", logGroup)
+	release, err := GetOrCreateRelease(repo, mockClient, false, true, "Test changelog", logGroup)
 
 	assert.NoError(t, err)
 	assert.NotNil(t, release)
@@ -241,7 +252,7 @@ func TestGetOrCreateRelease_UpdateExistingRelease(t *testing.T) {
 	// Mock GetRelease to return existing release
 	mockClient.On("GetRelease", "owner/repo", "v2.0.0").Return(existingRelease, nil)
 
-	release, _ := GetOrCreateRelease(repo, mockClient, false, "Updated changelog", logGroup)
+	release, _ := GetOrCreateRelease(repo, mockClient, false, false, "Updated changelog", logGroup)
 
 	// The update will likely fail due to network, but we verify the GetRelease path worked
 	// In real usage, this would update the release on GitHub
@@ -262,7 +273,7 @@ func TestGetOrCreateRelease_GetReleaseError(t *testing.T) {
 	// Mock GetRelease to return an error (not ErrReleaseNotFound)
 	mockClient.On("GetRelease", "owner/repo", "v1.0.0").Return(nil, fmt.Errorf("API error"))
 
-	release, err := GetOrCreateRelease(repo, mockClient, false, "Test", logGroup)
+	release, err := GetOrCreateRelease(repo, mockClient, false, false, "Test", logGroup)
 
 	assert.Error(t, err)
 	assert.Nil(t, release)
@@ -281,7 +292,7 @@ func TestGetOrCreateRelease_CreateReleaseError(t *testing.T) {
 	mockClient.On("GetRelease", "owner/repo", "v1.0.0").Return(nil, github.ErrReleaseNotFound)
 	mockClient.On("CreateRelease", "owner/repo", mock.Anything).Return(nil, fmt.Errorf("create failed"))
 
-	release, err := GetOrCreateRelease(repo, mockClient, false, "Test", logGroup)
+	release, err := GetOrCreateRelease(repo, mockClient, false, false, "Test", logGroup)
 
 	assert.Error(t, err)
 	assert.Nil(t, release)
@@ -505,4 +516,49 @@ func TestUploadToGitHub_GetReleaseMetadataError(t *testing.T) {
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "metadata generation failed")
 	mockClient.AssertExpectations(t)
+}
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestGetOrCreateRelease_KeepsADraft(t *testing.T) {
+	var got github.GitHubReleasePayload
+	original := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = original })
+	http.DefaultTransport = roundTrip(func(r *http.Request) (*http.Response, error) {
+		w := httptest.NewRecorder()
+		switch {
+		case r.Method == http.MethodPatch:
+			assert.NoError(t, json.NewDecoder(r.Body).Decode(&got))
+		case r.URL.Path == "/repos/o/r/releases":
+			_, _ = w.WriteString(`[{"id":7,"tag_name":"v1.0.0","draft":true}]`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+		return w.Result(), nil
+	})
+	t.Setenv("GITHUB_OAUTH", "test-token")
+
+	found, err := GetOrCreateRelease(&mockRepo{currentTag: "v1.0.0", gitHubSlug: "o/r"},
+		github.NewDefaultClient(), true, false, "notes", logger.NewLogGroup("test"))
+
+	require.NoError(t, err)
+	assert.Equal(t, 7, found.Id)
+	assert.True(t, got.Draft)
+	assert.Equal(t, "notes", got.Body)
+}
+
+func TestDraftReleases(t *testing.T) {
+	logGroup := logger.NewLogGroup("test")
+	for config, want := range map[string]bool{
+		"source: commits\nrules: {}\ngithub: {draft: true}\n": true,
+		"source: commits\nrules: {}\ngithub: {}\n":            false,
+		"nonsense: true\n": false,
+	} {
+		dir := t.TempDir()
+		require.NoError(t, os.Mkdir(filepath.Join(dir, ".git"), 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, ".wbt-release.yaml"), []byte(config), 0o644))
+		assert.Equal(t, want, draftReleases(dir, logGroup), config)
+	}
 }

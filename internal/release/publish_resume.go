@@ -118,8 +118,7 @@ func (p *publisher) finishBehind(j *job, tip string, refusal error) (*job, error
 		return nil, err
 	}
 	if !j.pushTag && !j.createRelease {
-		p.sayNothingLeft(j.tag)
-		return nil, p.moved(tip)
+		return nil, p.nothingLeft(*j, tip)
 	}
 	// A re-run of an old run must not publish behind a newer release.
 	if latest := p.latestOriginTag(tip); isNewer(latest, j.version) {
@@ -138,6 +137,21 @@ func (p *publisher) sayNothingLeft(tag string) {
 		return
 	}
 	p.say("release %s is already complete; nothing to do", tag)
+}
+
+// nothingLeft ends a run behind the tip whose release is already made. A draft
+// is still this run's to hand on, unless a newer release has overtaken it.
+func (p *publisher) nothingLeft(j job, tip string) error {
+	switch {
+	case !j.draft:
+		p.sayNothingLeft(j.tag)
+	case isNewer(p.latestOriginTag(tip), j.version):
+		p.warn("release %s is still a draft and a newer release exists; finalize or delete it by hand", j.tag)
+	default:
+		p.draftTag = j.tag
+		return nil
+	}
+	return p.moved(tip)
 }
 
 // isNewer reports whether tag is a higher version than version.

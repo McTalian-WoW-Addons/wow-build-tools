@@ -1,6 +1,8 @@
 package github
 
 import (
+	"os"
+
 	"github.com/McTalian/wow-build-tools/internal/logger"
 	"github.com/McTalian/wow-build-tools/internal/toc"
 )
@@ -12,6 +14,9 @@ type Client interface {
 
 	// GetRelease retrieves a release by slug and tag
 	GetRelease(slug, tag string) (*GitHubRelease, error)
+
+	// FindRelease retrieves a release by slug and tag, drafts included
+	FindRelease(slug, tag string) (*GitHubRelease, error)
 
 	// CreateRelease creates a new release
 	CreateRelease(slug string, payload GitHubReleasePayload) (*GitHubRelease, error)
@@ -35,6 +40,10 @@ func (c *DefaultClient) IsTokenSet() bool {
 
 func (c *DefaultClient) GetRelease(slug, tag string) (*GitHubRelease, error) {
 	return GetRelease(slug, tag)
+}
+
+func (c *DefaultClient) FindRelease(slug, tag string) (*GitHubRelease, error) {
+	return ReleaseAPI{BaseURL: githubApiUrl, Token: os.Getenv("GITHUB_OAUTH"), Slug: slug}.FindRelease(tag)
 }
 
 func (c *DefaultClient) CreateRelease(slug string, payload GitHubReleasePayload) (*GitHubRelease, error) {
