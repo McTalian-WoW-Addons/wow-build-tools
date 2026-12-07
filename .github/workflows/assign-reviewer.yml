@@ -4,11 +4,12 @@
 # for review. The Actions bot makes the assignment, so it notifies even when the
 # maintainer's own account opened the PR and marked it ready.
 #
-# Call it from a workflow triggered by `pull_request_target`, so fork PRs are
-# covered too:
+# Call it from a workflow triggered by `pull_request`. GitHub blocks
+# `pull_request_target` in public repositories by default, and a fork's token is
+# read-only, so fork PRs are skipped:
 #
 #   on:
-#     pull_request_target:
+#     pull_request:
 #       types: [ready_for_review]
 #   permissions: {}
 #   jobs:
@@ -40,6 +41,7 @@ permissions: {}
 jobs:
   assign:
     name: Assign the reviewer
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
