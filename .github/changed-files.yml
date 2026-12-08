@@ -27,6 +27,7 @@ go:
   - internal/bootsim/*.lua
   - cmd/testdata/**
   - tests/fixtures/**
+  - .github/workflows/ci.yml
   - .github/workflows/wbt-fixtures.yml
   - .github/workflows/wbt-fixtures-upload.yml
   - .github/workflows/wbt-pr.yml

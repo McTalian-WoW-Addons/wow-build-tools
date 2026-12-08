@@ -1,6 +1,7 @@
 package changelog
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 	"github.com/McTalian/wow-build-tools/internal/github"
 	"github.com/McTalian/wow-build-tools/internal/logger"
 	"github.com/McTalian/wow-build-tools/internal/pkg"
+	wbtrelease "github.com/McTalian/wow-build-tools/internal/release"
 	"github.com/McTalian/wow-build-tools/internal/repo"
 )
 
@@ -145,6 +147,16 @@ func (c *Changelog) GetChangelog() error {
 	return nil
 }
 
+// releaseOfTag returns the release of a tag. With draft releases it may still be
+// a draft, which a lookup by tag does not show.
+func releaseOfTag(vcs repo.VcsRepo, client github.Client, slug, tag string) (*github.GitHubRelease, error) {
+	release, err := client.GetRelease(slug, tag)
+	if errors.Is(err, github.ErrReleaseNotFound) && wbtrelease.DraftsOptedIn(vcs.GetRepoRoot()) {
+		return client.FindRelease(slug, tag)
+	}
+	return release, err
+}
+
 func NewChangelog(repo repo.VcsRepo, pkgMeta *pkg.PkgMeta, title string, pkgDir string, topDir string) (*Changelog, error) {
 	var changelog *Changelog
 
@@ -166,7 +178,7 @@ func NewChangelog(repo repo.VcsRepo, pkgMeta *pkg.PkgMeta, title string, pkgDir 
 			return nil, fmt.Errorf("could not get the GitHub slug, can't get the changelog from the release")
 		}
 
-		release, err := github.GetRelease(slug, tag)
+		release, err := releaseOfTag(repo, github.NewDefaultClient(), slug, tag)
 		if err != nil {
 			return nil, fmt.Errorf("could not get the release: %w", err)
 		}

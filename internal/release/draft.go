@@ -27,7 +27,7 @@ func (p *publisher) previewAnnounce(j *job) {
 func (p *publisher) complete(j job, releaseURL string) {
 	if p.cfg.DraftReleases() {
 		if j.createRelease || j.draft {
-			p.draftTag = j.tag
+			p.handOn(j.tag)
 		}
 		return
 	}
@@ -37,17 +37,20 @@ func (p *publisher) complete(j job, releaseURL string) {
 	}
 }
 
-// noteDraft records an existing draft of the latest tag. Only the run of the
-// tagged commit hands it on; a later one just points it out.
+// handOn makes tag the draft of this run, in place of an older one.
+func (p *publisher) handOn(tag string) {
+	if p.draftTag != "" && p.draftTag != tag {
+		p.warn("release %s is still a draft and %s supersedes it; delete it, as publishing it now would upload the older version after the newer one", p.draftTag, tag)
+	}
+	p.draftTag = tag
+}
+
+// noteDraft hands on an existing draft of the latest tag, also from a later
+// commit, so that the next run finishes a release whose own run failed.
 func (p *publisher) noteDraft(j job) {
-	if !j.draft {
-		return
+	if j.draft {
+		p.draftTag = j.tag
 	}
-	if j.commit != p.head {
-		p.warn("release %s is still a draft; finalize it (deleting it would stop later releases while it has the latest tag)", j.tag)
-		return
-	}
-	p.draftTag = j.tag
 }
 
 // reportDraft names the draft that is waiting for its assets, also as the

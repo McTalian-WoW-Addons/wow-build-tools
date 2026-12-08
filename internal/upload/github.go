@@ -53,6 +53,31 @@ func draftReleases(dir string, logGroup *logger.LogGroup) bool {
 	return cfg.DraftReleases()
 }
 
+// publishedWithAssets reports whether the release of the current tag is already
+// published with release.json and every zip. With draft releases those were
+// attached before publishing, so a build of the published release leaves it
+// alone.
+func publishedWithAssets(repo repo.VcsRepo, client github.Client, zipPaths []string) bool {
+	if !wbtrelease.DraftsOptedIn(repo.GetRepoRoot()) {
+		return false
+	}
+	// This lookup leaves drafts out. A failure is left to GetOrCreateRelease.
+	release, err := client.GetRelease(repo.GetGitHubSlug(), repo.GetCurrentTag())
+	if err != nil || release == nil {
+		return false
+	}
+	attached := map[string]bool{}
+	for _, a := range release.Assets {
+		attached[a.Name] = a.State == "uploaded"
+	}
+	for _, path := range zipPaths {
+		if !attached[filepath.Base(path)] {
+			return false
+		}
+	}
+	return attached["release.json"]
+}
+
 // GetOrCreateRelease updates the release of the current tag, or publishes one
 // when there is none. With drafts, a draft release is found as well and stays a
 // draft.
@@ -87,6 +112,10 @@ func GetOrCreateRelease(repo repo.VcsRepo, client github.Client, drafts, prerele
 			Body:       string(changelogContents),
 			Draft:      drafts && release.Draft,
 		}
+		// A draft already has the release notes, which publishing shows.
+		if payload.Draft && release.Body != "" {
+			payload.Body = release.Body
+		}
 		err = release.UpdateRelease(payload)
 		if err != nil {
 			logGroup.Error("Could not update the release: %v", err)
@@ -114,6 +143,11 @@ func UploadToGitHub(args UploadGitHubArgs) error {
 	repo := args.Repo
 
 	if shouldSkip(repo, defaultGitHubClient, logGroup) {
+		return nil
+	}
+
+	if publishedWithAssets(repo, defaultGitHubClient, args.ZipPaths) {
+		logGroup.Info("Release %s is published with its assets; leaving it as it is", repo.GetCurrentTag())
 		return nil
 	}
 

@@ -3,6 +3,9 @@
 # Triggered by release:published. Packages the addon via wow-build-tools,
 # uploads to addon platforms, and announces on Discord.
 #
+# With "github.draft: true" in .wbt-release.yaml, ci.yml attaches the GitHub
+# assets before publishing, and the build here leaves that release alone.
+#
 # Distribution links are built dynamically from the addon's .toc file:
 #   - X-Curse-Project-ID → CurseForge link
 #   - X-WoWI-ID → WoWInterface link

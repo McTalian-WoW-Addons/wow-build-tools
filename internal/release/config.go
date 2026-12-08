@@ -73,6 +73,13 @@ type Config struct {
 // DraftReleases reports whether releases stay drafts until they are finalized.
 func (c Config) DraftReleases() bool { return c.GitHub != nil && c.GitHub.Draft }
 
+// DraftsOptedIn reports whether the release config in dir asks for draft
+// releases. An unreadable config does not.
+func DraftsOptedIn(dir string) bool {
+	cfg, err := LoadConfig(dir)
+	return err == nil && cfg.DraftReleases()
+}
+
 // DefaultConfig is the shared addon rules: the conventionalcommits preset bumps
 // plus the locale and toc release rules, as in the .releaserc.json that v1
 // shared with addons. Each call returns a new value that the caller may modify.

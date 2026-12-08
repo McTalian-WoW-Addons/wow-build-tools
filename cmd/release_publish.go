@@ -33,7 +33,8 @@ Steps, in order:
   3. Create the GitHub release with the notes, published at once. With
      github.draft: true in the release config it stays a draft, step 4 is left
      to "release finalize", and the tag is written to the draft-tag step
-     output in GitHub Actions.
+     output in GitHub Actions. While the latest tag's release is still a draft,
+     a run with nothing new to release writes that tag, so that it is finished.
   4. Comment once on each pull request in the release and each issue they or
      the commits close, and label it "released" (github.successComment and
      github.releasedLabels in the release config). A failure here only warns.

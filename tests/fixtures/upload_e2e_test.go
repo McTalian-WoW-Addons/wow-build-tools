@@ -20,6 +20,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -34,6 +35,7 @@ import (
 
 type request struct {
 	route  string
+	query  url.Values
 	header http.Header
 	body   []byte
 }
@@ -49,6 +51,8 @@ type fakeDistros struct {
 	ca     *x509.Certificate
 	key    *ecdsa.PrivateKey
 	routes map[string]reply
+	// fallback, when set, answers what routes does not.
+	fallback func(request) reply
 
 	mu   sync.Mutex
 	seen []request
@@ -91,6 +95,9 @@ func (f *fakeDistros) record(r request) reply {
 	if answer, ok := f.routes[r.route]; ok {
 		return answer
 	}
+	if f.fallback != nil {
+		return f.fallback(r)
+	}
 	return reply{status: http.StatusForbidden}
 }
 
@@ -107,7 +114,7 @@ func (f *fakeDistros) serve(t *testing.T, conn net.Conn) {
 	if err != nil {
 		return
 	}
-	answer := f.record(request{route: in.Method + " https://" + in.Host + in.URL.Path, header: in.Header, body: body})
+	answer := f.record(request{route: in.Method + " https://" + in.Host + in.URL.Path, query: in.URL.Query(), header: in.Header, body: body})
 	out := http.Response{
 		StatusCode: answer.status, ProtoMajor: 1, ProtoMinor: 1, Close: true,
 		ContentLength: int64(len(answer.body)), Body: io.NopCloser(strings.NewReader(answer.body)),

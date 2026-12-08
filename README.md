@@ -471,7 +471,7 @@ wbt release publish
 
 1. If the config has a `git` section and its assets changed, it commits them with `git.message`.
 2. It pushes that commit and the `v<version>` tag to `origin` in one atomic push.
-3. It creates the GitHub release with the notes, published at once.
+3. It creates the GitHub release with the notes, published at once unless you use [draft releases](#draft-releases).
 
 - `--dry-run` prints the version, commit, push and release without changing anything. It checks push access, and GitHub's releases when a token is set.
 - Run it again after a failure: it finishes a release that is missing its tag or GitHub release, and never makes one twice. Re-running a failed workflow run works although the branch has moved to the release commit.
@@ -484,6 +484,63 @@ wbt release publish
 The reusable `ci.yml` workflow releases this way. Set `release-dry-run: true` on it to rehearse: it prints the release and checks push access without publishing.
 
 After creating the GitHub release, `publish` does what `@semantic-release/github` does on success. It comments once on each merged pull request of the released commits ("This PR is included in version X") and on each issue that those commits or pull requests close with a keyword such as `closes #1` or `fixes #2` ("This issue has been resolved in version X"), and adds the `released` label to them, creating it if needed. Set `github.successComment` to `false` for no comment, or to a template using `${nextRelease.version}`, `${nextRelease.gitTag}`, `${lastRelease.version}`, `${lastRelease.gitTag}`, `${branch}`, `${release.url}` and `${issue.number}`. `github.releasedLabels` lists the labels (default `[released]`, `[]` for none). A hidden marker in each comment keeps a release from being announced twice on the same item. A failure here only warns (`::warning::` in Actions), and running `publish` again does not retry it once the release exists. The token needs `issues: write` and `pull-requests: write`. `--dry-run` lists what it would comment on and label.
+
+### Draft releases
+
+With draft releases, a GitHub release is published only once `release.json` and the zips are attached to it. It is opt-in:
+
+```yaml
+# .wbt-release.yaml
+github:
+  draft: true
+```
+
+| Step | Where                                      | What happens                                                           |
+| ---- | ------------------------------------------ | ---------------------------------------------------------------------- |
+| 1    | `ci.yml`                                   | `release publish` pushes the tag and creates a draft                   |
+| 2    | `ci.yml`                                   | Packages the tag and attaches `release.json` and the zips to the draft |
+| 3    | `ci.yml`                                   | `release finalize` publishes it, then comments and labels              |
+| 4    | Your `release: published` release workflow | Packages again and uploads to CurseForge, WoWInterface and Wago        |
+
+#### Switching over
+
+1. Check that you release with the reusable `ci.yml`. A workflow of your own that runs `release publish` must also attach the assets and run `release finalize --tag <draft-tag>`, or its releases stay drafts.
+2. Check that your release workflow runs on `release: published`, and not on pushed tags. It does not otherwise change.
+3. Check that any pinned `ci.yml`, `package-and-distribute.yml` or `wbt-ref` is v2.4.0 or later. `@v2` and the default `wbt-ref` are.
+4. Add `github.draft: true` to `.wbt-release.yaml`. Without that file, add the one below: a config [replaces the defaults](#release-config) as a whole, and this one keeps the shared addon rules.
+
+```yaml
+source: commits
+rules: { feat: minor, fix: patch, perf: patch, locale: patch, toc: patch }
+sections:
+  - { type: feat, heading: ✨ Features }
+  - { type: fix, heading: 🪲 Bug Fixes }
+  - { type: perf, heading: ⚡ Performance }
+  - { type: locale, heading: 🌏 i18n Translations }
+  - { type: toc, heading: 📋 TOC Version Changes }
+branches: [main]
+github:
+  draft: true
+```
+
+| Difference once on | Detail                                                                                                                        |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| GitHub assets      | The release workflow leaves a published release that has them as it is                                                        |
+| Release notes      | The GitHub release keeps the notes of `release publish`; otherwise the package step replaces them with the packaged changelog |
+| Zips               | CurseForge, WoWInterface and Wago get a second build of the tag, which may differ slightly from the attached one              |
+
+#### When a release stays a draft
+
+A failed package or finalize step leaves the release a draft, and nothing reaches CurseForge, WoWInterface or Wago.
+
+| Situation                            | What to do                                                                                                                       |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| The failure was temporary            | Re-run the failed jobs. Any later push that releases nothing also finishes the draft                                             |
+| The tagged commit cannot be packaged | Push a `fix:`. The new release supersedes the draft, which stays until you delete it. Until then, runs that release nothing fail |
+| A newer release superseded a draft   | Delete the old draft; publishing it would upload the older version after the newer one                                           |
+| You publish a draft by hand          | The release workflow attaches the assets and uploads. Run `release finalize` for comments and labels                             |
+
+Do not delete the draft of the latest tag: `release publish` then fails until that tag has a release again. To turn drafts off, publish any waiting draft first.
 
 ## Release Config
 
@@ -515,16 +572,17 @@ types:
   - toc
 ```
 
-| Key        | Meaning                                                                                    |
-| ---------- | ------------------------------------------------------------------------------------------ |
-| `source`   | Required. Only `commits`.                                                                  |
-| `preset`   | Only `conventionalcommits` (default).                                                      |
-| `rules`    | Required (`{}` for none). Type in `types` to `major`, `minor` or `patch`.                  |
-| `sections` | Release-notes headings by commit type, in order.                                           |
-| `types`    | Commit types `validate-pr` allows (default: the built-in list, including `locale`, `toc`). |
-| `branches` | Release branches, for `publish`. Glob patterns are ignored.                                |
-| `git`      | Release commit `assets` and `message`, for `publish`.                                      |
-| `github`   | Present: `publish` creates a GitHub release. `assets` is not supported yet.                |
+| Key            | Meaning                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------ |
+| `source`       | Required. Only `commits`.                                                                  |
+| `preset`       | Only `conventionalcommits` (default).                                                      |
+| `rules`        | Required (`{}` for none). Type in `types` to `major`, `minor` or `patch`.                  |
+| `sections`     | Release-notes headings by commit type, in order.                                           |
+| `types`        | Commit types `validate-pr` allows (default: the built-in list, including `locale`, `toc`). |
+| `branches`     | Release branches, for `publish`. Glob patterns are ignored.                                |
+| `git`          | Release commit `assets` and `message`, for `publish`.                                      |
+| `github`       | Present: `publish` creates a GitHub release. `assets` is not supported yet.                |
+| `github.draft` | `true` for [draft releases](#draft-releases).                                              |
 
 - The file replaces the defaults as a whole: a key you leave out is empty, except `preset` and `types`.
 - Unknown keys and invalid values are errors.
