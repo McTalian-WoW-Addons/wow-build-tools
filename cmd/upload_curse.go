@@ -35,6 +35,9 @@ var curseCmd = &cobra.Command{
 	Input, label, interface versions, and CurseForge project ID are required.
 	The CF_API_KEY environment variable must also be set.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
+		if uploadManifest != "" {
+			return upload.RunUploadManifest(uploadManifest, upload.CurseDistro)
+		}
 		return upload.RunUploadCurse()
 	},
 }
@@ -51,8 +54,5 @@ func init() {
 	// is called directly, e.g.:
 
 	curseCmd.Flags().StringVarP(&upload.UploadCurseParams.CurseId, "curseId", "p", "", "Set the CurseForge project ID for uploading. (Use 0 to unset the TOC value)")
-	err := curseCmd.MarkFlagRequired("curseId")
-	if err != nil {
-		panic(err)
-	}
+	requireFlagsOrManifest(curseCmd, "curseId")
 }

@@ -35,6 +35,9 @@ var wagoCmd = &cobra.Command{
 	Input, label, and Wago.io project ID are required.
 	The WAGO_API_TOKEN environment variable must also be set.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
+		if uploadManifest != "" {
+			return upload.RunUploadManifest(uploadManifest, upload.WagoDistro)
+		}
 		return upload.RunUploadWago()
 	},
 }
@@ -51,8 +54,5 @@ func init() {
 	// is called directly, e.g.:
 	// wagoCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
 	wagoCmd.Flags().StringVarP(&upload.UploadWagoParams.WagoId, "wagoId", "a", "", "Set the Wago project ID for uploading. (Use 0 to unset the TOC value)")
-	err := wagoCmd.MarkFlagRequired("wagoId")
-	if err != nil {
-		panic(err)
-	}
+	requireFlagsOrManifest(wagoCmd, "wagoId")
 }

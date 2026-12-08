@@ -26,6 +26,19 @@ import (
 	"github.com/spf13/cobra"
 )
 
+var uploadManifest string
+
+// requireFlagsOrManifest makes a platform command take either --manifest or its
+// own flags, of which these are all required.
+func requireFlagsOrManifest(cmd *cobra.Command, required ...string) {
+	required = append([]string{"input", "label", "interface-versions"}, required...)
+	cmd.MarkFlagsOneRequired("manifest", "input")
+	cmd.MarkFlagsRequiredTogether(required...)
+	for _, name := range append(required, "changelog", "release-type") {
+		cmd.MarkFlagsMutuallyExclusive("manifest", name)
+	}
+}
+
 // uploadCmd represents the upload command
 var uploadCmd = &cobra.Command{
 	Use:   "upload",
@@ -52,26 +65,20 @@ func init() {
 	if err != nil {
 		panic(err)
 	}
-	err = uploadCmd.MarkPersistentFlagRequired("input")
-	if err != nil {
-		panic(err)
-	}
 	uploadCmd.PersistentFlags().StringVarP(&upload.UploadParams.Label, "label", "l", "", "Label for the uploaded file")
-	err = uploadCmd.MarkPersistentFlagRequired("label")
-	if err != nil {
-		panic(err)
-	}
 	uploadCmd.PersistentFlags().IntSliceVar(&upload.UploadParams.InterfaceVersions, "interface-versions", []int{}, "Interface versions that your addon supports.")
-	err = uploadCmd.MarkPersistentFlagRequired("interface-versions")
-	if err != nil {
-		panic(err)
-	}
 	uploadCmd.PersistentFlags().StringVarP(&upload.UploadParams.Changelog, "changelog", "c", "", "Path to the changelog file")
 	err = uploadCmd.MarkPersistentFlagFilename("changelog")
 	if err != nil {
 		panic(err)
 	}
 	uploadCmd.PersistentFlags().StringVarP(&upload.UploadParams.ReleaseType, "release-type", "r", "alpha", "Release type for the uploaded file")
+
+	uploadCmd.PersistentFlags().StringVarP(&uploadManifest, "manifest", "m", "", "Upload what an upload manifest of `build --uploadManifest` describes, instead of the other flags")
+	err = uploadCmd.MarkPersistentFlagFilename("manifest")
+	if err != nil {
+		panic(err)
+	}
 
 	// Cobra supports local flags which will only run when this command
 	// is called directly, e.g.:

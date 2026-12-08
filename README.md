@@ -152,6 +152,44 @@ A pull request and the merge queue run the fixtures whose files changed, as
 grouped in `.github/changed-files.yml`; every commit merged to `main` runs all
 of them and dry runs the release step of `ci.yml`.
 
+### Reusable workflows: one job per distribution channel
+
+Set `per-channel-jobs: true` on `package-and-distribute.yml` to upload to CurseForge, WoWInterface and Wago in separate jobs. It is opt-in and needs no other change.
+
+```yaml
+jobs:
+  release:
+    uses: McTalian-WoW-Addons/wow-build-tools/.github/workflows/package-and-distribute.yml@v2
+    secrets: inherit
+    permissions:
+      contents: write
+    with:
+      addon-name: MyAddon
+      avatar-url: https://example.com/avatar.png
+      per-channel-jobs: true
+```
+
+| Job            | Environment    | Runs when                                                      |
+| -------------- | -------------- | -------------------------------------------------------------- |
+| `release`      | none           | Always: packages once and handles the GitHub release as before |
+| `curseforge`   | `curseforge`   | The package has a CurseForge project ID                        |
+| `wowinterface` | `wowinterface` | The package has a WoWInterface project ID                      |
+| `wago`         | `wago`         | The package has a Wago project ID                              |
+| `announce`     | none           | The `release` job succeeded. It does not wait for the channels |
+
+| Difference once on  | Detail                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------- |
+| A channel fails     | The others and the announcement still happen; the run fails                           |
+| `release` job fails | No channel gets the package, also when only the GitHub upload failed                  |
+| Retrying            | "Re-run failed jobs" uploads the same zip to the failed channels only                 |
+| "Re-run all jobs"   | Uploads to every channel and announces again                                          |
+| Environments        | GitHub creates them on first use. Their protection rules must allow your release tags |
+| Pinned `wbt-ref`    | Needs a release that has `upload-action`                                              |
+
+A job can fail after its channel has already accepted the file. Check the channel before re-running it.
+
+Outside these workflows, the same split is `wbt build --uploadManifest .release/upload-manifest.json`, then `wbt upload curse|wowi|wago --manifest .release/upload-manifest.json`.
+
 ### Reusable workflows: running another wow-build-tools ref
 
 `pr-checks.yml`, `ci.yml`, `boot-sim.yml`, `package-and-distribute.yml` and

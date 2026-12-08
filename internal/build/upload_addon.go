@@ -31,6 +31,34 @@ type uploadToDistrosArgs struct {
 	vR               repo.VcsRepo
 	isNoLib          bool
 	noLibFileName    string
+	// Leaves CurseForge, WoWInterface and Wago to a later `upload --manifest`.
+	leaveDistros bool
+}
+
+func writeUploadManifest(args *BuildArgs, u uploadToDistrosArgs) error {
+	if args.UploadManifest == "" {
+		return nil
+	}
+	if args.SkipZip {
+		return fmt.Errorf("--uploadManifest needs the zip that --skipZip leaves out")
+	}
+	err := upload.WriteManifest(args.UploadManifest, upload.ManifestArgs{
+		ZipPath:          u.zipFilePath,
+		Label:            u.fileLabel,
+		ProjectVersion:   u.projectVersion,
+		ReleaseType:      u.releaseType,
+		Changelog:        u.cl,
+		PkgMeta:          u.pkgMeta,
+		TocFiles:         u.tocFiles,
+		CurseId:          u.curseId,
+		WowiId:           u.wowiId,
+		WagoId:           u.wagoId,
+		OnlyLocalization: u.onlyLocalization,
+	})
+	if err != nil {
+		return fmt.Errorf("could not write the upload manifest: %w", err)
+	}
+	return nil
 }
 
 func uploadToDistros(args uploadToDistrosArgs) (err error) {
@@ -69,6 +97,7 @@ func uploadToDistros(args uploadToDistrosArgs) (err error) {
 			Changelog:        cl,
 			ReleaseType:      releaseType,
 			OnlyLocalization: args.onlyLocalization,
+			SkipUpload:       args.leaveDistros,
 		}
 		uploadErrChan <- upload.UploadToCurse(curseArgs)
 	}()
@@ -83,6 +112,7 @@ func uploadToDistros(args uploadToDistrosArgs) (err error) {
 			FileLabel:      fileLabel,
 			Changelog:      cl,
 			ReleaseType:    releaseType,
+			SkipUpload:     args.leaveDistros,
 		}
 		uploadErrChan <- upload.UploadToWowi(wowiArgs)
 	}()
@@ -96,6 +126,7 @@ func uploadToDistros(args uploadToDistrosArgs) (err error) {
 			WagoId:      args.wagoId,
 			Changelog:   cl,
 			ReleaseType: releaseType,
+			SkipUpload:  args.leaveDistros,
 		}
 		uploadErrChan <- upload.UploadToWago(wagoArgs)
 	}()

@@ -42,6 +42,9 @@ type BuildArgs struct {
 	ForceExternals    bool
 	ExternalsCacheTTL time.Duration
 	OnlyLocalization  bool
+	// UploadManifest is where to write what `upload --manifest` needs. When set,
+	// CurseForge, WoWInterface and Wago are left to it.
+	UploadManifest string
 
 	CreateNoLib     bool
 	KeepPackageDir  bool
@@ -249,6 +252,11 @@ func Build(args *BuildArgs) (err error) {
 		vR:               vR,
 		isNoLib:          isNoLib,
 		noLibFileName:    noLibFileName,
+		leaveDistros:     args.UploadManifest != "",
+	}
+
+	if err = writeUploadManifest(args, uploadToDistrosArgs); err != nil {
+		return
 	}
 
 	if !args.SkipUpload && !args.WatchMode {
