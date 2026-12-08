@@ -84,8 +84,9 @@ jobs:
       - name: Check the zip name and contents
         run: python3 -I tests/fixtures/assert-package.py "$RUNNER_TEMP/fixture-package"
 
-      # No upload token is set, so each of these reads the package and the
-      # manifest and uploads nothing. The first builds the binary for all three.
+      # The fixture addon has no project IDs, so each of these ends at "nothing to
+      # upload": they cover the action's build, download and manifest read, not
+      # the token or the zip. The first builds the binary for all three.
       - name: Run the CurseForge upload without a token
         uses: ./upload-action
         with:
