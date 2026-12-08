@@ -130,6 +130,17 @@ func TestPublishPastAnOldDraft(t *testing.T) {
 	assert.True(t, r.gh.releases[1].Draft)
 }
 
+// A run that failed after drafting is made up for by the next push, even one
+// that releases nothing.
+func TestPublishDraftHandedOnByALaterRun(t *testing.T) {
+	r := newDraftRepo(t)
+	r.commit("chore: later")
+	r.run("push", "-q", "origin", "main")
+
+	assert.Equal(t, "draft-tag=v1.1.0\n", r.publishOutput(withDrafts()))
+	assert.Equal(t, 1, r.gh.posts)
+}
+
 func TestPublishDraftNotWithoutOptIn(t *testing.T) {
 	r := newPublishRepo(t)
 	r.write("dist/bin", "two")

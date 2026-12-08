@@ -80,6 +80,7 @@ type mockRepo struct {
 	isGitHubHosted bool
 	currentTag     string
 	gitHubSlug     string
+	root           string
 }
 
 func (m *mockRepo) IsGitHubHosted() bool                                { return m.isGitHubHosted }
@@ -93,7 +94,7 @@ func (m *mockRepo) GetInjectionValues(stm *tokens.SimpleTokenMap) error { return
 func (m *mockRepo) GetFileInjectionValues(filePath string) (*tokens.SimpleTokenMap, error) {
 	return nil, nil
 }
-func (m *mockRepo) GetRepoRoot() string                                       { return "" }
+func (m *mockRepo) GetRepoRoot() string                                       { return m.root }
 func (m *mockRepo) GetPreviousVersion() string                                { return "" }
 func (m *mockRepo) GetProjectVersion() string                                 { return "" }
 func (m *mockRepo) GetCurrentVersion() string                                 { return "" }
@@ -547,6 +548,68 @@ func TestGetOrCreateRelease_KeepsADraft(t *testing.T) {
 	assert.Equal(t, 7, found.Id)
 	assert.True(t, got.Draft)
 	assert.Equal(t, "notes", got.Body)
+}
+
+func TestGetOrCreateRelease_KeepsTheDraftNotes(t *testing.T) {
+	var got github.GitHubReleasePayload
+	original := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = original })
+	http.DefaultTransport = roundTrip(func(r *http.Request) (*http.Response, error) {
+		w := httptest.NewRecorder()
+		switch {
+		case r.Method == http.MethodPatch:
+			assert.NoError(t, json.NewDecoder(r.Body).Decode(&got))
+		case r.URL.Path == "/repos/o/r/releases":
+			_, _ = w.WriteString(`[{"id":7,"tag_name":"v1.0.0","draft":true,"body":"release notes"}]`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+		return w.Result(), nil
+	})
+	t.Setenv("GITHUB_OAUTH", "test-token")
+
+	_, err := GetOrCreateRelease(&mockRepo{currentTag: "v1.0.0", gitHubSlug: "o/r"},
+		github.NewDefaultClient(), true, false, "changelog", logger.NewLogGroup("test"))
+
+	require.NoError(t, err)
+	assert.Equal(t, "release notes", got.Body)
+}
+
+func TestPublishedWithAssets(t *testing.T) {
+	const optedIn = "source: commits\nrules: {}\ngithub: {draft: true}\n"
+	complete := []github.GitHubReleaseAsset{
+		{Name: "release.json", State: "uploaded"},
+		{Name: "A.zip", State: "uploaded"},
+	}
+	partial := []github.GitHubReleaseAsset{complete[0], {Name: "A.zip", State: "starter"}}
+	for name, tc := range map[string]struct {
+		config string
+		assets []github.GitHubReleaseAsset
+		err    error
+		want   bool
+	}{
+		"complete":          {optedIn, complete, nil, true},
+		"unfinished zip":    {optedIn, partial, nil, false},
+		"missing zip":       {optedIn, complete[:1], nil, false},
+		"missing metadata":  {optedIn, complete[1:], nil, false},
+		"draft or missing":  {optedIn, nil, github.ErrReleaseNotFound, false},
+		"not opted in":      {"source: commits\nrules: {}\ngithub: {}\n", complete, nil, false},
+		"unreadable config": {"nonsense: true\n", complete, nil, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			require.NoError(t, os.Mkdir(filepath.Join(dir, ".git"), 0o755))
+			require.NoError(t, os.WriteFile(filepath.Join(dir, ".wbt-release.yaml"), []byte(tc.config), 0o644))
+			client := &MockGitHubClient{}
+			client.On("GetRelease", "o/r", "v1.0.0").
+				Return(&github.GitHubRelease{Assets: tc.assets}, tc.err).Maybe()
+
+			got := publishedWithAssets(&mockRepo{currentTag: "v1.0.0", gitHubSlug: "o/r", root: dir},
+				client, []string{"/tmp/A.zip"})
+
+			assert.Equal(t, tc.want, got)
+		})
+	}
 }
 
 func TestDraftReleases(t *testing.T) {

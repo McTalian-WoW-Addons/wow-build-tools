@@ -5,6 +5,11 @@
 # "wow-build-tools release publish", which follows the repository's
 # .wbt-release.yaml, or the shared rules without one.
 #
+# With "github.draft: true" in .wbt-release.yaml, the release job also packages
+# the drafted tag, attaches release.json and the zips to the draft, and publishes
+# it with the App token, which fires "release: published" for the caller's
+# package-and-distribute.yml workflow. See "Draft releases" in the README.
+#
 # Inputs:
 #   addon-name:          Addon directory name (e.g., Endeavoring, RPGLootFeed)
 #   addon-names:         Extra addon folders (space/newline separated). With this
@@ -16,7 +21,8 @@
 #   project-root:        Directory holding the addon folder(s), rockspec and
 #                        Makefile, relative to the repository root (default the
 #                        root). rockspec-name, locale-dir and boot-sim-mocks are
-#                        relative to it. The release job is not affected
+#                        relative to it. The release covers the whole repository;
+#                        only the package of a draft release is built from here
 #   rockspec-name:       Rockspec filename (e.g., endeavoring-1-1.rockspec)
 #   lua-version:         Lua version for tests (default 5.4.4)
 #   i18n-enabled:        Whether to run i18n translation checks
@@ -40,9 +46,8 @@
 #   externals-cache-ttl: How long a cached svn/git external checkout is considered
 #                        fresh (Go duration, e.g. 168h), passed to boot-sim.
 #                        Defaults to 168h rather than wow-build-tools' own 24h
-#                        default, since this workflow (push-to-main validation)
-#                        never uploads a package itself — the actual
-#                        release/publish pipeline is package-and-distribute.yml.
+#                        default, since it only validates the package. The
+#                        package of a draft release keeps the 24h default.
 #
 # Optional secrets (via `secrets: inherit`):
 #   - DISCORD_I18N_WEBHOOKS: JSON object mapping locale -> Discord webhook URL
@@ -132,7 +137,7 @@ on:
         type: boolean
         default: false
       externals-cache-ttl:
-        description: How long a cached svn/git external checkout is considered fresh before an update is attempted (Go duration, e.g. 24h, 168h), passed through to boot-sim. Defaults to 168h since this workflow never uploads a package.
+        description: How long a cached svn/git external checkout is considered fresh before an update is attempted (Go duration, e.g. 24h, 168h), passed through to boot-sim. Defaults to 168h since boot-sim never uploads a package.
         required: false
         type: string
         default: 168h
@@ -314,6 +319,7 @@ jobs:
 
       # tests/test-consumer-release.sh runs this step.
       - name: Run wbt release publish
+        id: publish
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           DRY_RUN: ${{ inputs.release-dry-run }}
@@ -328,3 +334,40 @@ jobs:
             args+=(--dry-run)
           fi
           "$wbt" release publish "${args[@]}"
+
+      # The steps below run only when publish left a draft, which it does with
+      # github.draft in .wbt-release.yaml. Build takes the version from a tag on
+      # HEAD, so any other tag there is removed from this clone.
+      - name: Check out the drafted tag
+        if: steps.publish.outputs.draft-tag != ''
+        env:
+          TAG: ${{ steps.publish.outputs.draft-tag }}
+        run: |
+          git fetch --force --tags origin
+          git checkout --force --detach "refs/tags/$TAG"
+          git tag --points-at HEAD | while read -r other; do
+            if [[ "$other" != "$TAG" ]]; then
+              git tag -d "$other"
+            fi
+          done
+
+      # No distribution tokens here: CurseForge, WoWInterface and Wago uploads
+      # belong to the workflow that "release: published" starts.
+      - name: Package and attach to the draft
+        if: steps.publish.outputs.draft-tag != ''
+        env:
+          GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+        uses: ./.wbt
+        with:
+          args: -t ./${{ inputs.project-root && format('{0}/', inputs.project-root) || '' }}${{ inputs.addon-name }} -r ./.release
+
+      # With the App token, as publishing with GITHUB_TOKEN would not start the
+      # "release: published" workflow.
+      - name: Publish the draft release
+        if: steps.publish.outputs.draft-tag != ''
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          TAG: ${{ steps.publish.outputs.draft-tag }}
+        run: |
+          git fetch --force --tags origin
+          .wbt/dist/wow-build-tools release finalize --tag "$TAG"
