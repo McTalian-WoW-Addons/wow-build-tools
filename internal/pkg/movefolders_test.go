@@ -187,3 +187,15 @@ func TestApplyMovesProtectsTopDir(t *testing.T) {
 	assert.ErrorContains(t, err, "must differ")
 	assert.FileExists(t, filepath.Join(parent, "project", "Mod", "Mod.toc"))
 }
+
+func TestMoveFolders_NonTextTargetNamesEntry(t *testing.T) {
+	for name, target := range map[string]string{"mapping": "{}", "list": "[]"} {
+		t.Run(name, func(t *testing.T) {
+			var pkgMeta PkgMeta
+
+			err := yaml.Unmarshal([]byte("move-folders:\n  A/x: "+target+"\n"), &pkgMeta)
+
+			require.ErrorContains(t, err, `move-folders entry "A/x": the target must be a folder name`)
+		})
+	}
+}
