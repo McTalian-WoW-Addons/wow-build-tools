@@ -1,6 +1,8 @@
 package pkg
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -94,5 +96,31 @@ func TestPkgMetaParsesIgnoreUnless(t *testing.T) {
 	}
 	if got := p.IgnoreUnless["alpha"]; len(got) != 2 || got[1] != "Libs/LibGameTest-1.0" {
 		t.Errorf("got %v", p.IgnoreUnless)
+	}
+}
+
+func TestParsePkgMeta_ExternalWithoutURL(t *testing.T) {
+	shapes := map[string]string{
+		"no value":           "  Libs/X:\n",
+		"null":               "  Libs/X: null\n",
+		"tilde":              "  Libs/X: ~\n",
+		"empty string":       "  Libs/X: \"\"\n",
+		"empty mapping":      "  Libs/X: {}\n",
+		"mapping, no url":    "  Libs/X:\n    tag: v1.0.0\n",
+		"url with no value":  "  Libs/X:\n    url:\n",
+		"alias of no value":  "  Libs/X: &none\n  Libs/Y: *none\n",
+		"url not indented":   "  Libs/X:\n  url: https://example.com/repo.git\n",
+		"among valid others": "  Libs/A: https://example.com/a.git\n  Libs/X:\n",
+	}
+	for name, externals := range shapes {
+		t.Run(name, func(t *testing.T) {
+			file := filepath.Join(t.TempDir(), ".pkgmeta")
+			require.NoError(t, os.WriteFile(file, []byte("externals:\n"+externals), 0o600))
+
+			pkgMeta, err := parsePkgMeta(file)
+
+			require.ErrorContains(t, err, `external "Libs/X" has no URL`)
+			assert.Nil(t, pkgMeta)
+		})
 	}
 }

@@ -36,7 +36,7 @@ func (m *MoveFolders) UnmarshalYAML(value *yaml.Node) error {
 			return err
 		}
 		if err := value.Content[i+1].Decode(&move.Target); err != nil {
-			return err
+			return fmt.Errorf("move-folders entry %q: the target must be a folder name: %w", move.Source, err)
 		}
 		if seen[move.Source] {
 			return fmt.Errorf("move-folders lists %q twice", move.Source)

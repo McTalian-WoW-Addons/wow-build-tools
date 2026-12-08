@@ -24,13 +24,13 @@ func TestUnmarshalYAML(t *testing.T) {
 		},
 		{
 			name:    "Invalid format",
-			input:   "invalid: data",
+			input:   "[invalid]",
 			wantErr: true,
 		},
 		{
-			name:    "Empty URL",
+			name:    "Empty URL is left to the caller",
 			input:   "url: ",
-			wantErr: true,
+			wantErr: false,
 		},
 		{
 			name:    "Valid tag",
