@@ -35,6 +35,9 @@ var wowiCmd = &cobra.Command{
 	Input, label, and WoWInterface project ID are required.
 	The WOWI_API_TOKEN environment variable must also be set.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
+		if uploadManifest != "" {
+			return upload.RunUploadManifest(uploadManifest, upload.WowiDistro)
+		}
 		return upload.RunUploadWowi()
 	},
 }
@@ -52,13 +55,6 @@ func init() {
 	// is called directly, e.g.:
 	// wowiCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
 	wowiCmd.Flags().StringVarP(&upload.UploadWowiParams.WowiId, "wowiId", "w", "", "Set the WoW Interface project ID for uploading. (Use 0 to unset the TOC value)")
-	err := wowiCmd.MarkFlagRequired("wowiId")
-	if err != nil {
-		panic(err)
-	}
 	wowiCmd.Flags().StringVar(&upload.UploadWowiParams.ProjectVersion, "project-version", "", "Set the project version for uploading")
-	err = wowiCmd.MarkFlagRequired("project-version")
-	if err != nil {
-		panic(err)
-	}
+	requireFlagsOrManifest(wowiCmd, "wowiId", "project-version")
 }

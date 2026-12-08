@@ -59,6 +59,7 @@ jobs:
       avatar-url: unused-while-skip-upload
       skip-upload: true
       artifact-name: fixture-package
+      per-channel-jobs: true
       wbt-ref: ${{ github.sha }}
       build-from-source: true
 
@@ -82,3 +83,24 @@ jobs:
 
       - name: Check the zip name and contents
         run: python3 -I tests/fixtures/assert-package.py "$RUNNER_TEMP/fixture-package"
+
+      # No upload token is set, so each of these reads the package and the
+      # manifest and uploads nothing. The first builds the binary for all three.
+      - name: Run the CurseForge upload without a token
+        uses: ./upload-action
+        with:
+          distro: curse
+          artifact-name: wbt-upload-WBTDistroChecker
+          build-from-source: true
+
+      - name: Run the WoWInterface upload without a token
+        uses: ./upload-action
+        with:
+          distro: wowi
+          artifact-name: wbt-upload-WBTDistroChecker
+
+      - name: Run the Wago upload without a token
+        uses: ./upload-action
+        with:
+          distro: wago
+          artifact-name: wbt-upload-WBTDistroChecker

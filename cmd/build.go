@@ -72,6 +72,7 @@ func init() {
 	buildCmd.Flags().DurationVar(&build.BuildParams.ExternalsCacheTTL, "externalsCacheTTL", 24*time.Hour, "How long a cached svn/git external checkout is considered fresh before an update is attempted (e.g. 24h, 168h). Ignored if --forceExternals is set.")
 	buildCmd.Flags().BoolVarP(&build.BuildParams.SkipZip, "skipZip", "z", false, "Skip zipping the package (and uploading).")
 	buildCmd.Flags().BoolVarP(&build.BuildParams.SkipUpload, "skipUpload", "d", false, "Skip uploading.")
+	buildCmd.Flags().StringVar(&build.BuildParams.UploadManifest, "uploadManifest", "", "Write what `upload --manifest` needs to this file, next to the zip, and leave the CurseForge, WoWInterface and Wago uploads to it.")
 	buildCmd.PersistentFlags().BoolVar(&build.BuildParams.ForceAlpha, "force-alpha", false, "Force alpha build type and bypass git/tag auto-detection.")
 	buildCmd.PersistentFlags().BoolVar(&build.BuildParams.ForceBeta, "force-beta", false, "Force beta build type and bypass git/tag auto-detection.")
 	buildCmd.PersistentFlags().BoolVar(&build.BuildParams.ForceRelease, "force-release", false, "Force release build type (all build-type tokens off) and bypass git/tag auto-detection. Meant for verifying the release package; combine with --skipUpload.")

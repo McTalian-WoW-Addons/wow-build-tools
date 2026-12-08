@@ -55,4 +55,5 @@ fixtureCi:
 fixturePackage:
   - *fixtureShared
   - .github/workflows/package-and-distribute.yml
+  - upload-action/**
   - tests/fixtures/assert-package.py

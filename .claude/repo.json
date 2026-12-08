@@ -7,6 +7,7 @@
     "main.go",
     "action.yml",
     "boot-sim-action/",
+    "upload-action/",
     "scripts/i18n/",
     ".github/workflows/",
     ".github/scripts/"

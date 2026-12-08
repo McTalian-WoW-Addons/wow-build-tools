@@ -6,6 +6,12 @@
 # With "github.draft: true" in .wbt-release.yaml, ci.yml attaches the GitHub
 # assets before publishing, and the build here leaves that release alone.
 #
+# With "per-channel-jobs", the release job packages and attaches the GitHub
+# assets only, and CurseForge, WoWInterface and Wago each get the same zip from
+# a job of their own, in the environment of that name. "Re-run failed jobs" then
+# leaves the channels that succeeded alone, and the announcement does not wait
+# for them. "Re-run all jobs" uploads and announces again.
+#
 # Distribution links are built dynamically from the addon's .toc file:
 #   - X-Curse-Project-ID → CurseForge link
 #   - X-WoWI-ID → WoWInterface link
@@ -25,6 +31,8 @@
 #               GitHub token from the build and the checkout, and skips the
 #               announcement. The caller still has to grant contents: write
 #   artifact-name: When set, upload the built zips as a workflow artifact
+#   per-channel-jobs: One job per distribution channel with a project ID in the
+#               TOC (default false). Needs a wbt-ref that has upload-action
 #   avatar-url:  Discord embed avatar URL
 #   wbt-ref:     wow-build-tools ref whose action packages the addon (default v2)
 #   build-from-source: Build wow-build-tools from wbt-ref instead of using its
@@ -68,6 +76,11 @@ on:
         required: false
         type: string
         default: ""
+      per-channel-jobs:
+        description: Upload to CurseForge, WoWInterface and Wago in a job and environment each, from one package
+        required: false
+        type: boolean
+        default: false
       avatar-url:
         description: Discord embed avatar image URL
         required: true
@@ -90,10 +103,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      curse: ${{ steps.channels.outputs.curse }}
+      wowi: ${{ steps.channels.outputs.wowi }}
+      wago: ${{ steps.channels.outputs.wago }}
     env:
-      CF_API_KEY: ${{ secrets.CF_API_KEY }}
-      WOWI_API_TOKEN: ${{ secrets.WOWI_API_TOKEN }}
-      WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+      CF_API_KEY: ${{ !inputs.per-channel-jobs && secrets.CF_API_KEY || '' }}
+      WOWI_API_TOKEN: ${{ !inputs.per-channel-jobs && secrets.WOWI_API_TOKEN || '' }}
+      WAGO_API_TOKEN: ${{ !inputs.per-channel-jobs && secrets.WAGO_API_TOKEN || '' }}
 
     steps:
       - name: Clone project
@@ -133,7 +150,7 @@ jobs:
           GITHUB_OAUTH: ${{ !inputs.skip-upload && secrets.GITHUB_TOKEN || '' }}
         uses: ./.wbt
         with:
-          args: -t ./${{ inputs.project-root && format('{0}/', inputs.project-root) || '' }}${{ inputs.addon-name }} -r ./.release ${{ inputs.skip-upload && '--skipUpload' || '' }}
+          args: -t ./${{ inputs.project-root && format('{0}/', inputs.project-root) || '' }}${{ inputs.addon-name }} -r ./.release ${{ inputs.skip-upload && '--skipUpload' || '' }} ${{ inputs.per-channel-jobs && '--uploadManifest ./.release/upload-manifest.json' || '' }}
 
       - name: Upload the package as a workflow artifact
         if: inputs.artifact-name != ''
@@ -144,6 +161,106 @@ jobs:
           # .release is a hidden directory.
           include-hidden-files: true
           if-no-files-found: error
+
+      - name: Keep the package for the channel jobs
+        if: inputs.per-channel-jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wbt-upload-${{ inputs.addon-name }}
+          path: |
+            .release/upload-manifest.json
+            .release/*.zip
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+
+      - name: List the channels to upload to
+        id: channels
+        if: inputs.per-channel-jobs
+        run: |
+          jq -r '"curse=\(.curseId != "")", "wowi=\(.wowiId != "")", "wago=\(.wagoId != "")"' \
+            .release/upload-manifest.json >>"$GITHUB_OUTPUT"
+
+  curseforge:
+    name: CurseForge
+    if: ${{ !inputs.skip-upload && needs.release.outputs.curse == 'true' }}
+    needs: release
+    runs-on: ubuntu-latest
+    environment: curseforge
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout wow-build-tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: McTalian-WoW-Addons/wow-build-tools
+          ref: ${{ inputs.wbt-ref }}
+          path: .wbt
+          persist-credentials: false
+
+      - name: Upload to CurseForge
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+        uses: ./.wbt/upload-action
+        with:
+          distro: curse
+          artifact-name: wbt-upload-${{ inputs.addon-name }}
+          build-from-source: ${{ inputs.build-from-source }}
+
+  wowinterface:
+    name: WoWInterface
+    if: ${{ !inputs.skip-upload && needs.release.outputs.wowi == 'true' }}
+    needs: release
+    runs-on: ubuntu-latest
+    environment: wowinterface
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout wow-build-tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: McTalian-WoW-Addons/wow-build-tools
+          ref: ${{ inputs.wbt-ref }}
+          path: .wbt
+          persist-credentials: false
+
+      - name: Upload to WoWInterface
+        env:
+          WOWI_API_TOKEN: ${{ secrets.WOWI_API_TOKEN }}
+        uses: ./.wbt/upload-action
+        with:
+          distro: wowi
+          artifact-name: wbt-upload-${{ inputs.addon-name }}
+          build-from-source: ${{ inputs.build-from-source }}
+
+  wago:
+    name: Wago
+    if: ${{ !inputs.skip-upload && needs.release.outputs.wago == 'true' }}
+    needs: release
+    runs-on: ubuntu-latest
+    environment: wago
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout wow-build-tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: McTalian-WoW-Addons/wow-build-tools
+          ref: ${{ inputs.wbt-ref }}
+          path: .wbt
+          persist-credentials: false
+
+      - name: Upload to Wago
+        env:
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+        uses: ./.wbt/upload-action
+        with:
+          distro: wago
+          artifact-name: wbt-upload-${{ inputs.addon-name }}
+          build-from-source: ${{ inputs.build-from-source }}
 
   announce:
     if: ${{ !inputs.skip-upload }}
