@@ -32,7 +32,6 @@ type distro struct {
 var distros = []distro{
 	{"curse", "curseforge", "CURSE_PROJECT_ID", "1853737", "CF_API_KEY", "Successfully uploaded to CurseForge!"},
 	{"wago", "wago", "WAGO_PROJECT_ID", "aN0ajQ6j", "WAGO_API_TOKEN", "Successfully uploaded to Wago.io!"},
-	{"wowi", "wowinterface", "WOWI_PROJECT_ID", "27365", "WOWI_API_TOKEN", "Successfully uploaded to WoW Interface!"},
 }
 
 // The listings of wow-build-tools itself, which no fixture upload may reach.
@@ -97,13 +96,6 @@ func TestUploadWorkflowRunsOnlyOnMain(t *testing.T) {
 	}
 }
 
-// Its test project is missing (#395), so no push may try it.
-func TestWoWInterfaceUploadIsManualOnly(t *testing.T) {
-	parsed, _ := uploadWorkflow(t)
-
-	assert.Equal(t, "github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'", parsed.Jobs["wowinterface"].If)
-}
-
 func assertNoStoredCredential(t *testing.T, name string, j job) {
 	t.Helper()
 	for _, s := range j.Steps {
@@ -159,7 +151,7 @@ func TestFixtureNamesNoDistroProject(t *testing.T) {
 
 // The script fails an upload whose success line it does not see.
 func TestSuccessLinesMatchTheUploaders(t *testing.T) {
-	sources := map[string]string{"curse": "curse.go", "wago": "wago.go", "wowi": "wowi.go"}
+	sources := map[string]string{"curse": "curse.go", "wago": "wago.go"}
 	for _, d := range distros {
 		assert.Contains(t, readRepoFile(t, "internal/upload/"+sources[d.name]), `"`+d.success+`"`)
 	}
@@ -255,12 +247,9 @@ func TestUploadScriptArguments(t *testing.T) {
 		require.NoError(t, err)
 		args := strings.Join(strings.Fields(string(recorded)), " ")
 		assert.True(t, strings.HasPrefix(args, "--boring upload "+d.name+" "), args)
-		assert.Regexp(t, `--(curseId|wagoId|wowiId) `+d.testID+` `, args)
+		assert.Regexp(t, `--(curseId|wagoId) `+d.testID+` `, args)
 		assert.Contains(t, args, "--interface-versions 11509,20506,50504,120105,120107 ")
-		if d.name == "wowi" {
-			assert.Contains(t, args, "--project-version alpha-0123456-7.2")
-		} else {
-			assert.Contains(t, args, "--release-type alpha")
-		}
+		assert.Contains(t, args, "--label WBTDistroChecker-alpha-0123456-7.2 ")
+		assert.Contains(t, args, "--release-type alpha")
 	}
 }

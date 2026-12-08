@@ -202,13 +202,6 @@ func formFields(t *testing.T, r request) map[string]string {
 func assertAlpha(t *testing.T, name string, upload request) {
 	t.Helper()
 	fields := formFields(t, upload)
-	if name == "wowi" {
-		assert.Equal(t, "27365", fields["id"])
-		assert.Equal(t, "alpha-0123456-7.2", fields["version"])
-		assert.Equal(t, "No", fields["archive"])
-		assert.ElementsMatch(t, []string{"12.1.5", "12.1.7", "1.15.9", "2.5.6", "5.5.4"}, strings.Split(fields["compatible"], ","))
-		return
-	}
 	var metadata map[string]any
 	require.NoError(t, json.Unmarshal([]byte(fields["metadata"]), &metadata))
 	kind := map[string]string{"curse": "releaseType", "wago": "stability"}[name]
