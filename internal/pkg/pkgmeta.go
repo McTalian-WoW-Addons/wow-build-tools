@@ -1,7 +1,9 @@
 package pkg
 
 import (
+	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -218,6 +220,22 @@ func defaultPkgMeta() *PkgMeta {
 	}
 }
 
+// setExternalDestPaths records where each external goes, and rejects the ones
+// without a URL. BigWigs' release.sh skips those, but that would ship a package
+// with a library missing.
+func setExternalDestPaths(externals map[string]*external.ExternalEntry) error {
+	var errs []error
+	for _, path := range slices.Sorted(maps.Keys(externals)) {
+		entry := externals[path]
+		if entry == nil || entry.URL == "" {
+			errs = append(errs, fmt.Errorf("external %q has no URL: write it as `%s: <url>` or add a `url:` key under it", path, path))
+			continue
+		}
+		entry.DestPath = path
+	}
+	return errors.Join(errs...)
+}
+
 // ParsePkgMeta reads and parses the .pkgmeta or pkgmeta.yml file
 func parsePkgMeta(filename string) (*PkgMeta, error) {
 	data, err := os.ReadFile(filename)
@@ -231,9 +249,8 @@ func parsePkgMeta(filename string) (*PkgMeta, error) {
 		return nil, err
 	}
 
-	for path, entry := range pkgMeta.Externals {
-		entry.DestPath = path
-		pkgMeta.Externals[path] = entry
+	if err := setExternalDestPaths(pkgMeta.Externals); err != nil {
+		return nil, err
 	}
 
 	if !slices.Contains(pkgMeta.ToolsUsed, "wow-build-tools") {

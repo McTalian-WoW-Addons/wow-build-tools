@@ -87,8 +87,10 @@ func (e *ExternalEntry) UnmarshalYAML(value *yaml.Node) error {
 		return fmt.Errorf("invalid external entry format")
 	}
 
+	// The caller reports a missing URL, as it knows which external this is.
+	// YAML nulls never reach this method, so it has to check there anyway.
 	if e.URL == "" {
-		return fmt.Errorf("URL is required")
+		return nil
 	}
 
 	e.EType = ToVcsType(e.Type)
