@@ -1,9 +1,9 @@
 # Real uploads of the fixture addon to its test projects on the distros, to catch
 # API drift that the contract tests cannot. WBT releases do not wait for it.
 #
-# CurseForge and Wago get an alpha on every push to main. WoWInterface gets one
-# only on a manual run, which uploads to all three, while its test project is
-# missing (#395).
+# CurseForge and Wago get an alpha on every push to main. WoWInterface is not
+# here: it will not host a test addon (#395), so its upload is covered by the
+# contract tests and by the releases of real addons.
 #
 # Each distro has its own job: one failing fails the run without stopping the
 # others, and "Re-run failed jobs" repeats only that upload. There is no
@@ -25,7 +25,6 @@ permissions: {}
 env:
   CURSE_PROJECT_ID: "1853737"
   WAGO_PROJECT_ID: aN0ajQ6j
-  WOWI_PROJECT_ID: "27365"
 
 jobs:
   package:
@@ -119,27 +118,3 @@ jobs:
         env:
           WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
         run: tests/fixtures/upload.sh wago "$RUNNER_TEMP/fixture/wbt" "$RUNNER_TEMP/fixture/release"
-
-  wowinterface:
-    name: Upload to WoWInterface
-    needs: package
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Download the binary and the package
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: fixture-upload
-          path: ${{ runner.temp }}/fixture
-
-      - name: Upload the fixture
-        env:
-          WOWI_API_TOKEN: ${{ secrets.WOWI_API_TOKEN }}
-        run: tests/fixtures/upload.sh wowi "$RUNNER_TEMP/fixture/wbt" "$RUNNER_TEMP/fixture/release"

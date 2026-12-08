@@ -60,6 +60,7 @@ func TestDraftReleaseSteps(t *testing.T) {
 	for _, d := range distros {
 		assert.NotContains(t, job, d.tokenVar)
 	}
+	assert.NotContains(t, job, "WOWI_API_TOKEN")
 	assert.NotContains(t, job, "inherit")
 }
 
