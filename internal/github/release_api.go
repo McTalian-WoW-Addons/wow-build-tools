@@ -98,3 +98,42 @@ func (a ReleaseAPI) CreateRelease(payload GitHubReleasePayload) (*GitHubRelease,
 	release.Slug = a.Slug
 	return release, nil
 }
+
+// PublishRelease publishes a draft release, leaving its name and notes alone.
+// GitHub picks the latest release by date and version, so that finishing an old
+// draft does not displace a newer release.
+func (a ReleaseAPI) PublishRelease(id int) (*GitHubRelease, error) {
+	release := &GitHubRelease{}
+	body := strings.NewReader(`{"draft":false,"make_latest":"legacy"}`)
+	if _, err := a.do(http.MethodPatch, fmt.Sprintf("releases/%d", id), body, http.StatusOK, release); err != nil {
+		return nil, err
+	}
+	release.Slug = a.Slug
+	return release, nil
+}
+
+// assetLimit bounds how much of an asset is downloaded.
+const assetLimit = 1 << 20
+
+// AssetContents downloads a small release asset, such as release.json, which
+// drafts serve only through the API.
+func (a ReleaseAPI) AssetContents(id int) ([]byte, error) {
+	path := fmt.Sprintf("releases/assets/%d", id)
+	req, err := http.NewRequest(http.MethodGet, a.url(path), nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+	req.Header.Add("Accept", "application/octet-stream")
+	req.Header.Add("Authorization", "token "+a.Token)
+
+	client := &http.Client{Timeout: time.Minute}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("GET %s: %w", path, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("GET %s: GitHub answered %d", path, resp.StatusCode)
+	}
+	return io.ReadAll(io.LimitReader(resp.Body, assetLimit))
+}

@@ -16,6 +16,10 @@ type ReleaseHost interface {
 	// github.ErrReleaseNotFound.
 	FindRelease(tag string) (*github.GitHubRelease, error)
 	CreateRelease(payload github.GitHubReleasePayload) (*github.GitHubRelease, error)
+	// PublishRelease publishes a draft release.
+	PublishRelease(id int) (*github.GitHubRelease, error)
+	// AssetContents downloads a release asset.
+	AssetContents(id int) ([]byte, error)
 
 	// The rest comments on and labels what a release includes.
 	CommitPulls(sha string) ([]github.PullRequest, error)
@@ -44,7 +48,9 @@ type PublishOptions struct {
 	DryRun bool
 	// Actions adds GitHub Actions annotations to Out.
 	Actions bool
-	Out     io.Writer
+	// Output is the GitHub Actions output file, or empty.
+	Output string
+	Out    io.Writer
 }
 
 type publisher struct {
@@ -55,6 +61,8 @@ type publisher struct {
 	branch string
 	head   string
 	remote remoteState
+	// draftTag is the tag of this run's release while it is still a draft.
+	draftTag string
 }
 
 // job is what is left to do to complete one release.
@@ -69,14 +77,17 @@ type job struct {
 	pushTag bool
 	// createRelease is set when GitHub has no release for the tag.
 	createRelease bool
-	notes         string
+	// draft is set when GitHub has a draft release for the tag.
+	draft bool
+	notes string
 }
 
 // Publish releases the commits on the checked-out release branch that follow
 // the latest version tag: it records them in a release commit when the config
 // asks for one, tags it, creates the GitHub release, and comments on and labels
 // the pull requests and issues in it. Work an earlier run
-// left unfinished is completed instead, and nothing is ever made twice. When
+// left unfinished is completed instead, and nothing is ever made twice. With
+// github.draft the release is left a draft, and Finalize does the rest. When
 // the branch has moved past HEAD, a newer run's commits, nothing is released
 // and that is not an error.
 func Publish(cfg Config, opts PublishOptions) error {
@@ -95,17 +106,17 @@ func Publish(cfg Config, opts PublishOptions) error {
 	if j != nil {
 		p.describe(*j)
 	}
-	if opts.DryRun && j != nil && j.createRelease {
-		p.announce(*j, p.releaseURL(j.tag))
-	}
 	// A dry run proves the credentials even when there is nothing to release.
 	if opts.DryRun {
+		p.previewAnnounce(j)
 		return p.checkPush()
 	}
-	if j == nil {
-		return nil
+	if j != nil {
+		if err := p.execute(*j); err != nil {
+			return err
+		}
 	}
-	return p.execute(*j)
+	return p.reportDraft()
 }
 
 func (p *publisher) say(format string, args ...any) {
@@ -301,8 +312,12 @@ func (p *publisher) decideAtTip() (*job, error) {
 func (p *publisher) unfinishedTag(tag string, version Version) (*job, error) {
 	commit := p.remote.tags[tag]
 	j := &job{version: version.String(), tag: tag, commit: commit}
-	if err := p.lookUpRelease(j); err != nil || !j.createRelease {
+	if err := p.lookUpRelease(j); err != nil {
 		return nil, err
+	}
+	if !j.createRelease {
+		p.noteDraft(*j)
+		return nil, nil
 	}
 	if commit != p.head {
 		return nil, fmt.Errorf("tag %s has no GitHub release and %s has moved past it; re-run the release run that tagged it, or create the release on GitHub, then run this again", tag, p.branch)
@@ -363,8 +378,9 @@ func (p *publisher) checkUnused(j *job) error {
 	return nil
 }
 
-// lookUpRelease sets j.createRelease. A draft is an error: it would not have
-// announced the release, and creating another would duplicate it.
+// lookUpRelease sets j.createRelease and j.draft. Without github.draft a draft
+// is an error: it would not have announced the release, and creating another
+// would duplicate it.
 func (p *publisher) lookUpRelease(j *job) error {
 	if p.cfg.GitHub == nil {
 		return nil
@@ -382,7 +398,8 @@ func (p *publisher) lookUpRelease(j *job) error {
 	if err != nil {
 		return fmt.Errorf("looking for the GitHub release %s: %w", j.tag, err)
 	}
-	if found.Draft {
+	j.draft = found.Draft
+	if found.Draft && !p.cfg.DraftReleases() {
 		return fmt.Errorf("GitHub has a draft release for %s; publish or delete it, then run this again", j.tag)
 	}
 	return nil
@@ -425,8 +442,8 @@ func (p *publisher) describeRelease(j job, would, target string) {
 	case !j.createRelease:
 		p.say("GitHub release %s already exists", j.tag)
 	default:
-		p.say("%screate the GitHub release: tag_name %s, name %s, target_commitish %s, draft false, prerelease false; tag on %s",
-			would, j.tag, j.tag, p.branch, target)
+		p.say("%screate the GitHub release: tag_name %s, name %s, target_commitish %s, draft %t, prerelease false; tag on %s",
+			would, j.tag, j.tag, p.branch, p.cfg.DraftReleases(), target)
 		p.say("release notes:")
 		p.say("%s", indent(j.notes))
 	}
@@ -471,10 +488,7 @@ func (p *publisher) execute(j job) error {
 			return fmt.Errorf("tag %s is on origin but its GitHub release is not made; run this again to finish: %w", j.tag, err)
 		}
 	}
-	p.say("release %s is complete", j.tag)
-	if j.createRelease {
-		p.announce(j, url)
-	}
+	p.complete(j, url)
 	return nil
 }
 
@@ -511,16 +525,21 @@ func (p *publisher) releaseURL(tag string) string {
 func (p *publisher) createRelease(j job) (string, error) {
 	created, err := p.opts.Host.CreateRelease(github.GitHubReleasePayload{
 		TagName: j.tag, TargetCommitish: p.branch, Name: j.tag, Body: j.notes,
+		Draft: p.cfg.DraftReleases(),
 	})
 	if err != nil {
 		// The release may exist all the same: the answer was lost, or another
 		// run made it first.
 		found, findErr := p.opts.Host.FindRelease(j.tag)
-		if findErr != nil || found.Draft {
+		if findErr != nil || found.Draft && !p.cfg.DraftReleases() {
 			return "", err
 		}
 		created = found
 	}
-	p.say("published GitHub release %s %s", j.tag, created.HtmlUrl)
+	verb := "published"
+	if created.Draft {
+		verb = "drafted"
+	}
+	p.say("%s GitHub release %s %s", verb, j.tag, created.HtmlUrl)
 	return cmp.Or(created.HtmlUrl, p.releaseURL(j.tag)), nil
 }

@@ -26,6 +26,9 @@ type fakeGitHub struct {
 	// lose creates the release but answers with an error.
 	lose  bool
 	posts int
+	// assets are reported for every release; patches counts publishing.
+	assets  []github.GitHubReleaseAsset
+	patches int
 	// onLookup runs once, when the release of this tag is first asked for.
 	lookupTag string
 	onLookup  func()
@@ -44,19 +47,27 @@ func (f *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch path := strings.TrimPrefix(r.URL.Path, "/repos/o/r/releases"); {
+	case strings.HasPrefix(path, "/assets/"):
+		_, _ = w.Write([]byte(releaseJSON))
 	case r.Method == http.MethodPost && path == "":
 		f.create(w, r)
+	case r.Method == http.MethodPatch:
+		f.publishDraft(w, path)
 	case path == "":
-		_ = json.NewEncoder(w).Encode(f.releases)
+		all := []github.GitHubRelease{}
+		for i := range f.releases {
+			all = append(all, f.release(i))
+		}
+		_ = json.NewEncoder(w).Encode(all)
 	default:
 		tag := strings.TrimPrefix(path, "/tags/")
 		if tag == f.lookupTag && f.onLookup != nil {
 			f.onLookup()
 			f.onLookup = nil
 		}
-		for _, rel := range f.releases {
+		for i, rel := range f.releases {
 			if rel.TagName == tag && !rel.Draft {
-				_ = json.NewEncoder(w).Encode(rel)
+				_ = json.NewEncoder(w).Encode(f.release(i))
 				return
 			}
 		}

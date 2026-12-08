@@ -20,7 +20,9 @@ type GitHubRelease struct {
 	GitHubReleasePayload
 	Id      int    `json:"id"`
 	HtmlUrl string `json:"html_url,omitempty"`
-	Slug    string
+	// Assets are the attached files, as GitHub reports them.
+	Assets []GitHubReleaseAsset `json:"assets,omitempty"`
+	Slug   string
 }
 
 type GitHubReleasePayload struct {

@@ -43,6 +43,9 @@ type GitHubConfig struct {
 	// ReleasedLabels are added to released pull requests and issues; nil means
 	// "released", and an empty list none.
 	ReleasedLabels *[]string `yaml:"releasedLabels,omitempty"`
+	// Draft creates the release as a draft. Finalize publishes it, once its
+	// assets are attached, and does what follows a release.
+	Draft bool `yaml:"draft,omitempty"`
 }
 
 // Config describes how a repository is released.
@@ -66,6 +69,9 @@ type Config struct {
 	// use.
 	Types []string `yaml:"types"`
 }
+
+// DraftReleases reports whether releases stay drafts until they are finalized.
+func (c Config) DraftReleases() bool { return c.GitHub != nil && c.GitHub.Draft }
 
 // DefaultConfig is the shared addon rules: the conventionalcommits preset bumps
 // plus the locale and toc release rules, as in the .releaserc.json that v1

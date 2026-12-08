@@ -17,6 +17,8 @@ type GitHubReleaseAsset struct {
 	Name string `json:"name"`
 	Id   int    `json:"id"`
 	Url  string `json:"url"`
+	// State is "uploaded" once the whole file has arrived.
+	State string `json:"state"`
 }
 
 // func (ghRA *GitHubReleaseAsset) downloadAsset(logGroup *logger.LogGroup) (io.ReadCloser, error) {
