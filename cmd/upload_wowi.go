@@ -33,7 +33,10 @@ var wowiCmd = &cobra.Command{
 	Long: `Upload the input zip file to WoWInterface.
 	
 	Input, label, and WoWInterface project ID are required.
-	The WOWI_API_TOKEN environment variable must also be set.`,
+	The WOWI_API_TOKEN environment variable must also be set.
+
+	WoWInterface has no alpha or beta channel, so nothing is uploaded unless the
+	release type is "release". Without --manifest, pass --release-type release.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if uploadManifest != "" {
 			return upload.RunUploadManifest(uploadManifest, upload.WowiDistro)

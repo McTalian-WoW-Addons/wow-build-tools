@@ -83,6 +83,10 @@ func projectIds(args ManifestArgs) (curseId, wowiId, wagoId string, err error) {
 	if errors.Is(wowiErr, ErrNoWowiId) {
 		wowiErr = nil
 	}
+	if wowiId != "" && !wowiTakes(args.ReleaseType) {
+		logger.Info(wowiSkipReason, args.ReleaseType)
+		wowiId = ""
+	}
 	wagoId, wagoErr := getWagoId(args.TocFiles, args.WagoId)
 	if errors.Is(wagoErr, ErrNoWagoId) {
 		wagoErr = nil

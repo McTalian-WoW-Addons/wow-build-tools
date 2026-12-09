@@ -22,11 +22,17 @@ func TestManifestProjectIds(t *testing.T) {
 		{"from the TOC", ManifestArgs{TocFiles: tocs}, []string{"1", "2", "abc"}},
 		{"unset by flag", ManifestArgs{TocFiles: tocs, CurseId: "0", WowiId: "0", WagoId: "0"}, []string{"", "", ""}},
 		{"none", ManifestArgs{}, []string{"", "", ""}},
+		{"alpha", ManifestArgs{TocFiles: tocs, ReleaseType: "alpha"}, []string{"1", "", "abc"}},
+		{"beta", ManifestArgs{TocFiles: tocs, ReleaseType: "beta"}, []string{"1", "", "abc"}},
 		{"only localization", ManifestArgs{TocFiles: tocs, OnlyLocalization: true}, []string{"", "2", "abc"}},
 		{"non-numeric Curse ID", ManifestArgs{CurseId: "slug"}, []string{"", "", ""}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			if tt.args.ReleaseType == "" {
+				tt.args.ReleaseType = "release"
+			}
+
 			curseId, wowiId, wagoId, err := projectIds(tt.args)
 
 			require.NoError(t, err)

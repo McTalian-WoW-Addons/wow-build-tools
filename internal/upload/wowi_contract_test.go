@@ -1,6 +1,8 @@
 package upload
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -77,6 +79,7 @@ func TestWowiContractArchiveOld(t *testing.T) {
 		ProjectVersion: "v1.2.3",
 		ZipPath:        UploadParams.Input,
 		Changelog:      &changelog.Changelog{PreExistingFilePath: UploadParams.Changelog},
+		ReleaseType:    "release",
 		WowiArchiveOld: true,
 	}))
 
@@ -86,6 +89,36 @@ func TestWowiContractArchiveOld(t *testing.T) {
 		"compatible": "12.1.7",
 		"changelog":  changelogContent,
 	}, parseForm(t, replay.request(t, 1)).fields)
+}
+
+// Anything but a full release would replace the download everyone gets, so not
+// even the version lookup is made.
+func TestWowiContractPreReleasesSendNothing(t *testing.T) {
+	for _, releaseType := range []string{"alpha", "beta", ""} {
+		t.Run(releaseType, func(t *testing.T) {
+			setWowiCommand(t)
+			setUploadInput(t, releaseType, 120107)
+			replay := newReplayServer(t, nil)
+
+			require.NoError(t, RunUploadWowi())
+
+			assert.Empty(t, replay.calls())
+		})
+	}
+}
+
+// A manifest naming a WoWInterface project for a pre-release uploads nothing.
+func TestWowiContractPreReleaseManifestSendsNothing(t *testing.T) {
+	t.Setenv("WOWI_API_TOKEN", "test-wowi-token")
+	setUploadInput(t, "release")
+	path := filepath.Join(t.TempDir(), "upload-manifest.json")
+	require.NoError(t, os.WriteFile(path, []byte(
+		`{"schema": 1, "zip": "a.zip", "wowiId": "54321", "releaseType": "beta", "gameVersions": ["12.1.7"]}`), 0o600))
+	replay := newReplayServer(t, nil)
+
+	require.NoError(t, RunUploadManifest(path, WowiDistro))
+
+	assert.Empty(t, replay.calls())
 }
 
 func TestWowiContractUploadErrors(t *testing.T) {
