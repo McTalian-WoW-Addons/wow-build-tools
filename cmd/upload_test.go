@@ -1,6 +1,9 @@
 package cmd
 
 import (
+	"os"
+	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -8,6 +11,19 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func resetFlags(t *testing.T, cmd *cobra.Command) {
+	t.Helper()
+	cmd.Flags().VisitAll(func(f *pflag.Flag) {
+		// A slice appends its default to itself when set again.
+		if slice, ok := f.Value.(pflag.SliceValue); ok {
+			require.NoError(t, slice.Replace(nil))
+		} else {
+			require.NoError(t, f.Value.Set(f.DefValue))
+		}
+		f.Changed = false
+	})
+}
 
 // An upload takes a manifest or the full set of its flags, not a mix.
 func TestUploadFlags(t *testing.T) {
@@ -28,21 +44,42 @@ func TestUploadFlags(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			require.NoError(t, tt.cmd.ParseFlags(tt.flags))
-			defer tt.cmd.Flags().VisitAll(func(f *pflag.Flag) {
-				// A slice appends its default to itself when set again.
-				if slice, ok := f.Value.(pflag.SliceValue); ok {
-					require.NoError(t, slice.Replace(nil))
-				} else {
-					require.NoError(t, f.Value.Set(f.DefValue))
-				}
-				f.Changed = false
-			})
+			defer resetFlags(t, tt.cmd)
 
 			err := tt.cmd.ValidateFlagGroups()
 			if err == nil {
 				err = tt.cmd.ValidateRequiredFlags()
 			}
 			assert.Equal(t, tt.valid, err == nil, "%v", err)
+		})
+	}
+}
+
+// The default release type would skip WoWInterface and succeed, so the flag form
+// has to name one. None of these cases gets as far as a request.
+func TestUploadWowiNeedsAReleaseType(t *testing.T) {
+	zip := filepath.Join(t.TempDir(), "a.zip")
+	require.NoError(t, os.WriteFile(zip, []byte("zip"), 0o600))
+	flags := []string{"upload", "wowi", "--no-splash", "--wowiId", "1", "--project-version", "v1",
+		"--input", zip, "--label", "a", "--interface-versions", "120107"}
+
+	for _, releaseType := range []string{"", "alpha", "beta"} {
+		t.Run(releaseType, func(t *testing.T) {
+			defer resetFlags(t, wowiCmd)
+			args := flags
+			if releaseType != "" {
+				args = append(slices.Clone(flags), "--release-type", releaseType)
+			}
+			rootCmd.SetArgs(args)
+			defer rootCmd.SetArgs(nil)
+
+			err := rootCmd.Execute()
+
+			if releaseType == "" {
+				assert.ErrorContains(t, err, "--release-type is required")
+			} else {
+				assert.NoError(t, err)
+			}
 		})
 	}
 }
