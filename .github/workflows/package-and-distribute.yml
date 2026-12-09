@@ -18,7 +18,8 @@
 #   - X-Wago-ID → Wago link
 # If a TOC field is missing, the corresponding link is omitted from the
 # Discord announcement. The WoWInterface link is also omitted for alpha and beta
-# tags, and when there is no tag.
+# tags, and when there is no tag. Without a release or tag event, the tags of the
+# checked out commit decide.
 #
 # Inputs:
 #   addon-name: The addon directory/name (e.g., "Endeavoring", "RPGLootFeed")
@@ -273,6 +274,8 @@ jobs:
     steps:
       - name: Clone project
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-tags: true
 
       - name: Parse TOC for distribution IDs
         id: toc
@@ -311,9 +314,11 @@ jobs:
             LINKS="${LINKS}* :fire: [CurseForge](https://www.curseforge.com/wow/addons/${ADDON_SLUG})"$'\n'
           fi
           # Only a full release is uploaded to WoWInterface. As in the build, a tag
-          # naming alpha or beta is a pre-release, and so is no tag.
-          TAG_LOWER="${TAG_NAME,,}"
-          if [[ -n "$WOWI_ID" && -n "$TAG_LOWER" && "$TAG_LOWER" != *alpha* && "$TAG_LOWER" != *beta* ]]; then
+          # naming alpha or beta is a pre-release, and so is no tag. Without a
+          # release or tag event, the tags of the checked out commit decide.
+          TAGS="${TAG_NAME:-$(git tag --points-at HEAD)}"
+          TAGS_LOWER="${TAGS,,}"
+          if [[ -n "$WOWI_ID" && -n "$TAGS_LOWER" && "$TAGS_LOWER" != *alpha* && "$TAGS_LOWER" != *beta* ]]; then
             LINKS="${LINKS}* :wireless: [WoWInterface](https://www.wowinterface.com/downloads/info${WOWI_ID}-${{ inputs.addon-name }}.html)"$'\n'
           fi
           if [[ -n "$WAGO_ID" ]]; then
