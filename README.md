@@ -72,6 +72,12 @@ jobs:
         uses: McTalian-WoW-Addons/wow-build-tools@v2
 ```
 
+### WoWInterface: full releases only
+
+WoWInterface has no alpha or beta channel, so only full releases are uploaded there. Alpha and beta builds, untagged ones included, skip it and log why. The Discord announcement of `package-and-distribute.yml` does not link WoWInterface for them.
+
+`wbt upload wowi` without `--manifest` requires `--release-type`: `release` uploads, `alpha` and `beta` skip, and any other value is an error.
+
 ### Reusable PR checks: locale changes
 
 The reusable `.github/workflows/pr-checks.yml` workflow can enforce the locale
@@ -173,7 +179,7 @@ jobs:
 | -------------- | -------------- | -------------------------------------------------------------- |
 | `release`      | none           | Always: packages once and handles the GitHub release as before |
 | `curseforge`   | `curseforge`   | The package has a CurseForge project ID                        |
-| `wowinterface` | `wowinterface` | The package has a WoWInterface project ID                      |
+| `wowinterface` | `wowinterface` | A full release with a WoWInterface project ID                  |
 | `wago`         | `wago`         | The package has a Wago project ID                              |
 | `announce`     | none           | The `release` job succeeded. It does not wait for the channels |
 

@@ -222,6 +222,14 @@ func (w *wowiUpload) upload() error {
 	})
 }
 
+// WoWInterface has no release channels: whatever is uploaded becomes the download
+// everyone gets, so only a full release goes there.
+func wowiTakes(releaseType string) bool {
+	return releaseType == "release"
+}
+
+const wowiSkipReason = "Skipping WoW Interface upload: it has no alpha or beta channel, so only full releases are uploaded (release type: %q)"
+
 type UploadWowiArgs struct {
 	TocFiles       []*toc.Toc
 	ProjectVersion string
@@ -254,6 +262,11 @@ func UploadToWowi(args UploadWowiArgs) error {
 			return nil
 		}
 		return err
+	}
+
+	if !wowiTakes(args.ReleaseType) {
+		logGroup.Info(wowiSkipReason, args.ReleaseType)
+		return nil
 	}
 
 	wowiUpload := wowiUpload{
@@ -301,6 +314,7 @@ func RunUploadWowi() error {
 		ZipPath:        UploadParams.Input,
 		FileLabel:      UploadParams.Label,
 		Changelog:      changelog,
+		ReleaseType:    UploadParams.ReleaseType,
 		WowiId:         UploadWowiParams.WowiId,
 	}
 

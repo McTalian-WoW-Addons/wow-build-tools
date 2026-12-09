@@ -22,6 +22,10 @@ THE SOFTWARE.
 package cmd
 
 import (
+	"errors"
+	"fmt"
+	"slices"
+
 	"github.com/McTalian/wow-build-tools/internal/upload"
 	"github.com/spf13/cobra"
 )
@@ -33,10 +37,22 @@ var wowiCmd = &cobra.Command{
 	Long: `Upload the input zip file to WoWInterface.
 	
 	Input, label, and WoWInterface project ID are required.
-	The WOWI_API_TOKEN environment variable must also be set.`,
+	The WOWI_API_TOKEN environment variable must also be set.
+
+	WoWInterface has no alpha or beta channel, so nothing is uploaded unless the
+	release type is "release". Without --manifest, --release-type is required: alpha
+	and beta are skipped.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if uploadManifest != "" {
 			return upload.RunUploadManifest(uploadManifest, upload.WowiDistro)
+		}
+		// The default, alpha, would skip the upload and still succeed.
+		if !cmd.Flags().Changed("release-type") {
+			return errors.New("--release-type is required: only a full release is uploaded to WoWInterface, so pass --release-type release (alpha and beta are skipped)")
+		}
+		// So would a typo.
+		if !slices.Contains([]string{"release", "alpha", "beta"}, upload.UploadParams.ReleaseType) {
+			return fmt.Errorf("unknown --release-type %q: use release, alpha or beta", upload.UploadParams.ReleaseType)
 		}
 		return upload.RunUploadWowi()
 	},
