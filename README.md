@@ -76,7 +76,7 @@ jobs:
 
 WoWInterface has no alpha or beta channel, so only full releases are uploaded there. Alpha and beta builds, untagged ones included, skip it and log why. The Discord announcement of `package-and-distribute.yml` does not link WoWInterface for them.
 
-`wbt upload wowi` without `--manifest` requires `--release-type`: `release` uploads, `alpha` and `beta` skip.
+`wbt upload wowi` without `--manifest` requires `--release-type`: `release` uploads, `alpha` and `beta` skip, and any other value is an error.
 
 ### Reusable PR checks: locale changes
 

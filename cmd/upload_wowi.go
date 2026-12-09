@@ -23,6 +23,8 @@ package cmd
 
 import (
 	"errors"
+	"fmt"
+	"slices"
 
 	"github.com/McTalian/wow-build-tools/internal/upload"
 	"github.com/spf13/cobra"
@@ -47,6 +49,10 @@ var wowiCmd = &cobra.Command{
 		// The default, alpha, would skip the upload and still succeed.
 		if !cmd.Flags().Changed("release-type") {
 			return errors.New("--release-type is required: only a full release is uploaded to WoWInterface, so pass --release-type release (alpha and beta are skipped)")
+		}
+		// So would a typo.
+		if !slices.Contains([]string{"release", "alpha", "beta"}, upload.UploadParams.ReleaseType) {
+			return fmt.Errorf("unknown --release-type %q: use release, alpha or beta", upload.UploadParams.ReleaseType)
 		}
 		return upload.RunUploadWowi()
 	},

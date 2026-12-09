@@ -56,14 +56,14 @@ func TestUploadFlags(t *testing.T) {
 }
 
 // The default release type would skip WoWInterface and succeed, so the flag form
-// has to name one. None of these cases gets as far as a request.
+// has to name a known one. None of these cases gets as far as a request.
 func TestUploadWowiNeedsAReleaseType(t *testing.T) {
 	zip := filepath.Join(t.TempDir(), "a.zip")
 	require.NoError(t, os.WriteFile(zip, []byte("zip"), 0o600))
 	flags := []string{"upload", "wowi", "--no-splash", "--wowiId", "1", "--project-version", "v1",
 		"--input", zip, "--label", "a", "--interface-versions", "120107"}
 
-	for _, releaseType := range []string{"", "alpha", "beta"} {
+	for _, releaseType := range []string{"", "alpha", "beta", "relase", "Release"} {
 		t.Run(releaseType, func(t *testing.T) {
 			defer resetFlags(t, wowiCmd)
 			args := flags
@@ -75,10 +75,13 @@ func TestUploadWowiNeedsAReleaseType(t *testing.T) {
 
 			err := rootCmd.Execute()
 
-			if releaseType == "" {
+			switch releaseType {
+			case "":
 				assert.ErrorContains(t, err, "--release-type is required")
-			} else {
+			case "alpha", "beta":
 				assert.NoError(t, err)
+			default:
+				assert.ErrorContains(t, err, "use release, alpha or beta")
 			}
 		})
 	}
