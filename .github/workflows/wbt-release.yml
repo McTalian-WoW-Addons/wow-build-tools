@@ -142,13 +142,19 @@ jobs:
             exit 1
           fi
 
-      # A release that is already published keeps its assets as they are.
+      # A release that is already published keeps its assets as they are. A draft
+      # older than the newest version, as when an old run is re-run, stays a draft.
       - name: Attach binaries to the draft
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           draft="$(gh release view "$TAG" --json isDraft --jq .isDraft)"
           if [[ "$draft" == "true" ]]; then
+            newest="$(git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1)"
+            if [[ "$newest" != "$TAG" ]]; then
+              echo "::error::${newest} is newer than the draft ${TAG}; delete the old draft"
+              exit 1
+            fi
             gh release upload "$TAG" "$RUNNER_TEMP"/zips/*.zip --clobber
           fi
 
