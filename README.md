@@ -548,7 +548,7 @@ github:
 
 #### Switching over
 
-1. Check that you release with the reusable `ci.yml`. A workflow of your own that runs `release publish` must also attach the assets and run `release finalize --tag <draft-tag>`, or its releases stay drafts.
+1. Check that you release with the reusable `ci.yml`. A workflow of your own that runs `release publish` must also attach the assets and run `release finalize --tag <draft-tag>`, or its releases stay drafts. For a release that is not an addon, name its assets with `--require-asset <name>`, once per asset.
 2. Check that your release workflow runs on `release: published`, and not on pushed tags. It does not otherwise change.
 3. Check that any pinned `ci.yml`, `package-and-distribute.yml` or `wbt-ref` is v2.4.0 or later. `@v2` and the default `wbt-ref` are.
 4. Add `github.draft: true` to `.wbt-release.yaml`. Without that file, add the one below: a config [replaces the defaults](#release-config) as a whole, and this one keeps the shared addon rules.

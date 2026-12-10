@@ -1,6 +1,7 @@
 package upload
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -94,7 +95,12 @@ func (m *mockRepo) GetInjectionValues(stm *tokens.SimpleTokenMap) error { return
 func (m *mockRepo) GetFileInjectionValues(filePath string) (*tokens.SimpleTokenMap, error) {
 	return nil, nil
 }
-func (m *mockRepo) GetRepoRoot() string                                       { return m.root }
+
+// GetRepoRoot defaults to a directory without a release config, so that tests
+// do not read this repository's own.
+func (m *mockRepo) GetRepoRoot() string {
+	return cmp.Or(m.root, filepath.Join(os.TempDir(), "wbt-no-such-repo"))
+}
 func (m *mockRepo) GetPreviousVersion() string                                { return "" }
 func (m *mockRepo) GetProjectVersion() string                                 { return "" }
 func (m *mockRepo) GetCurrentVersion() string                                 { return "" }

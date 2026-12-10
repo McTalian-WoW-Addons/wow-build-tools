@@ -17,7 +17,9 @@ git:
   assets:
     - dist/wow-build-tools
   message: "chore(release): ${nextRelease.version} [skip ci]"
-github: {}
+github:
+  # wbt-release.yml attaches the binaries, then publishes.
+  draft: true
 types:
   - build
   - chore

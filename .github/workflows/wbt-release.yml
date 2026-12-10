@@ -1,3 +1,10 @@
+# Releases wow-build-tools itself: "release publish" tags and drafts, the
+# binaries are attached to the draft, and "release finalize" publishes it. That
+# fires wbt-release-published.yml, which moves the major tag.
+#
+# A failure after the tag leaves a draft and the major tag where it was. "Re-run
+# failed jobs" finishes it, as does a later push that releases nothing.
+
 name: Release
 on:
   workflow_call:
@@ -21,6 +28,8 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-latest
+    outputs:
+      draft-tag: ${{ steps.publish.outputs.draft-tag }}
     steps:
       - name: Create GitHub App token
         id: app-token
@@ -59,6 +68,7 @@ jobs:
       # The binary built above is both what releases and, per .wbt-release.yaml,
       # the asset of the release commit.
       - name: Run wbt release publish
+        id: publish
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           DRY_RUN: ${{ inputs.release-dry-run }}
@@ -68,3 +78,88 @@ jobs:
             args+=(--dry-run)
           fi
           ./dist/wow-build-tools release publish "${args[@]}"
+
+  publish-release:
+    name: Attach Binaries and Publish
+    needs: release
+    if: needs.release.outputs.draft-tag != ''
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.release.outputs.draft-tag }}
+      PLATFORMS: linux_amd64 linux_arm64 darwin_amd64 darwin_arm64 windows_amd64 windows_arm64
+    steps:
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.TOC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.TOC_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          fetch-depth: 0
+
+      - name: Check out the drafted tag
+        run: |
+          git fetch --force --tags origin
+          git checkout --force --detach "refs/tags/$TAG"
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      # The version goes into the source for these builds only.
+      - name: Build binaries
+        run: |
+          source=internal/update/updatebin.go
+          sed -i "s/const version = \"LOCAL\"/const version = \"${TAG}\"/" "$source"
+          grep -qF "const version = \"${TAG}\"" "$source"
+          mkdir -p "$RUNNER_TEMP/binaries" "$RUNNER_TEMP/zips"
+          for platform in $PLATFORMS; do
+            ext=""
+            if [[ "$platform" == windows_* ]]; then ext=".exe"; fi
+            name="wow-build-tools_${platform}"
+            GOOS="${platform%_*}" GOARCH="${platform#*_}" go build -o "$RUNNER_TEMP/binaries/${name}${ext}" .
+            zip -j "$RUNNER_TEMP/zips/${name}.zip" "$RUNNER_TEMP/binaries/${name}${ext}"
+          done
+          git checkout -- "$source"
+
+      # A tagged binary checks for updates first, which may print more lines.
+      - name: Check the built binary's version
+        run: |
+          output="$("$RUNNER_TEMP/binaries/wow-build-tools_linux_amd64" --version </dev/null)"
+          if ! grep -qxF "wow-build-tools version ${TAG}" <<<"$output"; then
+            echo "::error::the built binary does not report version ${TAG}: ${output}"
+            exit 1
+          fi
+
+      # A release that is already published keeps its assets as they are.
+      - name: Attach binaries to the draft
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          draft="$(gh release view "$TAG" --json isDraft --jq .isDraft)"
+          if [[ "$draft" == "true" ]]; then
+            gh release upload "$TAG" "$RUNNER_TEMP"/zips/*.zip --clobber
+          fi
+
+      # With the App token, as publishing with GITHUB_TOKEN would not start the
+      # "release: published" workflow.
+      - name: Publish the draft release
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          args=()
+          for platform in $PLATFORMS; do
+            args+=(--require-asset "wow-build-tools_${platform}.zip")
+          done
+          go run . release finalize --tag "$TAG" "${args[@]}"

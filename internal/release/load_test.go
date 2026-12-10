@@ -146,10 +146,12 @@ func TestReleasercAllowsTypesWithRules(t *testing.T) {
 	assert.NoError(t, err)
 }
 
-// This repository's .wbt-release.yaml is what migrating its v1 .releaserc gave.
+// This repository's .wbt-release.yaml is what migrating its v1 .releaserc gave,
+// plus draft releases.
 func TestOwnReleaseConfigMatchesReleaserc(t *testing.T) {
 	want, _, err := ReadReleaserc(filepath.Join("testdata", "own.releaserc"))
 	require.NoError(t, err)
+	want.GitHub.Draft = true
 	got, err := LoadConfig(".")
 	require.NoError(t, err)
 	assert.Equal(t, want, got)
