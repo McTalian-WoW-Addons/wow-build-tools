@@ -1,0 +1,248 @@
+package locale
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+type testRepo struct {
+	t    *testing.T
+	root string
+}
+
+func newTestRepo(t *testing.T) testRepo {
+	t.Helper()
+	r := testRepo{t, t.TempDir()}
+	r.git("init", "-q")
+	return r
+}
+
+func (r testRepo) git(args ...string) {
+	r.t.Helper()
+	c := exec.Command("git", append([]string{"-C", r.root}, args...)...)
+	c.Env = append(os.Environ(), "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t",
+		"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
+	if out, err := c.CombinedOutput(); err != nil {
+		r.t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+}
+
+func (r testRepo) write(path, content string) {
+	r.t.Helper()
+	full := filepath.Join(r.root, path)
+	if err := os.MkdirAll(filepath.Dir(full), 0o750); err != nil {
+		r.t.Fatal(err)
+	}
+	if err := os.WriteFile(full, []byte(content), 0o600); err != nil {
+		r.t.Fatal(err)
+	}
+}
+
+func (r testRepo) read(path string) string {
+	r.t.Helper()
+	raw, err := os.ReadFile(filepath.Join(r.root, path))
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return string(raw)
+}
+
+func (r testRepo) commit(tags ...string) {
+	r.t.Helper()
+	r.git("add", "-A")
+	r.git("commit", "-q", "--allow-empty", "-m", "c")
+	for _, tag := range tags {
+		r.git("tag", tag)
+	}
+}
+
+func (r testRepo) writeBack(dir string) {
+	r.t.Helper()
+	plan, err := PlanWriteBack(filepath.Join(r.root, dir))
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	if err := Apply(plan); err != nil {
+		r.t.Fatal(err)
+	}
+}
+
+func (r testRepo) want(path, content string) {
+	r.t.Helper()
+	if got := r.read(path); got != content {
+		r.t.Errorf("%s:\n%s\nwant:\n%s", path, got, content)
+	}
+}
+
+// file builds a locale file from regions, each "name", "line", "line"...
+func file(regions ...[]string) string {
+	var b strings.Builder
+	b.WriteString("local L = {}\n")
+	for _, r := range regions {
+		b.WriteString("\n--#region " + r[0] + "\n")
+		for _, l := range r[1:] {
+			b.WriteString(l + "\n")
+		}
+		b.WriteString("--#endregion\n")
+	}
+	return b.String()
+}
+
+func reg(name string, lines ...string) []string { return append([]string{name}, lines...) }
+
+const (
+	a     = `L["A"] = "a"`
+	b     = `L["B"] = "b"`
+	c     = `L["C"] = "c"`
+	old   = `L["Old"] = "old"`
+	stubA = `-- L["A"] = "a"`
+	stubB = `-- L["B"] = "b"`
+	deA   = `L["A"] = "ah"`
+)
+
+func TestWriteBackMovesOnlyReleasedKeys(t *testing.T) {
+	r := newTestRepo(t)
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a), reg("1.0.0", old)))
+	r.write("locale/deDE.lua", file(reg(TokenRegion, stubA), reg("1.0.0")))
+	r.commit("v1.1.0")
+	// B merged after the tag.
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a, b), reg("1.0.0", old)))
+	r.write("locale/deDE.lua", file(reg(TokenRegion, deA, stubB), reg("1.0.0")))
+	r.commit()
+
+	r.writeBack("locale")
+	want := file(reg(TokenRegion, b), reg("v1.1.0", a), reg("1.0.0", old))
+	r.want("locale/enUS.lua", want)
+	r.want("locale/deDE.lua", file(reg(TokenRegion, stubB), reg("v1.1.0", deA), reg("1.0.0")))
+
+	// Running again, as a retry does, changes nothing.
+	plan, err := PlanWriteBack(filepath.Join(r.root, "locale"))
+	if err != nil || len(plan) != 0 {
+		t.Errorf("second run: plan %v, err %v", plan, err)
+	}
+}
+
+func TestWriteBackAfterFailedWriteBackUsesFirstRelease(t *testing.T) {
+	r := newTestRepo(t)
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a)))
+	r.commit("v1.1.0")
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a, b)))
+	r.commit("v1.2.0")
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a, b, c)))
+	// A pre-release does not release C.
+	r.commit("v1.3.0-beta1")
+
+	r.writeBack("locale")
+	r.want("locale/enUS.lua", file(reg(TokenRegion, c), reg("v1.2.0", b), reg("v1.1.0", a)))
+}
+
+func TestWriteBackIgnoresTagsNotMerged(t *testing.T) {
+	r := newTestRepo(t)
+	r.commit()
+	r.git("checkout", "-q", "-b", "side")
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a)))
+	r.write("side.txt", "side")
+	r.commit("v9.0.0")
+	r.git("checkout", "-q", "-")
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a)))
+	r.commit()
+
+	r.writeBack("locale")
+	r.want("locale/enUS.lua", file(reg(TokenRegion, a)))
+}
+
+func TestWriteBackReAddedKeyIsNew(t *testing.T) {
+	r := newTestRepo(t)
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a)))
+	r.commit("v1.0.0")
+	r.write("locale/enUS.lua", file(reg(TokenRegion)))
+	r.commit("v1.1.0")
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a)))
+	r.commit()
+
+	r.writeBack("locale")
+	r.want("locale/enUS.lua", file(reg(TokenRegion, a)))
+}
+
+// A merge can leave a written-back key under the token as well.
+func TestWriteBackMergesIntoExistingRegion(t *testing.T) {
+	r := newTestRepo(t)
+	r.write("locale/enUS.lua", file(reg(TokenRegion), reg("1.1.0", a, b)))
+	r.write("locale/deDE.lua", file(reg(TokenRegion), reg("1.1.0", stubA)))
+	r.commit("v1.1.0")
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a, c), reg("1.1.0", a, b)))
+	r.write("locale/deDE.lua", file(reg(TokenRegion, deA, stubB), reg("1.1.0", stubA)))
+	r.commit()
+
+	r.writeBack("locale")
+	r.want("locale/enUS.lua", file(reg(TokenRegion, c), reg("1.1.0", a, b)))
+	r.want("locale/deDE.lua", file(reg(TokenRegion), reg("1.1.0", deA, stubB)))
+}
+
+func TestWriteBackRefusesConflictingText(t *testing.T) {
+	r := newTestRepo(t)
+	r.write("locale/enUS.lua", file(reg("v1.1.0", a)))
+	r.commit("v1.1.0")
+	content := file(reg(TokenRegion, deA), reg("v1.1.0", a))
+	r.write("locale/enUS.lua", content)
+
+	_, err := PlanWriteBack(filepath.Join(r.root, "locale"))
+	if err == nil || !strings.Contains(err.Error(), "different text") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestWriteBackFollowsRenamesPerAddon(t *testing.T) {
+	r := newTestRepo(t)
+	r.write("Old/locale/enUS.lua", file(reg(TokenRegion, a)))
+	r.write("Other/locale/enUS.lua", file(reg(TokenRegion, b)))
+	r.commit("v1.0.0")
+	r.git("mv", "Old", "New")
+	// Added to New after the tag; Other having it does not release it here.
+	r.write("New/locale/enUS.lua", file(reg(TokenRegion, a, b)))
+	r.commit()
+
+	r.writeBack("New/locale")
+	r.want("New/locale/enUS.lua", file(reg(TokenRegion, b), reg("v1.0.0", a)))
+}
+
+func TestWriteBackKeepsCRLFAndComments(t *testing.T) {
+	crlf := func(s string) string { return strings.ReplaceAll(s, "\n", "\r\n") }
+	r := newTestRepo(t)
+	r.write("locale/enUS.lua", crlf(file(reg(TokenRegion, "-- note on A", a))))
+	r.commit("v1.0.0")
+
+	r.writeBack("locale")
+	r.want("locale/enUS.lua", crlf(file(reg(TokenRegion), reg("v1.0.0", "-- note on A", a))))
+}
+
+func TestWriteBackRefusesUnparsableRegion(t *testing.T) {
+	for name, content := range map[string]string{
+		"multi-line value": file(reg(TokenRegion, `L["A"] = [[`, `a]]`)),
+		"unterminated":     "--#region " + TokenRegion + "\n" + a + "\n",
+	} {
+		r := newTestRepo(t)
+		r.write("locale/enUS.lua", content)
+		r.commit("v1.0.0")
+		if _, err := PlanWriteBack(filepath.Join(r.root, "locale")); err == nil {
+			t.Errorf("%s: no error", name)
+		}
+	}
+}
+
+func TestWriteBackRefusesShallowClone(t *testing.T) {
+	r := newTestRepo(t)
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a)))
+	r.commit()
+	r.commit()
+	clone := filepath.Join(t.TempDir(), "clone")
+	r.git("clone", "-q", "--depth", "1", "file://"+r.root, clone)
+
+	_, err := PlanWriteBack(filepath.Join(clone, "locale"))
+	if err == nil || !strings.Contains(err.Error(), "shallow") {
+		t.Fatalf("err = %v", err)
+	}
+}

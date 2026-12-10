@@ -150,7 +150,7 @@ func (s remoteState) versionTagAt(commit string) (string, Version) {
 	var best Version
 	for name, hash := range s.tags {
 		v, err := ParseVersion(name)
-		if err == nil && hash == commit && commit != "" && (tag == "" || best.less(v)) {
+		if err == nil && hash == commit && commit != "" && (tag == "" || best.Less(v)) {
 			tag, best = name, v
 		}
 	}
@@ -187,7 +187,7 @@ func (g gitRepo) tagBelow(commit string, v Version) (string, error) {
 	var best Version
 	for _, line := range strings.Split(out, "\n") {
 		got, err := ParseVersion(line)
-		if err == nil && got.less(v) && (tag == "" || best.less(got)) {
+		if err == nil && got.Less(v) && (tag == "" || best.Less(got)) {
 			tag, best = strings.TrimSpace(line), got
 		}
 	}

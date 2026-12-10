@@ -38,7 +38,7 @@ func higherTag(lsRemote string, floor Version) (string, bool) {
 	name := ""
 	for _, line := range strings.Split(lsRemote, "\n") {
 		_, tag, found := strings.Cut(line, "refs/tags/")
-		if v, err := ParseVersion(tag); found && err == nil && floor.less(v) {
+		if v, err := ParseVersion(tag); found && err == nil && floor.Less(v) {
 			floor, name = v, strings.TrimSpace(tag)
 		}
 	}
