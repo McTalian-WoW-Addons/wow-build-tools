@@ -50,7 +50,10 @@ type PublishOptions struct {
 	Actions bool
 	// Output is the GitHub Actions output file, or empty.
 	Output string
-	Out    io.Writer
+	// RequiredAssets names the assets Finalize wants attached, in place of an
+	// addon's release.json and zips.
+	RequiredAssets []string
+	Out            io.Writer
 }
 
 type publisher struct {

@@ -168,6 +168,33 @@ func TestFinalize(t *testing.T) {
 	assert.Equal(t, comments, r.commentCount())
 }
 
+func TestFinalizeRequiredAssets(t *testing.T) {
+	r := newDraftRepo(t)
+	finalize := func() error {
+		var out bytes.Buffer
+		return Finalize(withDrafts(), "v1.1.0", PublishOptions{
+			Dir: r.dir, Repo: Repo{Host: "https://github.com", Owner: "o", Name: "r"},
+			Host: r.api, Out: &out, RequiredAssets: []string{"tool_linux.zip", "tool_windows.zip"},
+		})
+	}
+	linux := github.GitHubReleaseAsset{Id: 1, Name: "tool_linux.zip", State: "uploaded"}
+	windows := github.GitHubReleaseAsset{Id: 2, Name: "tool_windows.zip", State: "uploaded"}
+
+	r.gh.assets = []github.GitHubReleaseAsset{linux}
+	assert.ErrorContains(t, finalize(), "stays a draft: tool_windows.zip is not attached")
+
+	windows.State = "starter"
+	r.gh.assets = []github.GitHubReleaseAsset{linux, windows}
+	assert.ErrorContains(t, finalize(), "not fully uploaded")
+	assert.Zero(t, r.gh.patches)
+
+	windows.State = "uploaded"
+	r.gh.assets = []github.GitHubReleaseAsset{linux, windows}
+	require.NoError(t, finalize())
+	assert.False(t, r.gh.releases[1].Draft)
+	r.assertAnnounced()
+}
+
 func TestFinalizeDryRun(t *testing.T) {
 	r := newDraftRepo(t)
 	r.gh.assets = addonAssets()

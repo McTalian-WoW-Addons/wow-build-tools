@@ -12,7 +12,7 @@ import (
 
 // version is replaced by the tag version in the release binary via a literal
 // sed match on this exact declaration — see the "Replace version token in
-// source" step in .github/workflows/wbt-release-published.yml. Do not
+// source" step in .github/workflows/wbt-release.yml. Do not
 // reformat or rename this line without updating that sed pattern too.
 const version = "LOCAL"
 const repo = "McTalian-WoW-Addons/wow-build-tools"

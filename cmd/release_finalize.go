@@ -7,7 +7,8 @@ import (
 
 var releaseFinalizeParams struct {
 	releasePublishArgs
-	Tag string
+	Tag           string
+	RequireAssets []string
 }
 
 var releaseFinalizeCmd = &cobra.Command{
@@ -18,7 +19,8 @@ github.draft: true in the release config.
 
 Steps, in order:
   1. Check that the draft has release.json and every zip it lists, all fully
-     uploaded.
+     uploaded. A release that is not an addon names its assets with
+     --require-asset instead, once per asset.
   2. Publish it, keeping its name and notes.
   3. Comment on and label the pull requests and issues in it, as "release
      publish" does for a release that is not a draft.
@@ -43,6 +45,7 @@ GITHUB_TOKEN (or GH_TOKEN).`,
 			return err
 		}
 		opts.Out = cmd.OutOrStdout()
+		opts.RequiredAssets = p.RequireAssets
 		return release.Finalize(cfg, p.Tag, opts)
 	},
 }
@@ -54,6 +57,7 @@ func init() {
 	f.StringVar(&releaseFinalizeParams.Dir, "dir", ".", "Directory in the git repository of the release")
 	f.StringVar(&releaseFinalizeParams.RepoURL, "repo-url", "", "Repository URL of the release (default: the origin remote)")
 	f.BoolVar(&releaseFinalizeParams.DryRun, "dry-run", false, "Print what would be done without changing anything")
+	f.StringArrayVar(&releaseFinalizeParams.RequireAssets, "require-asset", nil, "Asset the draft must have, instead of release.json and its zips (repeatable)")
 	if err := releaseFinalizeCmd.MarkFlagRequired("tag"); err != nil {
 		panic(err)
 	}

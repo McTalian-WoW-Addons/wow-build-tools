@@ -133,8 +133,8 @@ func (p *publisher) publishDraft(draft github.GitHubRelease) (string, error) {
 	return published.HtmlUrl, nil
 }
 
-// checkAssets requires what an addon upload attaches: release.json and every
-// zip it lists, all fully uploaded.
+// checkAssets requires the named assets, or else what an addon upload
+// attaches, and that every asset is fully uploaded.
 func (p *publisher) checkAssets(release github.GitHubRelease) error {
 	attached := map[string]int{}
 	for _, a := range release.Assets {
@@ -143,6 +143,23 @@ func (p *publisher) checkAssets(release github.GitHubRelease) error {
 		}
 		attached[a.Name] = a.Id
 	}
+	if len(p.opts.RequiredAssets) > 0 {
+		return requireAssets(attached, p.opts.RequiredAssets)
+	}
+	return p.checkAddonAssets(attached)
+}
+
+func requireAssets(attached map[string]int, names []string) error {
+	for _, name := range names {
+		if _, ok := attached[name]; !ok {
+			return fmt.Errorf("%s is not attached", name)
+		}
+	}
+	return nil
+}
+
+// checkAddonAssets requires release.json and every zip it lists.
+func (p *publisher) checkAddonAssets(attached map[string]int) error {
 	id, ok := attached[releaseMetadataAsset]
 	if !ok {
 		return fmt.Errorf("%s is not attached", releaseMetadataAsset)
