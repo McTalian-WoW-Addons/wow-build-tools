@@ -7,6 +7,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"sort"
 	"strings"
@@ -284,6 +285,10 @@ func mergeEntry(lines []string, r region, e entry) ([]string, error) {
 			continue
 		}
 		if !e.commented && m[1] != "" {
+			// A stub after a closing "]]" shares its line, which must stay.
+			if code[i] != lines[i] {
+				return slices.Insert(lines, i+1, append(newComments(lines, r, e), e.lines[len(e.lines)-1])...), nil
+			}
 			return slices.Replace(lines, i, i+1, append(newComments(lines, r, e), e.lines[len(e.lines)-1])...), nil
 		}
 		return slices.Insert(lines, i, newComments(lines, r, e)...), nil
@@ -451,8 +456,27 @@ func checkNoLostReference(dir, tag string, open map[string]bool, ignored []strin
 	return nil
 }
 
-// ShellQuote quotes s so that a suggested command can be pasted into a shell.
-func ShellQuote(s string) string {
+// ShellQuote quotes s, if needed, so that a suggested command can be pasted
+// into a shell.
+func ShellQuote(s string) string { return quoteFor(runtime.GOOS, s) }
+
+var (
+	plainArgRe        = regexp.MustCompile(`^[A-Za-z0-9_./-]+$`)
+	plainWindowsArgRe = regexp.MustCompile(`^[A-Za-z0-9_./\\:-]+$`)
+)
+
+// quoteFor is ShellQuote for an operating system. cmd.exe does not treat single
+// quotes as quotes, so Windows gets double quotes.
+func quoteFor(goos, s string) string {
+	if goos == "windows" {
+		if plainWindowsArgRe.MatchString(s) {
+			return s
+		}
+		return `"` + s + `"`
+	}
+	if plainArgRe.MatchString(s) {
+		return s
+	}
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 

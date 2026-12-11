@@ -240,10 +240,32 @@ func TestMaskBlockComments(t *testing.T) {
 	}
 }
 
-func TestShellQuote(t *testing.T) {
-	if got, want := ShellQuote("it's a dir"), `'it'\''s a dir'`; got != want {
-		t.Errorf("got %s, want %s", got, want)
+func TestQuoteFor(t *testing.T) {
+	for _, tc := range []struct{ goos, in, want string }{
+		{"linux", "Libs/enUS.lua", "Libs/enUS.lua"},
+		{"linux", "it's a dir", `'it'\''s a dir'`},
+		{"linux", `a\b`, `'a\b'`},
+		{"windows", ".", "."},
+		{"windows", `C:\Addon\locale`, `C:\Addon\locale`},
+		{"windows", "My Addon", `"My Addon"`},
+	} {
+		if got := quoteFor(tc.goos, tc.in); got != tc.want {
+			t.Errorf("%s %q: got %s, want %s", tc.goos, tc.in, got, tc.want)
+		}
 	}
+}
+
+func TestWriteBackKeepsCommentCloserBeforeStub(t *testing.T) {
+	closing := []string{"--[[", "old", "]] " + stubA}
+	r := newTestRepo(t)
+	r.write("locale/enUS.lua", file(reg("1.1.0", a)))
+	r.write("locale/deDE.lua", file(reg("1.1.0", stubA)))
+	r.commit("v1.1.0")
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a), reg("1.1.0", a)))
+	r.write("locale/deDE.lua", file(reg(TokenRegion, deA), reg("1.1.0", closing...)))
+
+	r.writeBack("locale")
+	r.want("locale/deDE.lua", file(reg(TokenRegion), reg("1.1.0", append(closing, deA)...)))
 }
 
 func TestWriteBackKeepsCommentsWhenReplacingStub(t *testing.T) {
@@ -332,7 +354,7 @@ func TestWriteBackIgnoresNamedDeletedFile(t *testing.T) {
 	dir := filepath.Join(r.root, "Addon/locale")
 
 	_, err := PlanWriteBack(dir)
-	if err == nil || !strings.Contains(err.Error(), "--ignore-deleted 'Libs/Foo/locale/enUS.lua'") {
+	if err == nil || !strings.Contains(err.Error(), "--ignore-deleted Libs/Foo/locale/enUS.lua") {
 		t.Fatalf("err = %v", err)
 	}
 	plan, err := PlanWriteBack(dir, "Libs/Foo/locale/enUS.lua")
