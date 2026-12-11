@@ -204,22 +204,31 @@ func newComments(lines []string, r region, e entry) []string {
 	return comments
 }
 
+// conflicts reports whether any of lines translates the key of e differently.
+func conflicts(lines []string, e entry) bool {
+	return !e.commented && slices.ContainsFunc(lines, func(l string) bool {
+		t := strings.TrimSpace(l)
+		m := entryRe.FindStringSubmatch(t)
+		return m != nil && m[1] == "" && m[2] == e.key && t != e.line()
+	})
+}
+
 // mergeEntry adds e to the region r. A key the region already has is kept
-// once: a translation wins over a stub, and two different translations are an
-// error. Comments are kept either way.
+// once, and a translation wins over a stub. A different translation anywhere in
+// the file is an error. Comments are kept either way.
 func mergeEntry(lines []string, r region, e entry) ([]string, error) {
+	if conflicts(lines, e) {
+		return nil, fmt.Errorf("key %q, bound for %q, is also translated with different text", e.key, r.name)
+	}
 	for i := r.start + 1; i < r.end; i++ {
 		m := entryRe.FindStringSubmatch(strings.TrimSpace(lines[i]))
 		if m == nil || m[2] != e.key {
 			continue
 		}
-		switch {
-		case e.commented || strings.TrimSpace(lines[i]) == e.line():
-			return slices.Insert(lines, i, newComments(lines, r, e)...), nil
-		case m[1] != "":
+		if !e.commented && m[1] != "" {
 			return slices.Replace(lines, i, i+1, append(newComments(lines, r, e), e.lines[len(e.lines)-1])...), nil
 		}
-		return nil, fmt.Errorf("key %q is in both %q and %q with different text", e.key, TokenRegion, r.name)
+		return slices.Insert(lines, i, newComments(lines, r, e)...), nil
 	}
 	return slices.Insert(lines, r.end, e.lines...), nil
 }
@@ -360,8 +369,9 @@ func referenceAt(localeDir string) (contentFunc, error) {
 }
 
 // checkNoLostReference fails if a reference file holding any of the open keys
-// was deleted since tag: it may be this one, moved and edited too much for git
-// to call it a rename. Counting its keys as unreleased would be silently wrong.
+// was deleted since tag, and at least half of its keys are in the current one:
+// it may be this one, moved and edited too much for git to call it a rename.
+// Counting its keys as unreleased would be silently wrong.
 func checkNoLostReference(dir, tag string, open map[string]bool) error {
 	deleted, err := git(dir, "diff", "--name-only", "-z", "--find-renames", "--diff-filter=D", tag, "HEAD")
 	if err != nil {
@@ -376,7 +386,11 @@ func checkNoLostReference(dir, tag string, open map[string]bool) error {
 		if err != nil {
 			return err
 		}
-		if hasAny(keyRegions(content), open) {
+		current, err := os.ReadFile(filepath.Join(dir, referenceFile))
+		if err != nil {
+			return err
+		}
+		if keys := keyRegions(content); hasAny(keys, open) && mostlyKept(keys, keyRegions(string(current))) {
 			return fmt.Errorf("%s has no matching file at %s, but %s was deleted since, so released keys cannot be found; move them to their version regions by hand", referenceFile, tag, p)
 		}
 	}
@@ -390,6 +404,17 @@ func hasAny(keys map[string]string, open map[string]bool) bool {
 		}
 	}
 	return false
+}
+
+// mostlyKept reports whether at least half of the old keys are in current.
+func mostlyKept(old, current map[string]string) bool {
+	kept := 0
+	for k := range old {
+		if _, ok := current[k]; ok {
+			kept++
+		}
+	}
+	return 2*kept >= len(old)
 }
 
 // Moved describes the keys moved, or to be moved, in one file.
