@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -198,49 +199,49 @@ func mergeEntry(lines []string, r region, e entry) ([]string, error) {
 		case e.commented || strings.TrimSpace(lines[i]) == e.line():
 			return lines, nil
 		case m[1] != "":
-			lines[i] = e.lines[len(e.lines)-1]
-			return lines, nil
+			return slices.Replace(lines, i, i+1, e.lines...), nil
 		}
 		return nil, fmt.Errorf("key %q is in both %q and %q with different text", e.key, TokenRegion, r.name)
 	}
 	return slices.Insert(lines, r.end, e.lines...), nil
 }
 
-// mergeInto adds entries to the existing region for version, if there is one.
-func mergeInto(lines []string, version string, entries []entry) ([]string, bool, error) {
-	for _, e := range entries {
-		i := slices.IndexFunc(findRegions(lines), func(r region) bool {
-			return r.end >= 0 && sameVersion(r.name, version)
-		})
-		if i < 0 {
-			return lines, false, nil
-		}
-		var err error
-		if lines, err = mergeEntry(lines, findRegions(lines)[i], e); err != nil {
-			return nil, false, err
-		}
-	}
-	return lines, true, nil
+// findVersion returns the index of the closed region for version, or -1.
+func findVersion(regions []region, version string) int {
+	return slices.IndexFunc(regions, func(r region) bool {
+		return r.end >= 0 && sameVersion(r.name, version)
+	})
 }
 
-// insertRegion adds a new region for version above the first older one, or
-// after the last region.
-func insertRegion(lines []string, version string, entries []entry, eol string) []string {
-	block := []string{"--#region " + version + eol}
+// mergeInto adds entries to the region for version, which must exist.
+func mergeInto(lines []string, version string, entries []entry) ([]string, error) {
 	for _, e := range entries {
-		block = append(block, e.lines...)
+		regions := findRegions(lines)
+		var err error
+		if lines, err = mergeEntry(lines, regions[findVersion(regions, version)], e); err != nil {
+			return nil, err
+		}
 	}
-	block = append(block, "--#endregion"+eol)
+	return lines, nil
+}
+
+// insertRegion adds an empty region for version above the first older one, or
+// after the last region.
+func insertRegion(lines []string, version, eol string) ([]string, error) {
+	block := []string{"--#region " + version + eol, "--#endregion" + eol}
 
 	v, _ := release.ParseVersion(version)
 	regions := findRegions(lines)
 	for _, r := range regions {
 		if o, err := release.ParseVersion(r.name); err == nil && o.Less(v) {
-			return slices.Insert(lines, r.start, append(block, eol)...)
+			return slices.Insert(lines, r.start, append(block, eol)...), nil
 		}
 	}
 	last := regions[len(regions)-1]
-	return slices.Insert(lines, last.end+1, append([]string{eol}, block...)...)
+	if last.end < 0 {
+		return nil, fmt.Errorf("region %q has no matching --#endregion", last.name)
+	}
+	return slices.Insert(lines, last.end+1, append([]string{eol}, block...)...), nil
 }
 
 // moveReleased moves released keys in one file from the token region to their
@@ -262,14 +263,13 @@ func moveReleased(content string, versions map[string]string) (string, int, erro
 	count := 0
 	for _, v := range names {
 		count += len(moved[v])
-		merged, ok, err := mergeInto(lines, v, moved[v])
-		if err != nil {
-			return "", 0, err
+		if findVersion(findRegions(lines), v) < 0 {
+			if lines, err = insertRegion(lines, v, eol); err != nil {
+				return "", 0, err
+			}
 		}
-		if ok {
-			lines = merged
-		} else {
-			lines = insertRegion(lines, v, moved[v], eol)
+		if lines, err = mergeInto(lines, v, moved[v]); err != nil {
+			return "", 0, err
 		}
 	}
 	return strings.Join(lines, "\n"), count, nil
@@ -313,15 +313,16 @@ func releaseTags(dir string) ([]string, error) {
 
 // referenceAt returns a func that reads the reference file of localeDir as it
 // was at a tag, following a rename such as a moved addon folder. Found is false
-// if the tag has no such file.
+// if the tag has no such file. It is an error if the file may have moved without
+// git detecting the rename.
 func referenceAt(localeDir string) (func(tag string) (string, bool, error), error) {
 	prefix, err := git(localeDir, "rev-parse", "--show-prefix")
 	if err != nil {
 		return nil, err
 	}
-	path := strings.TrimSpace(prefix) + referenceFile
+	current := strings.TrimSpace(prefix) + referenceFile
 	return func(tag string) (string, bool, error) {
-		if out, err := git(localeDir, "show", tag+":"+path); err == nil {
+		if out, err := git(localeDir, "show", tag+":"+current); err == nil {
 			return out, true, nil
 		}
 		renames, err := git(localeDir, "diff", "--name-status", "-z", "--find-renames", "--diff-filter=R", tag, "HEAD")
@@ -331,13 +332,29 @@ func referenceAt(localeDir string) (func(tag string) (string, bool, error), erro
 		// Records are: status, old path, new path.
 		fields := strings.Split(renames, "\x00")
 		for i := 0; i+2 < len(fields); i += 3 {
-			if fields[i+2] == path {
+			if fields[i+2] == current {
 				out, err := git(localeDir, "show", tag+":"+fields[i+1])
 				return out, err == nil, err
 			}
 		}
-		return "", false, nil
+		return "", false, checkNoLostReference(localeDir, tag)
 	}, nil
+}
+
+// checkNoLostReference fails if a reference file was deleted since tag: it may
+// be this one, moved and edited too much for git to call it a rename. Counting
+// its keys as unreleased would be silently wrong.
+func checkNoLostReference(dir, tag string) error {
+	deleted, err := git(dir, "diff", "--name-only", "-z", "--find-renames", "--diff-filter=D", tag, "HEAD")
+	if err != nil {
+		return err
+	}
+	for _, p := range strings.Split(deleted, "\x00") {
+		if path.Base(p) == referenceFile {
+			return fmt.Errorf("%s has no matching file at %s, but %s was deleted since, so released keys cannot be found; move them to their version regions by hand", referenceFile, tag, p)
+		}
+	}
+	return nil
 }
 
 // Moved describes the keys moved, or to be moved, in one file.

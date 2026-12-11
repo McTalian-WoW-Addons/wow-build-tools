@@ -1,6 +1,7 @@
 package locale
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -191,6 +192,60 @@ func TestWriteBackRefusesConflictingText(t *testing.T) {
 
 	_, err := PlanWriteBack(filepath.Join(r.root, "locale"))
 	if err == nil || !strings.Contains(err.Error(), "different text") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestWriteBackKeepsCommentsWhenReplacingStub(t *testing.T) {
+	r := newTestRepo(t)
+	r.write("locale/enUS.lua", file(reg("1.1.0", a)))
+	r.write("locale/deDE.lua", file(reg("1.1.0", stubA)))
+	r.commit("v1.1.0")
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a), reg("1.1.0", a)))
+	r.write("locale/deDE.lua", file(reg(TokenRegion, "-- note on A", deA), reg("1.1.0", stubA)))
+
+	r.writeBack("locale")
+	r.want("locale/deDE.lua", file(reg(TokenRegion), reg("1.1.0", "-- note on A", deA)))
+}
+
+func TestWriteBackRefusesConflictingTextInNewRegion(t *testing.T) {
+	r := newTestRepo(t)
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a)))
+	r.commit("v1.1.0")
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a, deA)))
+
+	_, err := PlanWriteBack(filepath.Join(r.root, "locale"))
+	if err == nil || !strings.Contains(err.Error(), "different text") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestWriteBackRefusesUnterminatedLastRegion(t *testing.T) {
+	r := newTestRepo(t)
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a))+"\n--#region misc\n")
+	r.commit("v1.0.0")
+
+	_, err := PlanWriteBack(filepath.Join(r.root, "locale"))
+	if err == nil || !strings.Contains(err.Error(), "--#endregion") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestWriteBackRefusesUndetectedMove(t *testing.T) {
+	r := newTestRepo(t)
+	r.write("Old/locale/enUS.lua", file(reg(TokenRegion, a)))
+	r.commit("v1.0.0")
+	r.git("rm", "-q", "-r", "Old")
+	// Too different from the old file for git to call it a rename.
+	rewritten := []string{a}
+	for i := range 20 {
+		rewritten = append(rewritten, fmt.Sprintf(`L["New%d"] = "new"`, i))
+	}
+	r.write("New/locale/enUS.lua", file(reg(TokenRegion, rewritten...)))
+	r.commit()
+
+	_, err := PlanWriteBack(filepath.Join(r.root, "New/locale"))
+	if err == nil || !strings.Contains(err.Error(), "was deleted since") {
 		t.Fatalf("err = %v", err)
 	}
 }
