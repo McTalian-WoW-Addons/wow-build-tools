@@ -204,6 +204,21 @@ func newComments(lines []string, r region, e entry) []string {
 	return comments
 }
 
+// maskBlockComments returns lines with those of --[[ ]] comments blanked, so
+// that line indexes stay the same.
+func maskBlockComments(lines []string) []string {
+	code := slices.Clone(lines)
+	inComment := false
+	for i, l := range lines {
+		inComment = inComment || strings.HasPrefix(strings.TrimSpace(l), "--[[")
+		if inComment {
+			code[i] = ""
+			inComment = !strings.Contains(l, "]]")
+		}
+	}
+	return code
+}
+
 // conflicts reports whether any of lines translates the key of e differently.
 func conflicts(lines []string, e entry) bool {
 	return !e.commented && slices.ContainsFunc(lines, func(l string) bool {
@@ -217,11 +232,12 @@ func conflicts(lines []string, e entry) bool {
 // once, and a translation wins over a stub. A different translation anywhere in
 // the file is an error. Comments are kept either way.
 func mergeEntry(lines []string, r region, e entry) ([]string, error) {
-	if conflicts(lines, e) {
+	code := maskBlockComments(lines)
+	if conflicts(code, e) {
 		return nil, fmt.Errorf("key %q, bound for %q, is also translated with different text", e.key, r.name)
 	}
 	for i := r.start + 1; i < r.end; i++ {
-		m := entryRe.FindStringSubmatch(strings.TrimSpace(lines[i]))
+		m := entryRe.FindStringSubmatch(strings.TrimSpace(code[i]))
 		if m == nil || m[2] != e.key {
 			continue
 		}
@@ -341,8 +357,8 @@ func releaseTags(dir string) ([]string, error) {
 // referenceAt returns a func that reads the reference file of localeDir as it
 // was at a tag, following a rename such as a moved addon folder. Found is false
 // if the tag has no such file. It is an error if the file may have moved without
-// git detecting the rename.
-func referenceAt(localeDir string) (contentFunc, error) {
+// git detecting the rename; ignored lists deleted paths known to be other files.
+func referenceAt(localeDir string, ignored []string) (contentFunc, error) {
 	prefix, err := git(localeDir, "rev-parse", "--show-prefix")
 	if err != nil {
 		return nil, err
@@ -364,21 +380,21 @@ func referenceAt(localeDir string) (contentFunc, error) {
 				return out, err == nil, err
 			}
 		}
-		return "", false, checkNoLostReference(localeDir, tag, open)
+		return "", false, checkNoLostReference(localeDir, tag, open, ignored)
 	}, nil
 }
 
 // checkNoLostReference fails if a reference file holding any of the open keys
-// was deleted since tag, and at least half of its keys are in the current one:
-// it may be this one, moved and edited too much for git to call it a rename.
-// Counting its keys as unreleased would be silently wrong.
-func checkNoLostReference(dir, tag string, open map[string]bool) error {
+// was deleted since tag: it may be this one, moved and edited too much for git
+// to call it a rename. Counting its keys as unreleased would be silently wrong.
+// Paths in ignored are skipped.
+func checkNoLostReference(dir, tag string, open map[string]bool, ignored []string) error {
 	deleted, err := git(dir, "diff", "--name-only", "-z", "--find-renames", "--diff-filter=D", tag, "HEAD")
 	if err != nil {
 		return err
 	}
 	for _, p := range strings.Split(deleted, "\x00") {
-		if path.Base(p) != referenceFile {
+		if path.Base(p) != referenceFile || slices.Contains(ignored, p) {
 			continue
 		}
 		// Deleted paths are relative to the repository root, as tag:path is.
@@ -386,12 +402,8 @@ func checkNoLostReference(dir, tag string, open map[string]bool) error {
 		if err != nil {
 			return err
 		}
-		current, err := os.ReadFile(filepath.Join(dir, referenceFile))
-		if err != nil {
-			return err
-		}
-		if keys := keyRegions(content); hasAny(keys, open) && mostlyKept(keys, keyRegions(string(current))) {
-			return fmt.Errorf("%s has no matching file at %s, but %s was deleted since, so released keys cannot be found; move them to their version regions by hand", referenceFile, tag, p)
+		if hasAny(keyRegions(content), open) {
+			return fmt.Errorf("%s has no matching file at %s, but %s was deleted since, so released keys cannot be found; move them to their version regions by hand, or pass --ignore-deleted %s if it is another file", referenceFile, tag, p, p)
 		}
 	}
 	return nil
@@ -404,17 +416,6 @@ func hasAny(keys map[string]string, open map[string]bool) bool {
 		}
 	}
 	return false
-}
-
-// mostlyKept reports whether at least half of the old keys are in current.
-func mostlyKept(old, current map[string]string) bool {
-	kept := 0
-	for k := range old {
-		if _, ok := current[k]; ok {
-			kept++
-		}
-	}
-	return 2*kept >= len(old)
 }
 
 // Moved describes the keys moved, or to be moved, in one file.
@@ -455,7 +456,9 @@ func readLocaleFiles(localeDir string) (files []localeFile, pending []string, er
 // PlanWriteBack finds the keys under the token region of the .lua files in
 // localeDir that a release already shipped. It writes nothing; see Apply. Keys
 // no release has shipped stay under the token, so running it again is safe.
-func PlanWriteBack(localeDir string) ([]Moved, error) {
+// ignoreDeleted lists deleted reference files, relative to the repository root,
+// that were never this one.
+func PlanWriteBack(localeDir string, ignoreDeleted ...string) ([]Moved, error) {
 	files, pending, err := readLocaleFiles(localeDir)
 	if err != nil || len(pending) == 0 {
 		return nil, err
@@ -464,7 +467,7 @@ func PlanWriteBack(localeDir string) ([]Moved, error) {
 	if err != nil {
 		return nil, err
 	}
-	contentAt, err := referenceAt(localeDir)
+	contentAt, err := referenceAt(localeDir, ignoreDeleted)
 	if err != nil {
 		return nil, err
 	}

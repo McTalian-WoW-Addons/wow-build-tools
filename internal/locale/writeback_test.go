@@ -213,6 +213,17 @@ func TestWriteBackRefusesConflictingTextBeyondFirstMatch(t *testing.T) {
 	}
 }
 
+func TestWriteBackIgnoresBlockComments(t *testing.T) {
+	block := []string{"--[[", deA, "]]"}
+	r := newTestRepo(t)
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a)))
+	r.commit("v1.1.0")
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a), reg("v1.1.0", block...))+strings.Join(block, "\n")+"\n")
+
+	r.writeBack("locale")
+	r.want("locale/enUS.lua", file(reg(TokenRegion), reg("v1.1.0", append(block, a)...))+strings.Join(block, "\n")+"\n")
+}
+
 func TestWriteBackKeepsCommentsWhenReplacingStub(t *testing.T) {
 	r := newTestRepo(t)
 	r.write("locale/enUS.lua", file(reg("1.1.0", a)))
@@ -289,16 +300,23 @@ func TestWriteBackIgnoresUnrelatedDeletedFile(t *testing.T) {
 	r.want("Addon/locale/enUS.lua", file(reg(TokenRegion, a)))
 }
 
-func TestWriteBackIgnoresDeletedFileSharingFewKeys(t *testing.T) {
+func TestWriteBackIgnoresNamedDeletedFile(t *testing.T) {
 	r := newTestRepo(t)
 	r.write("Libs/Foo/locale/enUS.lua", file(reg("1.0.0", a, b, old)))
 	r.commit("v1.0.0")
 	r.git("rm", "-q", "-r", "Libs")
 	r.write("Addon/locale/enUS.lua", file(reg(TokenRegion, a, c)))
 	r.commit()
+	dir := filepath.Join(r.root, "Addon/locale")
 
-	r.writeBack("Addon/locale")
-	r.want("Addon/locale/enUS.lua", file(reg(TokenRegion, a, c)))
+	_, err := PlanWriteBack(dir)
+	if err == nil || !strings.Contains(err.Error(), "--ignore-deleted Libs/Foo/locale/enUS.lua") {
+		t.Fatalf("err = %v", err)
+	}
+	plan, err := PlanWriteBack(dir, "Libs/Foo/locale/enUS.lua")
+	if err != nil || len(plan) != 0 {
+		t.Errorf("ignored: plan %v, err %v", plan, err)
+	}
 }
 
 func TestWriteBackFollowsRenamesPerAddon(t *testing.T) {

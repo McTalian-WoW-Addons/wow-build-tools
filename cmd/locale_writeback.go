@@ -8,8 +8,9 @@ import (
 )
 
 var localeWriteBackParams struct {
-	Dir   string
-	Check bool
+	Dir           string
+	Check         bool
+	IgnoreDeleted []string
 }
 
 var localeWriteBackCmd = &cobra.Command{
@@ -23,6 +24,10 @@ A key is released if the newest MAJOR.MINOR.PATCH tag reachable from HEAD has
 it in enUS.lua; pre-release tags do not count. It needs the full history and
 tags.
 
+It fails if an enUS.lua holding one of those keys was deleted since a tag,
+because it may be this one, moved. If it is another file, pass its path from
+the repository root to --ignore-deleted.
+
 --check writes nothing and exits non-zero if any key would move.`,
 	Args: cobra.NoArgs,
 	// Hidden until the PR checks and release workflow accept the token region.
@@ -30,7 +35,7 @@ tags.
 	RunE: func(cmd *cobra.Command, args []string) error {
 		p := localeWriteBackParams
 		cmd.SilenceUsage = true
-		plan, err := locale.PlanWriteBack(p.Dir)
+		plan, err := locale.PlanWriteBack(p.Dir, p.IgnoreDeleted...)
 		if err != nil {
 			return err
 		}
@@ -57,4 +62,5 @@ func init() {
 	f := localeWriteBackCmd.Flags()
 	f.StringVar(&localeWriteBackParams.Dir, "dir", ".", "Locale directory")
 	f.BoolVar(&localeWriteBackParams.Check, "check", false, "Write nothing; fail if any released key would move")
+	f.StringArrayVar(&localeWriteBackParams.IgnoreDeleted, "ignore-deleted", nil, "Deleted enUS.lua that is another file, from the repository root (repeatable)")
 }
