@@ -47,7 +47,11 @@ the repository root to --ignore-deleted.
 			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "%s: %d released key(s) under the token region\n", m.File, m.Keys)
 		}
 		if p.Check {
-			return fmt.Errorf("released keys are still under the token region\nrun: wow-build-tools locale writeback --dir %s", p.Dir)
+			command := "wow-build-tools locale writeback --dir " + locale.ShellQuote(p.Dir)
+			for _, path := range p.IgnoreDeleted {
+				command += " --ignore-deleted " + locale.ShellQuote(path)
+			}
+			return fmt.Errorf("released keys are still under the token region\nrun: %s", command)
 		}
 		if err := locale.Apply(plan); err != nil {
 			return err

@@ -204,27 +204,69 @@ func newComments(lines []string, r region, e entry) []string {
 	return comments
 }
 
-// maskBlockComments returns lines with those of --[[ ]] comments blanked, so
-// that line indexes stay the same.
-func maskBlockComments(lines []string) []string {
-	code := slices.Clone(lines)
-	inComment := false
-	for i, l := range lines {
-		inComment = inComment || strings.HasPrefix(strings.TrimSpace(l), "--[[")
-		if inComment {
-			code[i] = ""
-			inComment = !strings.Contains(l, "]]")
+// luaTokenRe matches a quoted string, the opener of a long comment or long
+// string, or the start of a line comment.
+var luaTokenRe = regexp.MustCompile(`"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|(--)?\[(=*)\[|--`)
+
+// longBracket is a long comment or long string that is still open.
+type longBracket struct {
+	closer  string // empty if none is open
+	comment bool
+}
+
+// maskLine returns l without any block comment text, and what is still open at
+// the end of it.
+func maskLine(l string, open longBracket) (string, longBracket) {
+	var code strings.Builder
+	for l != "" {
+		if open.closer != "" {
+			_, rest, found := strings.Cut(l, open.closer)
+			if !open.comment {
+				code.WriteString(l[:len(l)-len(rest)])
+			}
+			if !found {
+				return code.String(), open
+			}
+			l, open = rest, longBracket{}
+			continue
 		}
+		m := luaTokenRe.FindStringSubmatchIndex(l)
+		if m == nil || l[m[0]:m[1]] == "--" {
+			break
+		}
+		end := m[1]
+		if m[4] >= 0 {
+			open = longBracket{"]" + l[m[4]:m[5]] + "]", m[2] >= 0}
+			if open.comment {
+				end = m[0]
+			}
+		}
+		code.WriteString(l[:end])
+		l = l[m[1]:]
+	}
+	code.WriteString(l)
+	return code.String(), open
+}
+
+// maskBlockComments returns lines without block comment text, keeping line
+// indexes the same.
+func maskBlockComments(lines []string) []string {
+	code := make([]string, len(lines))
+	var open longBracket
+	for i, l := range lines {
+		code[i], open = maskLine(l, open)
 	}
 	return code
 }
 
 // conflicts reports whether any of lines translates the key of e differently.
 func conflicts(lines []string, e entry) bool {
+	want, _ := maskLine(e.line(), longBracket{})
+	want = strings.TrimSpace(want)
 	return !e.commented && slices.ContainsFunc(lines, func(l string) bool {
 		t := strings.TrimSpace(l)
 		m := entryRe.FindStringSubmatch(t)
-		return m != nil && m[1] == "" && m[2] == e.key && t != e.line()
+		return m != nil && m[1] == "" && m[2] == e.key && t != want
 	})
 }
 
@@ -403,10 +445,15 @@ func checkNoLostReference(dir, tag string, open map[string]bool, ignored []strin
 			return err
 		}
 		if hasAny(keyRegions(content), open) {
-			return fmt.Errorf("%s has no matching file at %s, but %s was deleted since, so released keys cannot be found; move them to their version regions by hand, or pass --ignore-deleted %s if it is another file", referenceFile, tag, p, p)
+			return fmt.Errorf("%s has no matching file at %s, but %s was deleted since, so released keys cannot be found; move them to their version regions by hand, or pass --ignore-deleted %s if it is another file", referenceFile, tag, p, ShellQuote(p))
 		}
 	}
 	return nil
+}
+
+// ShellQuote quotes s so that a suggested command can be pasted into a shell.
+func ShellQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
 func hasAny(keys map[string]string, open map[string]bool) bool {

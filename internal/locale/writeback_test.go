@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -224,6 +225,27 @@ func TestWriteBackIgnoresBlockComments(t *testing.T) {
 	r.want("locale/enUS.lua", file(reg(TokenRegion), reg("v1.1.0", append(block, a)...))+strings.Join(block, "\n")+"\n")
 }
 
+func TestMaskBlockComments(t *testing.T) {
+	for name, tc := range map[string]struct{ in, want []string }{
+		"level":              {[]string{"--[=[", "]]", deA, "]=]", a}, []string{"", "", "", "", a}},
+		"after code":         {[]string{"local x = 1 --[[", deA, "]]"}, []string{"local x = 1 ", "", ""}},
+		"closed on one line": {[]string{a + "--[[ x ]]", deA}, []string{a, deA}},
+		"inside a string":    {[]string{`L["X"] = "--[["`, a}, []string{`L["X"] = "--[["`, a}},
+		"inside long string": {[]string{`L["X"] = [[`, "--[[", "]]", a}, []string{`L["X"] = [[`, "--[[", "]]", a}},
+		"in a line comment":  {[]string{"-- see --[[", a}, []string{"-- see --[[", a}},
+	} {
+		if got := maskBlockComments(tc.in); !slices.Equal(got, tc.want) {
+			t.Errorf("%s: got %q, want %q", name, got, tc.want)
+		}
+	}
+}
+
+func TestShellQuote(t *testing.T) {
+	if got, want := ShellQuote("it's a dir"), `'it'\''s a dir'`; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}
+
 func TestWriteBackKeepsCommentsWhenReplacingStub(t *testing.T) {
 	r := newTestRepo(t)
 	r.write("locale/enUS.lua", file(reg("1.1.0", a)))
@@ -310,7 +332,7 @@ func TestWriteBackIgnoresNamedDeletedFile(t *testing.T) {
 	dir := filepath.Join(r.root, "Addon/locale")
 
 	_, err := PlanWriteBack(dir)
-	if err == nil || !strings.Contains(err.Error(), "--ignore-deleted Libs/Foo/locale/enUS.lua") {
+	if err == nil || !strings.Contains(err.Error(), "--ignore-deleted 'Libs/Foo/locale/enUS.lua'") {
 		t.Fatalf("err = %v", err)
 	}
 	plan, err := PlanWriteBack(dir, "Libs/Foo/locale/enUS.lua")
