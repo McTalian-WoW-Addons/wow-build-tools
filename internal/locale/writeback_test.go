@@ -250,6 +250,28 @@ func TestWriteBackRefusesUndetectedMove(t *testing.T) {
 	}
 }
 
+func TestWriteBackKeepsCommentsOfRepeatedKey(t *testing.T) {
+	r := newTestRepo(t)
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a)))
+	r.commit("v1.1.0")
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a, "-- Options section", a)))
+
+	r.writeBack("locale")
+	r.want("locale/enUS.lua", file(reg(TokenRegion), reg("v1.1.0", "-- Options section", a)))
+}
+
+func TestWriteBackIgnoresUnrelatedDeletedFile(t *testing.T) {
+	r := newTestRepo(t)
+	r.write("Libs/Foo/locale/enUS.lua", file(reg("1.0.0", old)))
+	r.commit("v1.0.0")
+	r.git("rm", "-q", "-r", "Libs")
+	r.write("Addon/locale/enUS.lua", file(reg(TokenRegion, a)))
+	r.commit()
+
+	r.writeBack("Addon/locale")
+	r.want("Addon/locale/enUS.lua", file(reg(TokenRegion, a)))
+}
+
 func TestWriteBackFollowsRenamesPerAddon(t *testing.T) {
 	r := newTestRepo(t)
 	r.write("Old/locale/enUS.lua", file(reg(TokenRegion, a)))

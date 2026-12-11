@@ -94,15 +94,20 @@ func tokenKeys(content string) ([]string, error) {
 	return keys, nil
 }
 
+// contentFunc reads the reference file at a tag. open holds the keys still
+// being looked for.
+type contentFunc func(tag string, open map[string]bool) (string, bool, error)
+
 // releasedVersions returns, for each pending key that a release already
 // shipped, the version region it belongs in. tags are newest first and
-// contentAt returns the reference file at a tag.
+// contentAt returns the reference file at a tag, given the keys still being
+// looked for.
 //
 // A key is released if the newest tag has it. Walking back through the tags
 // that shipped it under the token finds the first one; a tag that has it under
 // a version region ends the walk with that region. A tag without the key also
 // ends it, so a key that was removed and added again counts as new.
-func releasedVersions(pending []string, tags []string, contentAt func(tag string) (string, bool, error)) (map[string]string, error) {
+func releasedVersions(pending []string, tags []string, contentAt contentFunc) (map[string]string, error) {
 	open := map[string]bool{}
 	for _, k := range pending {
 		open[k] = true
@@ -112,7 +117,7 @@ func releasedVersions(pending []string, tags []string, contentAt func(tag string
 		if len(open) == 0 {
 			break
 		}
-		content, found, err := contentAt(tag)
+		content, found, err := contentAt(tag, open)
 		if err != nil {
 			return nil, err
 		}
@@ -186,9 +191,22 @@ func takeReleased(lines []string, versions map[string]string) ([]string, map[str
 	return lines, moved, nil
 }
 
+// newComments returns the comment lines of e that the region r does not have.
+func newComments(lines []string, r region, e entry) []string {
+	var comments []string
+	for _, c := range e.lines[:len(e.lines)-1] {
+		if !slices.ContainsFunc(lines[r.start+1:r.end], func(l string) bool {
+			return strings.TrimSpace(l) == strings.TrimSpace(c)
+		}) {
+			comments = append(comments, c)
+		}
+	}
+	return comments
+}
+
 // mergeEntry adds e to the region r. A key the region already has is kept
 // once: a translation wins over a stub, and two different translations are an
-// error.
+// error. Comments are kept either way.
 func mergeEntry(lines []string, r region, e entry) ([]string, error) {
 	for i := r.start + 1; i < r.end; i++ {
 		m := entryRe.FindStringSubmatch(strings.TrimSpace(lines[i]))
@@ -197,9 +215,9 @@ func mergeEntry(lines []string, r region, e entry) ([]string, error) {
 		}
 		switch {
 		case e.commented || strings.TrimSpace(lines[i]) == e.line():
-			return lines, nil
+			return slices.Insert(lines, i, newComments(lines, r, e)...), nil
 		case m[1] != "":
-			return slices.Replace(lines, i, i+1, e.lines...), nil
+			return slices.Replace(lines, i, i+1, append(newComments(lines, r, e), e.lines[len(e.lines)-1])...), nil
 		}
 		return nil, fmt.Errorf("key %q is in both %q and %q with different text", e.key, TokenRegion, r.name)
 	}
@@ -315,13 +333,13 @@ func releaseTags(dir string) ([]string, error) {
 // was at a tag, following a rename such as a moved addon folder. Found is false
 // if the tag has no such file. It is an error if the file may have moved without
 // git detecting the rename.
-func referenceAt(localeDir string) (func(tag string) (string, bool, error), error) {
+func referenceAt(localeDir string) (contentFunc, error) {
 	prefix, err := git(localeDir, "rev-parse", "--show-prefix")
 	if err != nil {
 		return nil, err
 	}
 	current := strings.TrimSpace(prefix) + referenceFile
-	return func(tag string) (string, bool, error) {
+	return func(tag string, open map[string]bool) (string, bool, error) {
 		if out, err := git(localeDir, "show", tag+":"+current); err == nil {
 			return out, true, nil
 		}
@@ -337,24 +355,41 @@ func referenceAt(localeDir string) (func(tag string) (string, bool, error), erro
 				return out, err == nil, err
 			}
 		}
-		return "", false, checkNoLostReference(localeDir, tag)
+		return "", false, checkNoLostReference(localeDir, tag, open)
 	}, nil
 }
 
-// checkNoLostReference fails if a reference file was deleted since tag: it may
-// be this one, moved and edited too much for git to call it a rename. Counting
-// its keys as unreleased would be silently wrong.
-func checkNoLostReference(dir, tag string) error {
+// checkNoLostReference fails if a reference file holding any of the open keys
+// was deleted since tag: it may be this one, moved and edited too much for git
+// to call it a rename. Counting its keys as unreleased would be silently wrong.
+func checkNoLostReference(dir, tag string, open map[string]bool) error {
 	deleted, err := git(dir, "diff", "--name-only", "-z", "--find-renames", "--diff-filter=D", tag, "HEAD")
 	if err != nil {
 		return err
 	}
 	for _, p := range strings.Split(deleted, "\x00") {
-		if path.Base(p) == referenceFile {
+		if path.Base(p) != referenceFile {
+			continue
+		}
+		// Deleted paths are relative to the repository root, as tag:path is.
+		content, err := git(dir, "show", tag+":"+p)
+		if err != nil {
+			return err
+		}
+		if hasAny(keyRegions(content), open) {
 			return fmt.Errorf("%s has no matching file at %s, but %s was deleted since, so released keys cannot be found; move them to their version regions by hand", referenceFile, tag, p)
 		}
 	}
 	return nil
+}
+
+func hasAny(keys map[string]string, open map[string]bool) bool {
+	for k := range open {
+		if _, ok := keys[k]; ok {
+			return true
+		}
+	}
+	return false
 }
 
 // Moved describes the keys moved, or to be moved, in one file.
