@@ -60,7 +60,7 @@ func parseEntries(body []string) (entries []entry, trailing []string, err error)
 func keyRegions(content string) map[string]string {
 	keys := map[string]string{}
 	current := ""
-	for _, l := range strings.Split(content, "\n") {
+	for _, l := range maskBlockComments(strings.Split(content, "\n")) {
 		t := strings.TrimSpace(l)
 		if m := regionStartRe.FindStringSubmatch(t); m != nil {
 			current = m[1]
@@ -261,14 +261,43 @@ func maskBlockComments(lines []string) []string {
 }
 
 // conflicts reports whether any of lines translates the key of e differently.
-func conflicts(lines []string, e entry) bool {
+// code is lines without block comment text. A block comment on the entry line of
+// e counts as different unless the other line has it too, so it is never
+// dropped.
+func conflicts(lines, code []string, e entry) bool {
 	want, _ := maskLine(e.line(), longBracket{})
+	annotated := want != e.line()
 	want = strings.TrimSpace(want)
-	return !e.commented && slices.ContainsFunc(lines, func(l string) bool {
+	for i, l := range code {
 		t := strings.TrimSpace(l)
 		m := entryRe.FindStringSubmatch(t)
-		return m != nil && m[1] == "" && m[2] == e.key && t != want
-	})
+		if m == nil || m[1] != "" || m[2] != e.key {
+			continue
+		}
+		if t != want || annotated && strings.TrimSpace(lines[i]) != e.line() {
+			return true
+		}
+	}
+	return false
+}
+
+// findKey returns the index of the line in the region r that holds key, or -1,
+// and whether that line is a stub. A translation is preferred over a stub.
+func findKey(code []string, r region, key string) (at int, stub bool) {
+	at = -1
+	for i := r.start + 1; i < r.end; i++ {
+		m := entryRe.FindStringSubmatch(strings.TrimSpace(code[i]))
+		if m == nil || m[2] != key {
+			continue
+		}
+		if m[1] == "" {
+			return i, false
+		}
+		if at < 0 {
+			at, stub = i, true
+		}
+	}
+	return at, stub
 }
 
 // mergeEntry adds e to the region r. A key the region already has is kept
@@ -276,24 +305,22 @@ func conflicts(lines []string, e entry) bool {
 // the file is an error. Comments are kept either way.
 func mergeEntry(lines []string, r region, e entry) ([]string, error) {
 	code := maskBlockComments(lines)
-	if conflicts(code, e) {
+	if !e.commented && conflicts(lines, code, e) {
 		return nil, fmt.Errorf("key %q, bound for %q, is also translated with different text", e.key, r.name)
 	}
-	for i := r.start + 1; i < r.end; i++ {
-		m := entryRe.FindStringSubmatch(strings.TrimSpace(code[i]))
-		if m == nil || m[2] != e.key {
-			continue
-		}
-		if !e.commented && m[1] != "" {
-			// A stub after a closing "]]" shares its line, which must stay.
-			if code[i] != lines[i] {
-				return slices.Insert(lines, i+1, append(newComments(lines, r, e), e.lines[len(e.lines)-1])...), nil
-			}
-			return slices.Replace(lines, i, i+1, append(newComments(lines, r, e), e.lines[len(e.lines)-1])...), nil
-		}
+	i, stub := findKey(code, r, e.key)
+	switch {
+	case i < 0:
+		return slices.Insert(lines, r.end, e.lines...), nil
+	case e.commented || !stub:
 		return slices.Insert(lines, i, newComments(lines, r, e)...), nil
 	}
-	return slices.Insert(lines, r.end, e.lines...), nil
+	added := append(newComments(lines, r, e), e.lines[len(e.lines)-1])
+	// A stub after a closing "]]" shares its line, which must stay.
+	if code[i] != lines[i] {
+		return slices.Insert(lines, i+1, added...), nil
+	}
+	return slices.Replace(lines, i, i+1, added...), nil
 }
 
 // findVersion returns the index of the closed region for version, or -1.
@@ -466,13 +493,14 @@ var (
 )
 
 // quoteFor is ShellQuote for an operating system. cmd.exe does not treat single
-// quotes as quotes, so Windows gets double quotes.
+// quotes as quotes, so Windows gets double quotes. Backslashes become slashes
+// there, because a trailing one would escape the closing quote.
 func quoteFor(goos, s string) string {
 	if goos == "windows" {
 		if plainWindowsArgRe.MatchString(s) {
 			return s
 		}
-		return `"` + s + `"`
+		return `"` + strings.ReplaceAll(s, `\`, "/") + `"`
 	}
 	if plainArgRe.MatchString(s) {
 		return s

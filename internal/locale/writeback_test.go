@@ -248,6 +248,7 @@ func TestQuoteFor(t *testing.T) {
 		{"windows", ".", "."},
 		{"windows", `C:\Addon\locale`, `C:\Addon\locale`},
 		{"windows", "My Addon", `"My Addon"`},
+		{"windows", `C:\My Addon\`, `"C:/My Addon/"`},
 	} {
 		if got := quoteFor(tc.goos, tc.in); got != tc.want {
 			t.Errorf("%s %q: got %s, want %s", tc.goos, tc.in, got, tc.want)
@@ -413,4 +414,50 @@ func TestWriteBackRefusesShallowClone(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "shallow") {
 		t.Fatalf("err = %v", err)
 	}
+}
+
+func TestWriteBackRefusesToDropBlockNote(t *testing.T) {
+	r := newTestRepo(t)
+	r.write("locale/enUS.lua", file(reg("v1.1.0", a)))
+	r.commit("v1.1.0")
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a+" --[[ note ]]"), reg("v1.1.0", a)))
+
+	_, err := PlanWriteBack(filepath.Join(r.root, "locale"))
+	if err == nil || !strings.Contains(err.Error(), "different text") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestWriteBackMergesMatchingBlockNoteOnce(t *testing.T) {
+	noted := a + " --[[ note ]]"
+	r := newTestRepo(t)
+	r.write("locale/enUS.lua", file(reg("v1.1.0", a)))
+	r.commit("v1.1.0")
+	r.write("locale/enUS.lua", file(reg(TokenRegion, noted), reg("v1.1.0", noted)))
+
+	r.writeBack("locale")
+	r.want("locale/enUS.lua", file(reg(TokenRegion), reg("v1.1.0", noted)))
+}
+
+func TestWriteBackAddsRepeatedKeyOnceAfterSharedStub(t *testing.T) {
+	closing := []string{"--[[", "old", "]] " + stubA}
+	r := newTestRepo(t)
+	r.write("locale/enUS.lua", file(reg("1.1.0", a)))
+	r.write("locale/deDE.lua", file(reg("1.1.0", stubA)))
+	r.commit("v1.1.0")
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a), reg("1.1.0", a)))
+	r.write("locale/deDE.lua", file(reg(TokenRegion, deA, deA), reg("1.1.0", closing...)))
+
+	r.writeBack("locale")
+	r.want("locale/deDE.lua", file(reg(TokenRegion), reg("1.1.0", append(closing, deA)...)))
+}
+
+func TestWriteBackKeyInBlockCommentIsNotReleased(t *testing.T) {
+	r := newTestRepo(t)
+	r.write("locale/enUS.lua", file(reg(TokenRegion, "--[[", a, "]]")))
+	r.commit("v1.0.0")
+	r.write("locale/enUS.lua", file(reg(TokenRegion, a)))
+
+	r.writeBack("locale")
+	r.want("locale/enUS.lua", file(reg(TokenRegion, a)))
 }
