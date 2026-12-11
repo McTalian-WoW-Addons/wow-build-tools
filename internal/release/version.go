@@ -16,7 +16,8 @@ type Version struct{ Major, Minor, Patch int }
 
 func (v Version) String() string { return fmt.Sprintf("%d.%d.%d", v.Major, v.Minor, v.Patch) }
 
-func (v Version) less(o Version) bool {
+// Less reports whether v is older than o.
+func (v Version) Less(o Version) bool {
 	if v.Major != o.Major {
 		return v.Major < o.Major
 	}
@@ -69,7 +70,7 @@ func LatestTag(dir string) (Version, error) {
 	if len(versions) == 0 {
 		return Version{}, fmt.Errorf("no MAJOR.MINOR.PATCH git tags found in %s; pass --tag", dir)
 	}
-	sort.Slice(versions, func(i, j int) bool { return versions[i].less(versions[j]) })
+	sort.Slice(versions, func(i, j int) bool { return versions[i].Less(versions[j]) })
 	return versions[len(versions)-1], nil
 }
 

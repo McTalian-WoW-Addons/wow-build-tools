@@ -63,7 +63,7 @@ func latestMergedTag(dir, ref string) (string, Version, error) {
 	var best Version
 	for _, line := range strings.Split(out, "\n") {
 		v, err := ParseVersion(line)
-		if err == nil && (tag == "" || best.less(v)) {
+		if err == nil && (tag == "" || best.Less(v)) {
 			tag, best = strings.TrimSpace(line), v
 		}
 	}

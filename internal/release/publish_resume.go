@@ -70,7 +70,7 @@ func (p *publisher) latestOriginTag(commit string) string {
 	var best Version
 	for name, hash := range p.remote.tags {
 		v, err := ParseVersion(name)
-		if err == nil && (tag == "" || best.less(v)) && p.git.isAncestor(hash, commit) {
+		if err == nil && (tag == "" || best.Less(v)) && p.git.isAncestor(hash, commit) {
 			tag, best = name, v
 		}
 	}
@@ -158,7 +158,7 @@ func (p *publisher) nothingLeft(j job, tip string) error {
 func isNewer(tag, version string) bool {
 	a, errA := ParseVersion(tag)
 	b, errB := ParseVersion(version)
-	return errA == nil && errB == nil && b.less(a)
+	return errA == nil && errB == nil && b.Less(a)
 }
 
 // findPending returns the job to tag a release commit in after..to that has no
