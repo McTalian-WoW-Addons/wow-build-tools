@@ -35,7 +35,15 @@ func CheckToken(localeDir string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		content, found, err := contentAt(tags[0], nil)
+		// The current enUS keys let the lost-reference guard fire when the
+		// tag has no matching reference file.
+		open := map[string]bool{}
+		if raw, err := os.ReadFile(filepath.Join(localeDir, referenceFile)); err == nil {
+			for k := range keyRegions(string(raw)) {
+				open[k] = true
+			}
+		}
+		content, found, err := contentAt(tags[0], open)
 		if err != nil {
 			return nil, err
 		}

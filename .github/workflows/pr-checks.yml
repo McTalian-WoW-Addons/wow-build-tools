@@ -274,7 +274,7 @@ jobs:
     # Enforces the locale rules on the PR diff (no leftover `--#region next`,
     # new keys in the top region above the latest tag, no stale translations).
     # PR-only: needs a base branch; merge_group runs were already checked as PRs.
-    if: ${{ inputs.i18n-enabled && inputs.locale-changes-ref != '' && github.event_name == 'pull_request' }}
+    if: ${{ inputs.i18n-enabled && (inputs.locale-changes-ref != '' || inputs.locale-token-region) && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -288,6 +288,7 @@ jobs:
           fetch-depth: 0
 
       - name: Checkout wow-addon-trunk-configs (locale scripts)
+        if: ${{ !inputs.locale-token-region }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: McTalian-WoW-Addons/wow-addon-trunk-configs
