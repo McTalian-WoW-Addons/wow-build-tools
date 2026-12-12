@@ -15,8 +15,9 @@ import (
 // under the token (a release whose write-back has not landed yet).
 //
 // The newest tag is the newest MAJOR.MINOR.PATCH tag reachable from HEAD. With
-// no tag, every key outside the token region is new.
-func CheckToken(localeDir string) ([]string, error) {
+// no tag, every key outside the token region is new. ignoreDeleted lists
+// deleted enUS.lua paths, from the repository root, that are other files.
+func CheckToken(localeDir string, ignoreDeleted ...string) ([]string, error) {
 	paths, err := filepath.Glob(filepath.Join(localeDir, "*.lua"))
 	if err != nil {
 		return nil, err
@@ -31,7 +32,7 @@ func CheckToken(localeDir string) ([]string, error) {
 	}
 	released := map[string]string{}
 	if len(tags) > 0 {
-		contentAt, err := referenceAt(localeDir, nil)
+		contentAt, err := referenceAt(localeDir, ignoreDeleted)
 		if err != nil {
 			return nil, err
 		}

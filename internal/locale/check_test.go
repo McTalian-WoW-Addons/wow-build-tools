@@ -92,3 +92,21 @@ func TestCheckTokenNoTagsEveryKeyIsNew(t *testing.T) {
 		t.Errorf("want one problem, got %v", p)
 	}
 }
+
+func TestCheckTokenIgnoresNamedDeletedFile(t *testing.T) {
+	r := newTestRepo(t)
+	r.write("Libs/Foo/locale/enUS.lua", file(reg("1.0.0", a, b, old)))
+	r.commit("v1.0.0")
+	r.git("rm", "-q", "-r", "Libs")
+	r.write("Addon/locale/enUS.lua", file(reg(TokenRegion, a, c)))
+	r.commit()
+	dir := filepath.Join(r.root, "Addon/locale")
+
+	_, err := CheckToken(dir)
+	if err == nil || !strings.Contains(err.Error(), "--ignore-deleted Libs/Foo/locale/enUS.lua") {
+		t.Fatalf("err = %v", err)
+	}
+	if p, err := CheckToken(dir, "Libs/Foo/locale/enUS.lua"); err != nil || len(p) != 0 {
+		t.Errorf("ignored: problems %v, err %v", p, err)
+	}
+}

@@ -163,7 +163,10 @@ func checkNoRelease(cmd *cobra.Command, dir, base string) error {
 	return nil
 }
 
-var localeCheckDir string
+var (
+	localeCheckDir     string
+	localeCheckIgnored []string
+)
 
 var localeCheckCmd = &cobra.Command{
 	Use:   "check",
@@ -181,7 +184,7 @@ region. Repos that did not keep using "locale resolve".`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cmd.SilenceUsage = true
-		problems, err := locale.CheckToken(localeCheckDir)
+		problems, err := locale.CheckToken(localeCheckDir, localeCheckIgnored...)
 		if err != nil {
 			return err
 		}
@@ -197,4 +200,5 @@ region. Repos that did not keep using "locale resolve".`,
 func init() {
 	localeCmd.AddCommand(localeCheckCmd)
 	localeCheckCmd.Flags().StringVar(&localeCheckDir, "dir", ".", "Locale directory")
+	localeCheckCmd.Flags().StringArrayVar(&localeCheckIgnored, "ignore-deleted", nil, "Deleted enUS.lua that is another file, from the repository root (repeatable)")
 }
