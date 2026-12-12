@@ -29,9 +29,15 @@ attempts=${ATTEMPTS:-3}
 if [[ -z ${LOCALE_DIRS:-} ]]; then
 	: "${ADDON_NAME:?ADDON_NAME or LOCALE_DIRS is required}"
 	prefix=${PROJECT_ROOT:+${PROJECT_ROOT%/}/}
+	# The primary is always written back, so a wrong path fails. The other
+	# folders only when they have locale/enUS.lua, as the translation checks do.
 	LOCALE_DIRS="${prefix}${LOCALE_DIR:-${ADDON_NAME}/locale}"
 	for name in ${ADDON_NAMES:-}; do
-		LOCALE_DIRS+=$'\n'"${prefix}${name}/locale"
+		if [[ -f ${prefix}${name}/locale/enUS.lua ]]; then
+			LOCALE_DIRS+=$'\n'"${prefix}${name}/locale"
+		else
+			echo "${name}: no ${prefix}${name}/locale/enUS.lua, skipping locale write-back"
+		fi
 	done
 fi
 
@@ -78,19 +84,41 @@ repair)
 		echo "HEAD is a release; no locale repair"
 		exit 0
 	fi
+	# Only the branch tip can be repaired. Behind it, the run is a re-run or was
+	# overtaken: "release publish" resumes or releases nothing, and a commit
+	# here would diverge from the branch.
+	git fetch -q --force origin "${branch}"
+	tip=$(git rev-parse FETCH_HEAD)
+	start=$(git rev-parse HEAD)
+	if [[ ${start} != "${tip}" ]]; then
+		echo "HEAD is not the tip of ${branch}; no locale repair"
+		exit 0
+	fi
 	move_keys
 	if [[ ${changed} != true ]]; then
 		echo "no released locale keys under the token region"
 		exit 0
 	fi
-	git_commit -m "chore(locale): move released keys to their version region [skip ci]"
-	# A rejected push means the branch moved. "release publish" then releases
-	# nothing, and the run for the newer commit repairs and releases.
+	git_commit -m "chore(locale): move released keys to their version region"
 	if git push --no-verify origin "HEAD:refs/heads/${branch}"; then
 		echo "pushed the locale repair to ${branch}"
-	else
-		echo "::warning::${branch} moved while repairing the locale files; the run for the newer commit releases"
+		exit 0
 	fi
+	# Drop the unpushed commit: a HEAD the branch does not contain is refused
+	# by "release publish".
+	git reset -q --hard "${start}"
+	git fetch -q --force origin "${branch}"
+	tip=$(git rev-parse FETCH_HEAD)
+	if [[ ${tip} != "${start}" ]]; then
+		# "release publish" then releases nothing; the run for the newer commit
+		# repairs and releases.
+		echo "::warning::${branch} moved while repairing the locale files; the run for the newer commit releases"
+		exit 0
+	fi
+	# The branch did not move, so the push was refused (protection, missing App
+	# bypass). Releasing now would stamp the released keys with the new version.
+	echo "::error::could not push the locale repair to ${branch}; the release App needs to bypass its branch protection"
+	exit 1
 	;;
 writeback)
 	for ((i = 1; i <= attempts; i++)); do
@@ -107,8 +135,10 @@ writeback)
 			echo "wrote back ${tag:-the release} locale keys to ${branch}"
 			exit 0
 		fi
-		echo "push rejected (attempt ${i} of ${attempts}); ${branch} moved"
-		sleep $((i * 2))
+		echo "push rejected (attempt ${i} of ${attempts})"
+		if ((i < attempts)); then
+			sleep $((i * 2))
+		fi
 	done
 	echo "::error::could not push the locale write-back to ${branch} after ${attempts} attempts"
 	exit 1

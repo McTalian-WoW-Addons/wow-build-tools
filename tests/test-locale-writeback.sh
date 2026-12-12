@@ -18,6 +18,7 @@ for name in $(compgen -e); do
 	esac
 done
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t.invalid
 export WBT="${tmp}/wow-build-tools" LOCALE_DIRS="Addon/locale" ATTEMPTS=3
 
 fail() {
@@ -84,14 +85,72 @@ head=$(git rev-parse HEAD)
 now=$(git rev-parse HEAD)
 [[ ${now} == "${head}" ]] || fail "repair committed on a tagged HEAD"
 
-# repair with a rejected push: warns and leaves the release to the newer run
-new_repo "${tmp}/repair-rejected"
-g commit -q --allow-empty -m "feat: second"
-g push -q origin main
-mkdir -p "${tmp}/origin.git/hooks"
+# repair_fixture makes a clone whose HEAD, the tip of origin, has KeyA from
+# v1.0.0 still under the token, with a release config for "release publish".
+repair_fixture() {
+	new_repo "$1"
+	printf 'source: commits\nrules: {feat: minor}\nbranches: [main]\n' >.wbt-release.yaml
+	g add -A
+	g commit -qm "feat: second"
+	g push -q origin main
+	mkdir -p "${tmp}/origin.git/hooks"
+}
+
+# repair, rejected because the branch moved: the unpushed repair commit is
+# dropped, so "release publish" takes the benign "moved" path.
+repair_fixture "${tmp}/repair-moved"
+start=$(git rev-parse HEAD)
+other=$(git --git-dir="${tmp}/origin.git" commit-tree 'main^{tree}' -p main -m "feat: other run")
+printf '#!/bin/sh\nunset GIT_QUARANTINE_PATH GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES\ngit --git-dir=%s update-ref refs/heads/main %s\nexit 1\n' \
+	"${tmp}/origin.git" "${other}" >"${tmp}/origin.git/hooks/pre-receive"
+chmod +x "${tmp}/origin.git/hooks/pre-receive"
+"${wbt}/scripts/locale/writeback.sh" repair || fail "a repair that lost the race must not fail"
+now=$(git rev-parse HEAD)
+[[ ${now} == "${start}" ]] || fail "the rejected repair commit stayed on HEAD"
+status=0
+out=$("${WBT}" release publish --dry-run --repo-url https://github.com/o/r 2>&1) || status=$?
+[[ ${status} == 0 ]] || fail "release publish refused after a rejected repair: ${out}"
+grep -q "has moved past HEAD" <<<"${out}" || fail "release publish did not take the moved path: ${out}"
+
+# repair, rejected while the branch did not move (no bypass): fails, HEAD restored
+repair_fixture "${tmp}/repair-denied"
+start=$(git rev-parse HEAD)
 printf '#!/bin/sh\nexit 1\n' >"${tmp}/origin.git/hooks/pre-receive"
 chmod +x "${tmp}/origin.git/hooks/pre-receive"
-"${wbt}/scripts/locale/writeback.sh" repair || fail "a rejected repair push must not fail"
+if "${wbt}/scripts/locale/writeback.sh" repair; then
+	fail "a refused repair push must fail, or the release stamps the old keys"
+fi
+now=$(git rev-parse HEAD)
+[[ ${now} == "${start}" ]] || fail "the refused repair commit stayed on HEAD"
+
+# repair, HEAD behind the tip (a re-run after the release commit): nothing is
+# committed, and "release publish" is left to resume or release nothing
+repair_fixture "${tmp}/repair-behind"
+start=$(git rev-parse HEAD)
+g commit -q --allow-empty -m "chore(release): 1.1.0 [skip ci]"
+g push -q origin main
+g reset -q --hard "${start}"
+out=$("${wbt}/scripts/locale/writeback.sh" repair)
+grep -q "not the tip" <<<"${out}" || fail "repair did not skip behind the tip: ${out}"
+now=$(git rev-parse HEAD)
+[[ ${now} == "${start}" ]] || fail "repair committed behind the tip"
+
+# default dirs: an extra addon folder without locale/enUS.lua is skipped, the
+# primary and an explicit LOCALE_DIRS must still exist
+repair_fixture "${tmp}/dirs"
+mkdir -p Mod
+start=$(git rev-parse HEAD)
+out=$(ADDON_NAME=Addon ADDON_NAMES="Mod" LOCALE_DIRS="" "${wbt}/scripts/locale/writeback.sh" repair) ||
+	fail "an extra folder without locale files must be skipped: ${out}"
+grep -q "Mod: no Mod/locale/enUS.lua" <<<"${out}" || fail "skip not reported: ${out}"
+now=$(git rev-parse HEAD)
+[[ ${now} != "${start}" ]] || fail "the primary was not repaired"
+if ADDON_NAME=Nope ADDON_NAMES="" LOCALE_DIRS="" "${wbt}/scripts/locale/writeback.sh" repair >/dev/null 2>&1; then
+	fail "a wrong primary locale path must fail"
+fi
+if LOCALE_DIRS="Typo/locale" "${wbt}/scripts/locale/writeback.sh" repair >/dev/null 2>&1; then
+	fail "an explicit LOCALE_DIRS typo must fail"
+fi
 
 # writeback: nothing under the token in the tag, so no commit
 new_repo "${tmp}/wb-none"

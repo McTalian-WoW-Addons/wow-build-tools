@@ -352,9 +352,10 @@ jobs:
 
       # Keys an earlier tag shipped but a failed write-back left under the token
       # would be stamped with the new version. They move before the tag, as a
-      # commit that releases nothing. If the branch moved meanwhile the push is
-      # rejected and "release publish" releases nothing; the newer run repairs.
-      # Skipped when HEAD is a release, so an unfinished one can be resumed.
+      # commit that releases nothing. Skipped unless HEAD is the branch tip and
+      # not a release. A push that lost a race is dropped, so "release publish"
+      # releases nothing and the newer run repairs; a push refused with the
+      # branch unmoved (no App bypass) fails the job.
       - name: Repair locale regions
         if: inputs.locale-writeback && !inputs.release-dry-run
         env:
