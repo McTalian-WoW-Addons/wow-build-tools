@@ -110,9 +110,10 @@ Set `locale-token-region: true` to switch the locale check to the
 `@project-version@` token. New keys (any key the latest release tag does not
 have) must sit under `--#region @project-version@`, in every file of the locale
 directory; existing regions, with or without a `v`, stay valid. The `next` and
-pending-version rules (`check_locale_changes.py` and `locale resolve --check`)
-are skipped while it is on, so stale-translation checks are off until
-wow-addon-trunk-configs supports the token. The default is `false`: repos that
+pending-version rules (`locale resolve --check`) are skipped while it is on.
+`check_locale_changes.py` still runs, with `--token-region`, from
+wow-addon-trunk-configs `v0.5.0` (pinned; `locale-changes-ref` is not needed
+and is ignored), so the stale-translation rule stays on. The default is `false`: repos that
 do not opt in see no change. Locally: `wbt locale check --dir <localeDir>`.
 
 ### Reusable workflows: several addon folders

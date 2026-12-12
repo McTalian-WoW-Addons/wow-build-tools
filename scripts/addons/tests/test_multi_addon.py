@@ -125,6 +125,15 @@ class LocaleTests(RepoCase):
         self.assertTrue(err.strip().endswith("Core, Core_Alpha"), err)
         self.assertEqual(self.run_main("locale-check", "--binary", "true")[0], 0)
 
+    def test_locale_changes_passes_token_region_only_when_asked(self):
+        write(
+            "script.py",
+            "import sys\nsys.exit(0 if '--token-region' in sys.argv else 1)\n",
+        )
+        args = ("locale-changes", "--script", "script.py", "--base-ref", "main")
+        self.assertEqual(self.run_main(*args, "--token-region")[0], 0)
+        self.assertEqual(self.run_main(*args)[0], 1)
+
 
 class PackageTests(RepoCase):
     def make_zip(self, name, *entries):

@@ -181,6 +181,7 @@ def cmd_locale_changes(folders, args, env):
                 locale_dir,
                 "--base-ref",
                 args.base_ref,
+                *(["--token-region"] if args.token_region else []),
             ],
         )
         for addon, locale_dir in locale_targets(folders, env.get("LOCALE_DIR", ""))
@@ -297,7 +298,13 @@ def parse_args(argv=None):
         ("--ignore-files", {"default": ""}),
     )
     add("missing-keys", cmd_missing_keys, ("--locale-table", {"default": "L"}))
-    add("locale-changes", cmd_locale_changes, ("--script", required), base_ref)
+    add(
+        "locale-changes",
+        cmd_locale_changes,
+        ("--script", required),
+        base_ref,
+        ("--token-region", {"action": "store_true"}),
+    )
     add("locale-resolve", cmd_locale_resolve, binary, base_ref)
     add("locale-check", cmd_locale_check, binary)
     add("check-zip", cmd_check_zip, release_dir)
