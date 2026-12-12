@@ -208,6 +208,13 @@ def cmd_locale_resolve(folders, args, env):
     )
 
 
+def cmd_locale_check(folders, args, env):
+    run_each(
+        (addon, [args.binary, "locale", "check", "--dir", locale_dir])
+        for addon, locale_dir in locale_targets(folders, env.get("LOCALE_DIR", ""))
+    )
+
+
 def zip_folders(path):
     """Top-level folders of a zip that hold a .toc file directly."""
     with zipfile.ZipFile(path) as archive:
@@ -292,6 +299,7 @@ def parse_args(argv=None):
     add("missing-keys", cmd_missing_keys, ("--locale-table", {"default": "L"}))
     add("locale-changes", cmd_locale_changes, ("--script", required), base_ref)
     add("locale-resolve", cmd_locale_resolve, binary, base_ref)
+    add("locale-check", cmd_locale_check, binary)
     add("check-zip", cmd_check_zip, release_dir)
     add("toc-check", cmd_toc_check, binary, release_dir)
     return parser.parse_args(argv)

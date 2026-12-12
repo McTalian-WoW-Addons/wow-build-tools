@@ -117,6 +117,14 @@ class LocaleTests(RepoCase):
         self.assertEqual(code, 1)
         self.assertTrue(err.strip().endswith("Core, Core_Alpha"), err)
 
+    def test_locale_check_runs_binary_in_every_locale_dir(self):
+        code, _, err = self.run_main(
+            "locale-check", "--binary", "false", DISCOVER_ADDONS="true"
+        )
+        self.assertEqual(code, 1)
+        self.assertTrue(err.strip().endswith("Core, Core_Alpha"), err)
+        self.assertEqual(self.run_main("locale-check", "--binary", "true")[0], 0)
+
 
 class PackageTests(RepoCase):
     def make_zip(self, name, *entries):

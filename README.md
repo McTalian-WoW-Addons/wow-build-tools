@@ -104,6 +104,17 @@ jobs:
       locale-changes-ref: v0.3.0 # a tag that includes check_locale_changes.py
 ```
 
+#### Token region (opt-in)
+
+Set `locale-token-region: true` to switch the locale check to the
+`@project-version@` token. New keys (any key the latest release tag does not
+have) must sit under `--#region @project-version@`, in every file of the locale
+directory; existing regions, with or without a `v`, stay valid. The `next` and
+pending-version rules (`check_locale_changes.py` and `locale resolve --check`)
+are skipped while it is on, so stale-translation checks are off until
+wow-addon-trunk-configs supports the token. The default is `false`: repos that
+do not opt in see no change. Locally: `wbt locale check --dir <localeDir>`.
+
 ### Reusable workflows: several addon folders
 
 A repo that ships a core addon plus module addons can cover every folder with

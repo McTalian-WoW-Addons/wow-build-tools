@@ -108,6 +108,11 @@ on:
         required: false
         type: string
         default: ""
+      locale-token-region:
+        description: Opt in to the project-version token region for new locale keys. New keys must sit under `--#region @project-version@`; the "next" region and the pending-version rules no longer apply. While on, check_locale_changes.py is skipped (it rejects the token region), so stale-translation checks are off until it supports the token.
+        required: false
+        type: boolean
+        default: false
       wbt-ref:
         description: wow-build-tools ref providing the action, binary and scripts (default v2)
         required: false
@@ -290,7 +295,7 @@ jobs:
           path: .trunk-configs
 
       - name: Check locale changes
-        if: inputs.addon-names == '' && !inputs.discover-addons
+        if: inputs.addon-names == '' && !inputs.discover-addons && !inputs.locale-token-region
         env:
           BASE_REF: origin/${{ github.base_ref }}
           LOCALE_DIR: ${{ inputs.locale-dir || format('{0}/locale', inputs.addon-name) }}
@@ -328,7 +333,7 @@ jobs:
           go build -o dist/wow-build-tools .
 
       - name: Check locale region matches the pending version
-        if: inputs.addon-names == '' && !inputs.discover-addons
+        if: inputs.addon-names == '' && !inputs.discover-addons && !inputs.locale-token-region
         env:
           BASE_REF: origin/${{ github.base_ref }}
           LOCALE_DIR: ${{ inputs.locale-dir || format('{0}/locale', inputs.addon-name) }}
@@ -337,7 +342,7 @@ jobs:
             --dir "$LOCALE_DIR" --bump auto --base "$BASE_REF" --check
 
       - name: Check locale changes (all addon folders)
-        if: inputs.addon-names != '' || inputs.discover-addons
+        if: (inputs.addon-names != '' || inputs.discover-addons) && !inputs.locale-token-region
         env:
           ADDON_NAME: ${{ inputs.addon-name }}
           ADDON_NAMES: ${{ inputs.addon-names }}
@@ -350,7 +355,7 @@ jobs:
             --base-ref "$BASE_REF"
 
       - name: Check locale region matches the pending version (all addon folders)
-        if: inputs.addon-names != '' || inputs.discover-addons
+        if: (inputs.addon-names != '' || inputs.discover-addons) && !inputs.locale-token-region
         env:
           ADDON_NAME: ${{ inputs.addon-name }}
           ADDON_NAMES: ${{ inputs.addon-names }}
@@ -360,6 +365,26 @@ jobs:
         run: |
           python3 .wbt/scripts/addons/multi_addon.py locale-resolve \
             --binary .wbt/dist/wow-build-tools --base-ref "$BASE_REF"
+
+      # Token mode: the same locale-changes-ref checkout is not used. New keys
+      # (not in the latest tag) must sit under --#region @project-version@.
+      - name: Check new locale keys use the token region
+        if: inputs.locale-token-region && inputs.addon-names == '' && !inputs.discover-addons
+        env:
+          LOCALE_DIR: ${{ inputs.locale-dir || format('{0}/locale', inputs.addon-name) }}
+        run: |
+          .wbt/dist/wow-build-tools locale check --dir "$LOCALE_DIR"
+
+      - name: Check new locale keys use the token region (all addon folders)
+        if: inputs.locale-token-region && (inputs.addon-names != '' || inputs.discover-addons)
+        env:
+          ADDON_NAME: ${{ inputs.addon-name }}
+          ADDON_NAMES: ${{ inputs.addon-names }}
+          DISCOVER_ADDONS: ${{ inputs.discover-addons }}
+          LOCALE_DIR: ${{ inputs.locale-dir }}
+        run: |
+          python3 .wbt/scripts/addons/multi_addon.py locale-check \
+            --binary .wbt/dist/wow-build-tools
 
   run_tests:
     runs-on: ubuntu-latest
