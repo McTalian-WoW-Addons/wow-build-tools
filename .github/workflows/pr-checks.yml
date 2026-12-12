@@ -20,6 +20,7 @@
 #   locale-changes-ref:  wow-addon-trunk-configs ref (tag or SHA) providing
 #                        check_locale_changes.py. Required to enable the
 #                        locale-changes check (needs i18n-enabled); empty skips it
+#                        unless locale-token-region is on (it pins v0.5.0)
 #   locale-xml:          XML file listing locale scripts (default: index.xml)
 #   locale-table:        Locale table name used in addon code (default: L)
 #   i18n-ignore-dirs:    Extra directories to ignore in hardcode string check
@@ -105,6 +106,16 @@ on:
         default: ""
       locale-changes-ref:
         description: wow-addon-trunk-configs ref (tag or SHA) that provides check_locale_changes.py. Required to run the locale-changes check (requires i18n-enabled); leave empty to skip it. Pin a released tag.
+        required: false
+        type: string
+        default: ""
+      locale-token-region:
+        description: Opt in to the project-version token region for new locale keys. New keys must sit under `--#region @project-version@`; the "next" region and the pending-version rules no longer apply. While on, check_locale_changes.py runs with --token-region from wow-addon-trunk-configs v0.5.0 (locale-changes-ref is not needed and is ignored), so the stale-translation rule stays on.
+        required: false
+        type: boolean
+        default: false
+      locale-ignore-deleted:
+        description: Newline-separated enUS.lua paths, from the repository root, that were deleted since the latest release tag but are another file (not a lost reference). Each is passed to `locale check` as --ignore-deleted. Only used with locale-token-region.
         required: false
         type: string
         default: ""
@@ -269,7 +280,7 @@ jobs:
     # Enforces the locale rules on the PR diff (no leftover `--#region next`,
     # new keys in the top region above the latest tag, no stale translations).
     # PR-only: needs a base branch; merge_group runs were already checked as PRs.
-    if: ${{ inputs.i18n-enabled && inputs.locale-changes-ref != '' && github.event_name == 'pull_request' }}
+    if: ${{ inputs.i18n-enabled && (inputs.locale-changes-ref != '' || inputs.locale-token-region) && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -282,11 +293,13 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Token mode pins the first release with --token-region; an older
+      # locale-changes-ref would reject the flag.
       - name: Checkout wow-addon-trunk-configs (locale scripts)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: McTalian-WoW-Addons/wow-addon-trunk-configs
-          ref: ${{ inputs.locale-changes-ref }}
+          ref: ${{ inputs.locale-token-region && 'v0.5.0' || inputs.locale-changes-ref }}
           path: .trunk-configs
 
       - name: Check locale changes
@@ -294,10 +307,12 @@ jobs:
         env:
           BASE_REF: origin/${{ github.base_ref }}
           LOCALE_DIR: ${{ inputs.locale-dir || format('{0}/locale', inputs.addon-name) }}
+          TOKEN_REGION: ${{ inputs.locale-token-region && '--token-region' || '' }}
         run: |
+          # shellcheck disable=SC2086 # empty unless token mode
           python3 .trunk-configs/scripts/check_locale_changes/check_locale_changes.py \
             --locale-dir "$LOCALE_DIR" \
-            --base-ref "$BASE_REF"
+            --base-ref "$BASE_REF" $TOKEN_REGION
 
       # The region this PR adds must be the version the release will use:
       # latest tag plus the bump from the PR's own commits (the same rules
@@ -328,7 +343,7 @@ jobs:
           go build -o dist/wow-build-tools .
 
       - name: Check locale region matches the pending version
-        if: inputs.addon-names == '' && !inputs.discover-addons
+        if: inputs.addon-names == '' && !inputs.discover-addons && !inputs.locale-token-region
         env:
           BASE_REF: origin/${{ github.base_ref }}
           LOCALE_DIR: ${{ inputs.locale-dir || format('{0}/locale', inputs.addon-name) }}
@@ -339,18 +354,20 @@ jobs:
       - name: Check locale changes (all addon folders)
         if: inputs.addon-names != '' || inputs.discover-addons
         env:
+          TOKEN_REGION: ${{ inputs.locale-token-region && '--token-region' || '' }}
           ADDON_NAME: ${{ inputs.addon-name }}
           ADDON_NAMES: ${{ inputs.addon-names }}
           DISCOVER_ADDONS: ${{ inputs.discover-addons }}
           LOCALE_DIR: ${{ inputs.locale-dir }}
           BASE_REF: origin/${{ github.base_ref }}
         run: |
+          # shellcheck disable=SC2086 # empty unless token mode
           python3 .wbt/scripts/addons/multi_addon.py locale-changes \
             --script .trunk-configs/scripts/check_locale_changes/check_locale_changes.py \
-            --base-ref "$BASE_REF"
+            --base-ref "$BASE_REF" $TOKEN_REGION
 
       - name: Check locale region matches the pending version (all addon folders)
-        if: inputs.addon-names != '' || inputs.discover-addons
+        if: (inputs.addon-names != '' || inputs.discover-addons) && !inputs.locale-token-region
         env:
           ADDON_NAME: ${{ inputs.addon-name }}
           ADDON_NAMES: ${{ inputs.addon-names }}
@@ -360,6 +377,32 @@ jobs:
         run: |
           python3 .wbt/scripts/addons/multi_addon.py locale-resolve \
             --binary .wbt/dist/wow-build-tools --base-ref "$BASE_REF"
+
+      # Token mode: replaces the next-region and pending-version checks. New keys
+      # (not in the latest tag) must sit under --#region @project-version@.
+      - name: Check new locale keys use the token region
+        if: inputs.locale-token-region && inputs.addon-names == '' && !inputs.discover-addons
+        env:
+          LOCALE_DIR: ${{ inputs.locale-dir || format('{0}/locale', inputs.addon-name) }}
+          IGNORE_DELETED: ${{ inputs.locale-ignore-deleted }}
+        run: |
+          args=()
+          while IFS= read -r path; do
+            [ -n "$path" ] && args+=(--ignore-deleted "$path")
+          done <<< "$IGNORE_DELETED"
+          .wbt/dist/wow-build-tools locale check --dir "$LOCALE_DIR" "${args[@]}"
+
+      - name: Check new locale keys use the token region (all addon folders)
+        if: inputs.locale-token-region && (inputs.addon-names != '' || inputs.discover-addons)
+        env:
+          ADDON_NAME: ${{ inputs.addon-name }}
+          ADDON_NAMES: ${{ inputs.addon-names }}
+          DISCOVER_ADDONS: ${{ inputs.discover-addons }}
+          LOCALE_DIR: ${{ inputs.locale-dir }}
+          IGNORE_DELETED: ${{ inputs.locale-ignore-deleted }}
+        run: |
+          python3 .wbt/scripts/addons/multi_addon.py locale-check \
+            --binary .wbt/dist/wow-build-tools
 
   run_tests:
     runs-on: ubuntu-latest

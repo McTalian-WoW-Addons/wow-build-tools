@@ -117,6 +117,44 @@ class LocaleTests(RepoCase):
         self.assertEqual(code, 1)
         self.assertTrue(err.strip().endswith("Core, Core_Alpha"), err)
 
+    def test_locale_check_runs_binary_in_every_locale_dir(self):
+        code, _, err = self.run_main(
+            "locale-check", "--binary", "false", DISCOVER_ADDONS="true"
+        )
+        self.assertEqual(code, 1)
+        self.assertTrue(err.strip().endswith("Core, Core_Alpha"), err)
+        self.assertEqual(self.run_main("locale-check", "--binary", "true")[0], 0)
+
+    def test_locale_check_passes_ignore_deleted_paths(self):
+        write(
+            "fake.py",
+            "#!/usr/bin/env python3\n"
+            "import sys\n"
+            "want = ['--ignore-deleted', 'A/locale/enUS.lua', "
+            "'--ignore-deleted', 'B/locale/enUS.lua']\n"
+            "sys.exit(0 if sys.argv[-4:] == want else 1)\n",
+        )
+        # The fake binary must be executable; it lives in a throwaway temp dir.
+        # trunk-ignore(bandit/B103)
+        os.chmod("fake.py", 0o755)
+        code, _, _ = self.run_main(
+            "locale-check",
+            "--binary",
+            "./fake.py",
+            IGNORE_DELETED="A/locale/enUS.lua\n\nB/locale/enUS.lua\n",
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(self.run_main("locale-check", "--binary", "./fake.py")[0], 1)
+
+    def test_locale_changes_passes_token_region_only_when_asked(self):
+        write(
+            "script.py",
+            "import sys\nsys.exit(0 if '--token-region' in sys.argv else 1)\n",
+        )
+        args = ("locale-changes", "--script", "script.py", "--base-ref", "main")
+        self.assertEqual(self.run_main(*args, "--token-region")[0], 0)
+        self.assertEqual(self.run_main(*args)[0], 1)
+
 
 class PackageTests(RepoCase):
     def make_zip(self, name, *entries):

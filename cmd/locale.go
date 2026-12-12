@@ -162,3 +162,43 @@ func checkNoRelease(cmd *cobra.Command, dir, base string) error {
 	_, _ = fmt.Fprintln(cmd.OutOrStdout(), "no release-triggering commits and no new locale regions")
 	return nil
 }
+
+var (
+	localeCheckDir     string
+	localeCheckIgnored []string
+)
+
+var localeCheckCmd = &cobra.Command{
+	Use:   "check",
+	Short: "Check that new locale keys sit under the project-version token region",
+	Long: `Fails if any locale .lua file in --dir has a key outside
+"--#region @project-version@" that the newest MAJOR.MINOR.PATCH tag reachable
+from HEAD does not have. New keys go under the token region; packaging fills
+in the version and the release writes it back.
+
+Existing regions, with or without a "v" prefix, stay valid. It needs the full
+history and tags.
+
+This replaces "locale resolve --check" for repos that opted into the token
+region. Repos that did not keep using "locale resolve".`,
+	Args: cobra.NoArgs,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		cmd.SilenceUsage = true
+		problems, err := locale.CheckToken(localeCheckDir, localeCheckIgnored...)
+		if err != nil {
+			return err
+		}
+		if len(problems) > 0 {
+			return fmt.Errorf("new locale keys are not under the token region:\n  %s\nmove them under: --#region %s",
+				strings.Join(problems, "\n  "), locale.TokenRegion)
+		}
+		_, _ = fmt.Fprintln(cmd.OutOrStdout(), "all new locale keys are under the token region")
+		return nil
+	},
+}
+
+func init() {
+	localeCmd.AddCommand(localeCheckCmd)
+	localeCheckCmd.Flags().StringVar(&localeCheckDir, "dir", ".", "Locale directory")
+	localeCheckCmd.Flags().StringArrayVar(&localeCheckIgnored, "ignore-deleted", nil, "Deleted enUS.lua that is another file, from the repository root (repeatable)")
+}
