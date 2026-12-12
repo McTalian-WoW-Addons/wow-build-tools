@@ -210,8 +210,14 @@ def cmd_locale_resolve(folders, args, env):
 
 
 def cmd_locale_check(folders, args, env):
+    ignored = [
+        arg
+        for path in env.get("IGNORE_DELETED", "").splitlines()
+        if path.strip()
+        for arg in ("--ignore-deleted", path.strip())
+    ]
     run_each(
-        (addon, [args.binary, "locale", "check", "--dir", locale_dir])
+        (addon, [args.binary, "locale", "check", "--dir", locale_dir, *ignored])
         for addon, locale_dir in locale_targets(folders, env.get("LOCALE_DIR", ""))
     )
 

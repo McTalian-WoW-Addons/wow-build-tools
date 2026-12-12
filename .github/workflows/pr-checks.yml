@@ -114,6 +114,11 @@ on:
         required: false
         type: boolean
         default: false
+      locale-ignore-deleted:
+        description: Newline-separated enUS.lua paths, from the repository root, that were deleted since the latest release tag but are another file (not a lost reference). Each is passed to `locale check` as --ignore-deleted. Only used with locale-token-region.
+        required: false
+        type: string
+        default: ""
       wbt-ref:
         description: wow-build-tools ref providing the action, binary and scripts (default v2)
         required: false
@@ -379,8 +384,13 @@ jobs:
         if: inputs.locale-token-region && inputs.addon-names == '' && !inputs.discover-addons
         env:
           LOCALE_DIR: ${{ inputs.locale-dir || format('{0}/locale', inputs.addon-name) }}
+          IGNORE_DELETED: ${{ inputs.locale-ignore-deleted }}
         run: |
-          .wbt/dist/wow-build-tools locale check --dir "$LOCALE_DIR"
+          args=()
+          while IFS= read -r path; do
+            [ -n "$path" ] && args+=(--ignore-deleted "$path")
+          done <<< "$IGNORE_DELETED"
+          .wbt/dist/wow-build-tools locale check --dir "$LOCALE_DIR" "${args[@]}"
 
       - name: Check new locale keys use the token region (all addon folders)
         if: inputs.locale-token-region && (inputs.addon-names != '' || inputs.discover-addons)
@@ -389,6 +399,7 @@ jobs:
           ADDON_NAMES: ${{ inputs.addon-names }}
           DISCOVER_ADDONS: ${{ inputs.discover-addons }}
           LOCALE_DIR: ${{ inputs.locale-dir }}
+          IGNORE_DELETED: ${{ inputs.locale-ignore-deleted }}
         run: |
           python3 .wbt/scripts/addons/multi_addon.py locale-check \
             --binary .wbt/dist/wow-build-tools

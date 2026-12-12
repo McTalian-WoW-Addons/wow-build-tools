@@ -125,6 +125,27 @@ class LocaleTests(RepoCase):
         self.assertTrue(err.strip().endswith("Core, Core_Alpha"), err)
         self.assertEqual(self.run_main("locale-check", "--binary", "true")[0], 0)
 
+    def test_locale_check_passes_ignore_deleted_paths(self):
+        write(
+            "fake.py",
+            "#!/usr/bin/env python3\n"
+            "import sys\n"
+            "want = ['--ignore-deleted', 'A/locale/enUS.lua', "
+            "'--ignore-deleted', 'B/locale/enUS.lua']\n"
+            "sys.exit(0 if sys.argv[-4:] == want else 1)\n",
+        )
+        # The fake binary must be executable; it lives in a throwaway temp dir.
+        # trunk-ignore(bandit/B103)
+        os.chmod("fake.py", 0o755)
+        code, _, _ = self.run_main(
+            "locale-check",
+            "--binary",
+            "./fake.py",
+            IGNORE_DELETED="A/locale/enUS.lua\n\nB/locale/enUS.lua\n",
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(self.run_main("locale-check", "--binary", "./fake.py")[0], 1)
+
     def test_locale_changes_passes_token_region_only_when_asked(self):
         write(
             "script.py",

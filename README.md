@@ -114,7 +114,9 @@ pending-version rules (`locale resolve --check`) are skipped while it is on.
 `check_locale_changes.py` still runs, with `--token-region`, from
 wow-addon-trunk-configs `v0.5.0` (pinned; `locale-changes-ref` is not needed
 and is ignored), so the stale-translation rule stays on. The default is `false`: repos that
-do not opt in see no change. Locally: `wbt locale check --dir <localeDir>`.
+do not opt in see no change. If the check stops on a deleted enUS.lua that is
+really another file, list its path (from the repository root) in
+`locale-ignore-deleted`, one per line. Locally: `wbt locale check --dir <localeDir>`.
 
 ### Reusable workflows: several addon folders
 
