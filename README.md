@@ -118,6 +118,48 @@ do not opt in see no change. If the check stops on a deleted enUS.lua that is
 really another file, list its path (from the repository root) in
 `locale-ignore-deleted`, one per line. Locally: `wbt locale check --dir <localeDir>`.
 
+#### Token region write-back (opt-in, `ci.yml`)
+
+Set `locale-writeback: true` on the `ci.yml` call to use the token region
+through the release. New keys sit under `--#region @project-version@`; the
+package already replaces the token with the tag (`v1.42.8`) in every file it
+ships, locale files included, drafted releases too. On top of that:
+
+1. Repair, in the release job before `release publish`: keys an earlier tag
+   already has, still under the token, move to their version region. The
+   commit is `chore(locale): ... [skip ci]`, pushed to the release branch;
+   it releases nothing.
+2. Write-back, in its own job after a successful release: the same move for the
+   new tag, committed to the release branch only if the tagged locale files had
+   keys under the token. Otherwise no commit.
+
+- Keys, not text, move: keys merged after the tag stay under the token, so a
+  repeated or retried run is safe. A rejected push is retried from the new
+  branch head (3 attempts).
+- The write-back job is `continue-on-error`, nothing needs it, and a failure
+  never stops the release, announcement or distribution. The next release's
+  repair fixes whatever it left.
+- Only stable tags count (`vX.Y.Z`); pre-release tags are ignored.
+- The repair is skipped when HEAD already is a release, so resuming an
+  unfinished release is unaffected. It runs before the release commit
+  (`git.assets`), which then sits on top of it. If the branch moves while it
+  pushes, the push is rejected, `release publish` releases nothing, and the run
+  for the newer commit does it.
+- The write-back commit is not `[skip ci]`: if a release run saw the branch
+  moved by it, the run it triggers releases what was left.
+- Locale directories: the one of `addon-name` and of each `addon-names` folder;
+  set `locale-writeback-dirs` (one per line, from the repository root) for
+  anything else, `discover-addons` included. `locale-ignore-deleted` is passed
+  as `--ignore-deleted`.
+- Needs wow-build-tools at `wbt-ref` v2.8.0 or newer. Repos that do not opt in
+  see no change.
+
+Before opting in, per addon repo (not done by this repository): the release App
+(`TOC_APP_CLIENT_ID`) must be allowed to push to the release branch past its
+protection, since both commits go straight to it. Pair it with
+`locale-token-region: true` on `pr-checks.yml`. Locally:
+`wbt locale writeback --dir <localeDir> [--check]`.
+
 ### Reusable workflows: several addon folders
 
 A repo that ships a core addon plus module addons can cover every folder with

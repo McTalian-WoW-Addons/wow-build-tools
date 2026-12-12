@@ -48,6 +48,21 @@
 #                        Defaults to 168h rather than wow-build-tools' own 24h
 #                        default, since it only validates the package. The
 #                        package of a draft release keeps the 24h default.
+#   locale-writeback:    Opt in to the project-version token region for locale keys
+#                        (default false). New keys sit under
+#                        "--#region @project-version@"; packaging fills in the tag.
+#                        Before "release publish", keys an earlier tag already
+#                        shipped are moved to their version region. After the
+#                        release, a separate locale_writeback job commits the same
+#                        move for the new tag to main, only when there is
+#                        something to move; its failure never fails the run. Needs
+#                        the release App to bypass the main branch protection on
+#                        the caller. See "Token region" in the README
+#   locale-writeback-dirs: Locale directories to write back, one per line, from
+#                        the repository root. Default: the locale directory of
+#                        addon-name and of each addon-names folder
+#   locale-ignore-deleted: enUS.lua paths, from the repository root, deleted since
+#                        the latest tag but another file (see pr-checks.yml)
 #
 # Optional secrets (via `secrets: inherit`):
 #   - DISCORD_I18N_WEBHOOKS: JSON object mapping locale -> Discord webhook URL
@@ -136,6 +151,21 @@ on:
         required: false
         type: boolean
         default: false
+      locale-writeback:
+        description: Opt in to the project-version token region. Released keys are moved to their version region before the release, and a separate job writes the new release back to the release branch. Needs the release App to bypass its branch protection
+        required: false
+        type: boolean
+        default: false
+      locale-writeback-dirs:
+        description: Locale directories to write back, one per line, from the repository root. Default the locale directory of addon-name and of each addon-names folder
+        required: false
+        type: string
+        default: ""
+      locale-ignore-deleted:
+        description: Newline-separated enUS.lua paths, from the repository root, that were deleted since the latest release tag but are another file. Each is passed to `locale writeback` as --ignore-deleted
+        required: false
+        type: string
+        default: ""
       externals-cache-ttl:
         description: How long a cached svn/git external checkout is considered fresh before an update is attempted (Go duration, e.g. 24h, 168h), passed through to boot-sim. Defaults to 168h since boot-sim never uploads a package.
         required: false
@@ -290,10 +320,13 @@ jobs:
           permission-pull-requests: write
           permission-issues: write
 
+      # The App token pushes the locale repair, which GITHUB_TOKEN cannot do to a
+      # protected branch.
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          token: ${{ inputs.locale-writeback && steps.app-token.outputs.token || github.token }}
 
       - name: Checkout wow-build-tools (release binary)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -316,6 +349,24 @@ jobs:
         run: |
           rm -f dist/wow-build-tools
           go build -o dist/wow-build-tools .
+
+      # Keys an earlier tag shipped but a failed write-back left under the token
+      # would be stamped with the new version. They move before the tag, as a
+      # commit that releases nothing. If the branch moved meanwhile the push is
+      # rejected and "release publish" releases nothing; the newer run repairs.
+      # Skipped when HEAD is a release, so an unfinished one can be resumed.
+      - name: Repair locale regions
+        if: inputs.locale-writeback && !inputs.release-dry-run
+        env:
+          WBT: ${{ github.workspace }}/.wbt/dist/wow-build-tools
+          LOCALE_DIRS: ${{ inputs.locale-writeback-dirs }}
+          ADDON_NAME: ${{ inputs.addon-name }}
+          ADDON_NAMES: ${{ inputs.addon-names }}
+          PROJECT_ROOT: ${{ inputs.project-root }}
+          LOCALE_DIR: ${{ inputs.locale-dir }}
+          LOCALE_IGNORE_DELETED: ${{ inputs.locale-ignore-deleted }}
+          BRANCH: ${{ github.ref_name }}
+        run: .wbt/scripts/locale/writeback.sh repair
 
       # tests/test-consumer-release.sh runs this step.
       - name: Run wbt release publish
@@ -371,3 +422,71 @@ jobs:
         run: |
           git fetch --force --tags origin
           .wbt/dist/wow-build-tools release finalize --tag "$TAG"
+
+  # Separate from the release: its failure does not fail the run, and nothing
+  # waits for it. The release has the tag already, so a failed write-back only
+  # leaves the keys under the token, which the next release repairs first.
+  locale_writeback:
+    needs: [release]
+    if: ${{ inputs.locale-writeback && !inputs.release-dry-run && !cancelled() && needs.release.result == 'success' }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    # Never alongside another write-back; a release is not queued behind it.
+    concurrency:
+      group: wbt-locale-writeback-${{ github.repository }}-${{ github.ref }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.TOC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.TOC_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Checkout wow-build-tools (release binary)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: McTalian-WoW-Addons/wow-build-tools
+          ref: ${{ inputs.wbt-ref }}
+          path: .wbt
+          persist-credentials: false
+
+      - name: Set up Go
+        if: inputs.build-from-source
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: .wbt/go.mod
+          cache-dependency-path: .wbt/go.sum
+
+      - name: Build wow-build-tools from source
+        if: inputs.build-from-source
+        working-directory: .wbt
+        run: |
+          rm -f dist/wow-build-tools
+          go build -o dist/wow-build-tools .
+
+      # The newest release tag reachable from the branch decides which keys
+      # move; keys merged after it stay under the token. A rejected push is
+      # retried from the new branch head, which is safe because only keys move.
+      # The commit is not "[skip ci]": if a release run found the branch moved
+      # by it, the run for this commit releases what that run left.
+      - name: Write released locale keys back
+        env:
+          WBT: ${{ github.workspace }}/.wbt/dist/wow-build-tools
+          LOCALE_DIRS: ${{ inputs.locale-writeback-dirs }}
+          ADDON_NAME: ${{ inputs.addon-name }}
+          ADDON_NAMES: ${{ inputs.addon-names }}
+          PROJECT_ROOT: ${{ inputs.project-root }}
+          LOCALE_DIR: ${{ inputs.locale-dir }}
+          LOCALE_IGNORE_DELETED: ${{ inputs.locale-ignore-deleted }}
+          BRANCH: ${{ github.ref_name }}
+        run: .wbt/scripts/locale/writeback.sh writeback

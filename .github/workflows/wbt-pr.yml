@@ -79,6 +79,9 @@ jobs:
       - name: Run the release steps from a consumer repository layout
         run: tests/test-consumer-release.sh
 
+      - name: Run the locale write-back script against local repositories
+        run: tests/test-locale-writeback.sh
+
   test:
     name: Test Go Code
     needs: changed-files
