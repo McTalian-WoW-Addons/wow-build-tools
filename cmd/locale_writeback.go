@@ -30,8 +30,6 @@ the repository root to --ignore-deleted.
 
 --check writes nothing and exits non-zero if any key would move.`,
 	Args: cobra.NoArgs,
-	// Hidden until the PR checks and release workflow accept the token region.
-	Hidden: true,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		p := localeWriteBackParams
 		cmd.SilenceUsage = true
