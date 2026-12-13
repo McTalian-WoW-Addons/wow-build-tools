@@ -5,6 +5,9 @@ on:
     paths:
       - "**"
       - "!dist/**"
+  # Manual start for when GitHub drops the push event (as it did for #429).
+  # Run it on main; the paths filter above applies to push only.
+  workflow_dispatch:
 
 permissions: {}
 
