@@ -3,7 +3,9 @@
 # fires wbt-release-published.yml, which moves the major tag.
 #
 # A failure after the tag leaves a draft and the major tag where it was. "Re-run
-# failed jobs" finishes it, as does a later push that releases nothing.
+# failed jobs" finishes it, as does a later push that releases nothing. If the
+# push event never arrives, start "Verify, Build, and Release" by hand on main
+# (Actions tab, or gh workflow run wbt-push-main.yml --ref main).
 
 name: Release
 on:
