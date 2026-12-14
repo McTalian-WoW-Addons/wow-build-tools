@@ -165,6 +165,44 @@ protection, since both commits go straight to it. Pair it with
 `locale-token-region: true` on `pr-checks.yml`. Locally:
 `wbt locale writeback --dir <localeDir> [--check]`.
 
+#### Conflicts in open PRs: `wbt locale merge`
+
+The write-back commit edits the token block, so an open PR that added keys
+there can conflict with it when updated from the base branch. Run, mid-merge or
+mid-rebase, from the repository root:
+
+```bash
+wbt locale merge --dir <localeDir>
+git diff && git add <localeDir> && git merge --continue   # or: git rebase --continue
+```
+
+It resolves only this: one side differs from the merge base solely by adding
+keys (or commented stubs, with the comment lines above them) under the token
+region, in a `.lua` file directly in `--dir`. The other side is kept as is and
+the keys are added under its token region. Either side may be the adding one,
+so merge and rebase give the same result.
+
+| Conflict                                                                | Result                                                                     |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Write-back moved keys out of the token block, PR added keys beside them | Resolved: moved keys stay in their version region, PR keys under the token |
+| Keys merged after the tag stay under the token, PR added more keys      | Resolved: both kept                                                        |
+| Two PRs add keys to the token block                                     | Resolved: both kept; same key with the same text once                      |
+| Same in translation files, stubs included                               | Resolved, per file                                                         |
+
+Refused (non-zero exit, nothing written, the reason names the file): an
+existing value changed or a key removed, a key under a version region, any
+added line that is not a key, the same key with different text, no token
+region on the other side, add/delete conflicts.
+
+It never edits a translated value, writes files without staging them, and
+changes nothing unless every conflicted locale file in `--dir` resolves.
+Git can also merge cleanly and wrongly (a PR key ending up outside the token
+region); `wbt locale check` catches that.
+
+There is no workflow that updates open PRs for you: that would push merge
+commits to authors' branches (never possible for forks), for a resolution that
+takes one command.
+
 ### Reusable workflows: several addon folders
 
 A repo that ships a core addon plus module addons can cover every folder with
