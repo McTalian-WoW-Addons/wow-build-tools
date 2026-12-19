@@ -29,7 +29,7 @@ runs:
   using: composite
   steps:
     - name: Install Lua ${{ inputs.luaVersion }}
-      uses: McTalian-WoW-Addons/gh-actions-lua@ff6eeef8bc502bfe3dbdd3d87dc0a4766f8c9fb0 # v1.0.2
+      uses: McTalian-WoW-Addons/gh-actions-lua@1a953e13668a292e9c617b3a9dc0973f3b99dc19 # v1.1.0
       with:
         luaVersion: ${{ inputs.luaVersion }}
 
