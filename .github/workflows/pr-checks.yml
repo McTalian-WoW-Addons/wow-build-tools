@@ -165,7 +165,7 @@ jobs:
           path: .wbt
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
 
@@ -413,7 +413,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: McTalian-WoW-Addons/gh-actions-lua@ff6eeef8bc502bfe3dbdd3d87dc0a4766f8c9fb0 # v1.0.2
+      - uses: McTalian-WoW-Addons/gh-actions-lua@1a953e13668a292e9c617b3a9dc0973f3b99dc19 # v1.1.0
         with:
           luaVersion: ${{ inputs.lua-version }}
 
