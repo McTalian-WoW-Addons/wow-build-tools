@@ -58,6 +58,11 @@ func CheckToken(localeDir string, ignoreDeleted ...string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
+		// The write-back fails a release on a line it cannot parse, so fail
+		// here first.
+		if _, err := tokenKeys(string(raw)); err != nil {
+			return nil, fmt.Errorf("%s: %w", filepath.Base(p), err)
+		}
 		keys := keyRegions(string(raw))
 		names := make([]string, 0, len(keys))
 		for k := range keys {

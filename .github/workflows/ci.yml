@@ -320,13 +320,12 @@ jobs:
           permission-pull-requests: write
           permission-issues: write
 
-      # The App token pushes the locale repair, which GITHUB_TOKEN cannot do to a
-      # protected branch.
+      # The persisted credential stays GITHUB_TOKEN. Steps that need an App token
+      # are handed one through their environment.
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          token: ${{ inputs.locale-writeback && steps.app-token.outputs.token || github.token }}
 
       - name: Checkout wow-build-tools (release binary)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -350,6 +349,16 @@ jobs:
           rm -f dist/wow-build-tools
           go build -o dist/wow-build-tools .
 
+      # GITHUB_TOKEN cannot push the locale repair to a protected branch.
+      - name: Create locale repair token
+        id: repair-token
+        if: inputs.locale-writeback && !inputs.release-dry-run
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.TOC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.TOC_APP_PRIVATE_KEY }}
+          permission-contents: write
+
       # Keys an earlier tag shipped but a failed write-back left under the token
       # would be stamped with the new version. They move before the tag, as a
       # commit that releases nothing. Skipped unless HEAD is the branch tip and
@@ -367,7 +376,20 @@ jobs:
           LOCALE_DIR: ${{ inputs.locale-dir }}
           LOCALE_IGNORE_DELETED: ${{ inputs.locale-ignore-deleted }}
           BRANCH: ${{ github.ref_name }}
-        run: .wbt/scripts/locale/writeback.sh repair
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          PUSH_TOKEN: ${{ steps.repair-token.outputs.token }}
+        # The dry run refuses a branch or clone that "release publish" would,
+        # before anything is pushed. The GIT_CONFIG variables replace the
+        # checkout's credential for the repair alone.
+        run: |
+          .wbt/dist/wow-build-tools release publish --dry-run
+          basic=$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)
+          echo "::add-mask::$basic"
+          key="http.${GITHUB_SERVER_URL}/.extraheader"
+          GIT_CONFIG_COUNT=2 \
+            GIT_CONFIG_KEY_0="$key" GIT_CONFIG_VALUE_0="" \
+            GIT_CONFIG_KEY_1="$key" GIT_CONFIG_VALUE_1="AUTHORIZATION: basic $basic" \
+            .wbt/scripts/locale/writeback.sh repair
 
       # tests/test-consumer-release.sh runs this step.
       - name: Run wbt release publish
@@ -436,8 +458,9 @@ jobs:
     concurrency:
       group: wbt-locale-writeback-${{ github.repository }}-${{ github.ref }}
       cancel-in-progress: false
+    # The App token pushes; GITHUB_TOKEN only reads.
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Create GitHub App token
         id: app-token

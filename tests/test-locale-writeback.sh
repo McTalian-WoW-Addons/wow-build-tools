@@ -85,6 +85,15 @@ head=$(git rev-parse HEAD)
 now=$(git rev-parse HEAD)
 [[ ${now} == "${head}" ]] || fail "repair committed on a tagged HEAD"
 
+# an unprefixed release tag on HEAD also skips the repair
+new_repo "${tmp}/head-unprefixed"
+g tag -d v1.0.0 >/dev/null
+g tag 1.0.0
+head=$(git rev-parse HEAD)
+"${wbt}/scripts/locale/writeback.sh" repair
+now=$(git rev-parse HEAD)
+[[ ${now} == "${head}" ]] || fail "repair committed on an unprefixed release"
+
 # repair_fixture makes a clone whose HEAD, the tip of origin, has KeyA from
 # v1.0.0 still under the token, with a release config for "release publish".
 repair_fixture() {

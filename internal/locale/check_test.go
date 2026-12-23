@@ -110,3 +110,13 @@ func TestCheckTokenIgnoresNamedDeletedFile(t *testing.T) {
 		t.Errorf("ignored: problems %v, err %v", p, err)
 	}
 }
+
+func TestCheckTokenFailsOnUnparsableTokenRegion(t *testing.T) {
+	r := newTestRepo(t)
+	r.write("locale/enUS.lua", file(reg(TokenRegion, `L["A"] = "one " ..`, `"two"`)))
+	r.commit()
+	_, err := CheckToken(filepath.Join(r.root, "locale"))
+	if err == nil || !strings.Contains(err.Error(), "cannot parse line") {
+		t.Errorf("want a parse error, got %v", err)
+	}
+}
