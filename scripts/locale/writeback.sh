@@ -41,7 +41,8 @@ if [[ -z ${LOCALE_DIRS:-} ]]; then
 	done
 fi
 
-if ! "${WBT}" locale writeback --help >/dev/null 2>&1; then
+# "--help" succeeds for an unknown subcommand, so look for a flag of this one.
+if ! "${WBT}" locale writeback --help 2>/dev/null | grep -- --ignore-deleted >/dev/null; then
 	echo "::error::the wow-build-tools binary at wbt-ref has no 'locale writeback'; use a newer wbt-ref"
 	exit 1
 fi
@@ -64,15 +65,19 @@ move_keys() {
 			[[ -n ${ignored} ]] && args+=(--ignore-deleted "${ignored}")
 		done <<<"${LOCALE_IGNORE_DELETED:-}"
 		"${WBT}" locale writeback "${args[@]}"
-		git add -- "${dir}"
+		git add --update -- "${dir}"
 	done <<<"${LOCALE_DIRS}"
 	if ! git diff --cached --quiet; then
 		changed=true
 	fi
 }
 
+# A release tag, with or without the "v", as wbt reads them.
+release_re='^v?[0-9]+\.[0-9]+\.[0-9]+$'
+
 latest_tag() {
-	git tag --merged HEAD --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1 || true
+	git tag --merged HEAD | grep -E "${release_re}" | sed -E 's/^v?(.*)/\1 &/' |
+		sort -rV | head -n1 | cut -d' ' -f2 || true
 }
 
 case "${mode}" in
@@ -80,7 +85,7 @@ repair)
 	# A stable tag on HEAD means there is nothing to release or an unfinished
 	# release to resume. A commit here would move the branch past that tag, which
 	# "release publish" refuses to finish.
-	if git tag --points-at HEAD | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+	if git tag --points-at HEAD | grep -qE "${release_re}"; then
 		echo "HEAD is a release; no locale repair"
 		exit 0
 	fi

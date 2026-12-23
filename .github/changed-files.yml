@@ -12,6 +12,10 @@ consumerRelease:
   - cmd/release*.go
   - internal/release/**
   - internal/github/**
+  - internal/locale/**
+  - cmd/locale*.go
+  - scripts/locale/**
+  - tests/test-locale-writeback.sh
   - .github/changed-files.yml
   - .github/workflows/ci.yml
   - .github/workflows/wbt-pr.yml
