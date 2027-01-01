@@ -3,7 +3,7 @@ module github.com/McTalian/wow-build-tools
 go 1.26.0
 
 require (
-	github.com/creativeprojects/go-selfupdate v1.7.1
+	github.com/creativeprojects/go-selfupdate v1.7.2
 	github.com/fatih/color v1.19.0
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/go-git/go-git/v5 v5.19.5
